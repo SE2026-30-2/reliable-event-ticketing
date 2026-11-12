@@ -29,6 +29,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -78,14 +79,18 @@ class PaymentSyncTransactionIntegrationTest {
     private ReservationPricingPort reservations;
 
     @Test
-    void outboxFailureRollsBackThePendingOnlySettlementUpdate() {
+    void outboxFailureRollsBackThenASecondSyncSettlesExactlyOnce() {
         SeededPayment payment = seedPayment("vt048-rollback-" + UUID.randomUUID());
+        AtomicInteger publishAttempts = new AtomicInteger();
         when(provider.query(any())).thenReturn(successfulTransaction(payment.amountCents()));
         when(reservations.isStillHeld(payment.reservationId())).thenReturn(true);
         doAnswer(invocation -> {
             invocation.callRealMethod();
             outboxRows.flush(); // execute the INSERT before simulating failure after the write
-            throw new DataAccessResourceFailureException("outbox insert unavailable");
+            if (publishAttempts.incrementAndGet() == 1) {
+                throw new DataAccessResourceFailureException("outbox insert unavailable");
+            }
+            return null;
         }).when(outbox).publish(anyString(), eq("payment-completed"), eq("payment-completed"), any());
 
         assertThatThrownBy(() -> service.sync(payment.txnRef(), BUYER))
@@ -97,6 +102,14 @@ class PaymentSyncTransactionIntegrationTest {
         assertThat(stored.getCompletedAt()).isNull();
         assertThat(countOutboxRows(payment.paymentRequestId())).isZero();
         verify(outbox, times(1)).publish(anyString(), eq("payment-completed"), eq("payment-completed"), any());
+
+        assertThat(service.sync(payment.txnRef(), BUYER).getStatus()).isEqualTo(PaymentStatus.COMPLETED);
+
+        PaymentRequestEntity recovered = findPayment(payment.paymentRequestId());
+        assertThat(recovered.getStatus()).isEqualTo("COMPLETED");
+        assertThat(countOutboxRows(payment.paymentRequestId())).isEqualTo(1);
+        verify(provider, times(2)).query(any());
+        verify(outbox, times(2)).publish(anyString(), eq("payment-completed"), eq("payment-completed"), any());
     }
 
     @Test

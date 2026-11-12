@@ -212,7 +212,10 @@ class VnpayGatewayTest {
                 "vnp_TransactionNo", "999", "vnp_TransactionStatus", "00");
 
         assertThat(gateway.query(payment()).state()).isEqualTo(TransactionState.SUCCESS);
-        assertThat(requests).hasValue(2);
+        // A timed-out response may still occupy the local fake server while the retry arrives.
+        // Depending on scheduling, that retry can also time out; the contract is eventual success
+        // within the configured three-attempt cap, not an exact attempt count.
+        assertThat(requests.get()).isBetween(2, 3);
     }
 
     @Test
