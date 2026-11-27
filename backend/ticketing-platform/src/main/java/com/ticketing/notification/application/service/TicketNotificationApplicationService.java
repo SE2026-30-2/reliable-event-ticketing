@@ -2,6 +2,7 @@ package com.ticketing.notification.application.service;
 
 import com.ticketing.notification.application.port.EmailSenderPort;
 import com.ticketing.notification.application.port.SendTicketNotificationUseCase;
+import com.ticketing.notification.application.port.TicketEmailDeliveryPort;
 import com.ticketing.notification.infrastructure.messaging.dto.TicketIssuedEvent;
 import com.ticketing.notification.infrastructure.messaging.dto.TicketVoidedEvent;
 import com.ticketing.notification.infrastructure.messaging.dto.WaitlistOfferedEvent;
@@ -10,11 +11,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-/** Replaces the old e-commerce {@code NotificationApplicationService} - validate -> format ->
- * send, same structure, any send failure caught and logged rather than propagated (a flaky SMTP
- * provider must never fail the Kafka listener and trigger a redelivery loop). */
+/** Sends ticket notifications. QR email failures propagate to the Kafka retry and DLT handler. */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -24,6 +24,7 @@ public class TicketNotificationApplicationService implements SendTicketNotificat
 
     private final EmailSenderPort emailSenderPort;
     private final QrImageRenderer qrImageRenderer;
+    private final TicketEmailDeliveryPort ticketEmailDelivery;
 
     @Value("${notification.mail.ticket-issued.subject}")
     private String ticketIssuedSubject;
@@ -47,21 +48,20 @@ public class TicketNotificationApplicationService implements SendTicketNotificat
     private String ticketVoidedBodyTemplate;
 
     @Override
+    @Transactional
     public void handleTicketIssued(TicketIssuedEvent event) {
-        if (event == null || !StringUtils.hasText(event.holderEmail()) || !StringUtils.hasText(event.qrPayload())) {
-            throw new IllegalArgumentException(
-                    "Cannot process ticket-issued notification: holderEmail or qrPayload is missing or blank. event=" + event);
+        if (event == null || event.eventId() == null
+                || !StringUtils.hasText(event.holderEmail()) || !StringUtils.hasText(event.qrPayload())) {
+            throw new IllegalArgumentException("Ticket email requires an event ID, recipient, and QR payload");
+        }
+        if (!ticketEmailDelivery.claim(event.eventId())) {
+            return;
         }
 
         String body = String.format(ticketIssuedBodyTemplate, nameOrFallback(event.holderName()), QR_CONTENT_ID);
-        try {
-            byte[] qrImage = qrImageRenderer.renderPng(event.qrPayload());
-            emailSenderPort.sendWithInlineImage(event.holderEmail(), ticketIssuedSubject, body, qrImage, QR_CONTENT_ID);
-            log.info("Ticket-issued email sent. ticketId={}, email={}", event.ticketId(), event.holderEmail());
-        } catch (Exception e) {
-            log.error("Failed to send ticket-issued email. ticketId={}, email={}, reason={}",
-                    event.ticketId(), event.holderEmail(), e.getMessage(), e);
-        }
+        byte[] qrImage = qrImageRenderer.renderPng(event.qrPayload());
+        emailSenderPort.sendWithInlineImage(event.holderEmail(), ticketIssuedSubject, body, qrImage, QR_CONTENT_ID);
+        log.info("Ticket email sent. eventId={}, ticketId={}", event.eventId(), event.ticketId());
     }
 
     @Override
