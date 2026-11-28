@@ -1,12 +1,6 @@
-import axios from 'axios';
-import { TICKETING_SERVICE_URL } from './axiosClient';
+import axiosClient from './axiosClient';
 
-const client = axios.create({ baseURL: TICKETING_SERVICE_URL, timeout: 15000 });
-client.interceptors.request.use((config) => {
-  const token = localStorage.getItem('access_token');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
+const TIMEOUT = 15000;
 
 export function deviceError(error) {
   const status = error.response?.status;
@@ -18,8 +12,8 @@ export function deviceError(error) {
 }
 
 export const adminDeviceService = {
-  list: (signal) => client.get('/api/checkin/devices', { signal }).then(({ data }) => data),
-  events: (signal) => client.get('/api/manage/events', { signal }).then(({ data }) => data),
-  create: (body) => client.post('/api/checkin/devices', body).then(({ data }) => data),
-  revoke: (id) => client.patch(`/api/checkin/devices/${encodeURIComponent(id)}/revoke`).then(({ data }) => data),
+  list: (signal) => axiosClient.get('/api/checkin/devices', { signal, timeout: TIMEOUT }),
+  events: (signal) => axiosClient.get('/api/manage/events', { signal, timeout: TIMEOUT }),
+  create: (body) => axiosClient.post('/api/checkin/devices', body, { timeout: TIMEOUT }),
+  revoke: (id) => axiosClient.patch(`/api/checkin/devices/${encodeURIComponent(id)}/revoke`, {}, { timeout: TIMEOUT }),
 };

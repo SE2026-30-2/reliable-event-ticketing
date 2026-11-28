@@ -1,15 +1,6 @@
-import axios from 'axios'
+import axiosClient, { TICKETING_SERVICE_URL } from './axiosClient'
 
-const client = axios.create({
-  baseURL: import.meta.env.VITE_TICKETING_SERVICE_URL || 'http://localhost:8091',
-  timeout: 15000,
-})
-
-client.interceptors.request.use((config) => {
-  const token = localStorage.getItem('access_token')
-  if (token) config.headers.Authorization = `Bearer ${token}`
-  return config
-})
+const TIMEOUT = 15000
 
 export function managementError(error) {
   const status = error.response?.status
@@ -18,37 +9,37 @@ export function managementError(error) {
   if (status === 404) return 'Sự kiện không tồn tại hoặc không thuộc quyền quản lý của bạn.'
   if (status === 429) return 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.'
   if (status === 413) return 'Ảnh bìa tối đa 5 MB. Vui lòng chọn ảnh nhỏ hơn.'
-  return error.response?.data?.message || 'Không thể kết nối máy chủ. Vui lòng thử lại.'
+  return error.response?.data?.message || error.message || 'Không thể kết nối máy chủ. Vui lòng thử lại.'
 }
 
 export const manageEventService = {
   uploadBanner: async (file) => {
     const body = new FormData(); body.append('file', file);
-    const { data } = await client.post('/api/manage/event-images', body);
+    const data = await axiosClient.post('/api/manage/event-images', body, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: TIMEOUT });
     if (!/^\/api\/event-images\/[0-9a-f-]{36}$/i.test(data?.url)) throw new Error('Máy chủ chưa trả đường dẫn ảnh hợp lệ.');
-    return `${client.defaults.baseURL.replace(/\/$/, '')}${data.url}`;
+    return `${TICKETING_SERVICE_URL.replace(/\/$/, '')}${data.url}`;
   },
-  analytics: (id, days, signal) => client.get(`/api/manage/events/${encodeURIComponent(id)}/analytics`, { params: { days, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }, signal }).then(({ data }) => data),
-  list: (signal) => client.get('/api/manage/events', { signal }).then(({ data }) => data),
-  create: (body) => client.post('/api/event', body).then(({ data }) => data),
-  update: (id, body) => client.patch(`/api/event/${encodeURIComponent(id)}`, body).then(({ data }) => data),
-  ticketTypes: (id, signal) => client.get(`/api/event/${encodeURIComponent(id)}/ticket-types`, { signal }).then(({ data }) => data),
-  detail: (id, signal) => client.get(`/api/event/${encodeURIComponent(id)}`, { signal }).then(({ data }) => data),
-  report: (id, signal) => client.get(`/api/manage/events/${encodeURIComponent(id)}/report`, { signal }).then(({ data }) => data),
-  createTicketType: (id, body) => client.post(`/api/event/${encodeURIComponent(id)}/ticket-types`, body).then(({ data }) => data),
-  coupons: (id, signal) => client.get(`/api/manage/events/${encodeURIComponent(id)}/coupons`, { signal }).then(({ data }) => data),
-  createCoupon: (id, body) => client.post(`/api/manage/events/${encodeURIComponent(id)}/coupons`, body).then(({ data }) => data),
-  setCouponActive: (id, couponId, active) => client.patch(`/api/manage/events/${encodeURIComponent(id)}/coupons/${encodeURIComponent(couponId)}`, { active }).then(({ data }) => data),
-  inviteGuests: (id, body) => client.post(`/api/manage/events/${encodeURIComponent(id)}/guests`, body).then(({ data }) => data),
-  tickets: (id, page, signal) => client.get(`/api/event/${encodeURIComponent(id)}/tickets`, { params: { page, size: 20 }, signal }).then(({ data }) => data),
-  updateTicketStatus: (id, body) => client.patch(`/api/ticket/${encodeURIComponent(id)}/status`, body).then(({ data }) => data),
-  devices: (id, signal) => client.get('/api/checkin/devices', { params: { eventId: id }, signal }).then(({ data }) => data),
-  createDevice: (id, label) => client.post('/api/checkin/devices', { eventId: id, label }).then(({ data }) => data),
-  revokeDevice: (id) => client.patch(`/api/checkin/devices/${encodeURIComponent(id)}/revoke`).then(({ data }) => data),
-  checkinStats: (id, signal) => client.get(`/api/checkin/events/${encodeURIComponent(id)}/stats`, { signal }).then(({ data }) => data),
-  timeline: (id, bucketMinutes, signal) => client.get(`/api/checkin/events/${encodeURIComponent(id)}/timeline`, { params: { bucketMinutes }, signal }).then(({ data }) => data),
+  analytics: (id, days, signal) => axiosClient.get(`/api/manage/events/${encodeURIComponent(id)}/analytics`, { params: { days, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }, signal, timeout: TIMEOUT }),
+  list: (signal) => axiosClient.get('/api/manage/events', { signal, timeout: TIMEOUT }),
+  create: (body) => axiosClient.post('/api/event', body, { timeout: TIMEOUT }),
+  update: (id, body) => axiosClient.patch(`/api/event/${encodeURIComponent(id)}`, body, { timeout: TIMEOUT }),
+  ticketTypes: (id, signal) => axiosClient.get(`/api/event/${encodeURIComponent(id)}/ticket-types`, { signal, timeout: TIMEOUT }),
+  detail: (id, signal) => axiosClient.get(`/api/event/${encodeURIComponent(id)}`, { signal, timeout: TIMEOUT }),
+  report: (id, signal) => axiosClient.get(`/api/manage/events/${encodeURIComponent(id)}/report`, { signal, timeout: TIMEOUT }),
+  createTicketType: (id, body) => axiosClient.post(`/api/event/${encodeURIComponent(id)}/ticket-types`, body, { timeout: TIMEOUT }),
+  coupons: (id, signal) => axiosClient.get(`/api/manage/events/${encodeURIComponent(id)}/coupons`, { signal, timeout: TIMEOUT }),
+  createCoupon: (id, body) => axiosClient.post(`/api/manage/events/${encodeURIComponent(id)}/coupons`, body, { timeout: TIMEOUT }),
+  setCouponActive: (id, couponId, active) => axiosClient.patch(`/api/manage/events/${encodeURIComponent(id)}/coupons/${encodeURIComponent(couponId)}`, { active }, { timeout: TIMEOUT }),
+  inviteGuests: (id, body) => axiosClient.post(`/api/manage/events/${encodeURIComponent(id)}/guests`, body, { timeout: TIMEOUT }),
+  tickets: (id, page, signal) => axiosClient.get(`/api/event/${encodeURIComponent(id)}/tickets`, { params: { page, size: 20 }, signal, timeout: TIMEOUT }),
+  updateTicketStatus: (id, body) => axiosClient.patch(`/api/ticket/${encodeURIComponent(id)}/status`, body, { timeout: TIMEOUT }),
+  devices: (id, signal) => axiosClient.get('/api/checkin/devices', { params: { eventId: id }, signal, timeout: TIMEOUT }),
+  createDevice: (id, label) => axiosClient.post('/api/checkin/devices', { eventId: id, label }, { timeout: TIMEOUT }),
+  revokeDevice: (id) => axiosClient.patch(`/api/checkin/devices/${encodeURIComponent(id)}/revoke`, {}, { timeout: TIMEOUT }),
+  checkinStats: (id, signal) => axiosClient.get(`/api/checkin/events/${encodeURIComponent(id)}/stats`, { signal, timeout: TIMEOUT }),
+  timeline: (id, bucketMinutes, signal) => axiosClient.get(`/api/checkin/events/${encodeURIComponent(id)}/timeline`, { params: { bucketMinutes }, signal, timeout: TIMEOUT }),
   exportCsv: (id, kind) => {
     if (!['attendees', 'payments'].includes(kind)) throw new Error('Loại báo cáo không hợp lệ.');
-    return client.get(`/api/manage/events/${encodeURIComponent(id)}/${kind}.csv`, { responseType: 'blob' }).then(({ data }) => data);
+    return axiosClient.get(`/api/manage/events/${encodeURIComponent(id)}/${kind}.csv`, { responseType: 'blob', timeout: TIMEOUT });
   },
 }

@@ -1,12 +1,6 @@
-import axios from 'axios';
-import { TICKETING_SERVICE_URL } from './axiosClient';
+import axiosClient from './axiosClient';
 
-const client = axios.create({ baseURL: TICKETING_SERVICE_URL, timeout: 20000 });
-client.interceptors.request.use((config) => {
-  const token = localStorage.getItem('access_token');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
+const TIMEOUT = 20000;
 
 export function paymentError(error) {
   const status = error.response?.status;
@@ -20,7 +14,7 @@ export function paymentError(error) {
 }
 
 export const adminPaymentService = {
-  lookup: (id, signal, kind = 'reservation') => client.get(kind === 'payment' ? `/api/admin/payments/${encodeURIComponent(id)}` : `/api/admin/payments/by-reservation/${encodeURIComponent(id)}`, { signal }).then(({ data }) => data),
+  lookup: (id, signal, kind = 'reservation') => axiosClient.get(kind === 'payment' ? `/api/admin/payments/${encodeURIComponent(id)}` : `/api/admin/payments/by-reservation/${encodeURIComponent(id)}`, { signal, timeout: TIMEOUT }),
   // The backend accepts a full refund only; amount/reason are not request fields.
-  refund: (paymentId) => client.post(`/api/payment/requests/${encodeURIComponent(paymentId)}/refund`).then(({ data }) => data),
+  refund: (paymentId) => axiosClient.post(`/api/payment/requests/${encodeURIComponent(paymentId)}/refund`, {}, { timeout: TIMEOUT }),
 };
