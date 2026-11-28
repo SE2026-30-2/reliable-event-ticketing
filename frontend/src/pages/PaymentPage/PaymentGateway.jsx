@@ -1,8 +1,7 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
 import Header from "../../components/layout/Header";
 import Footer from "../../components/layout/Footer";
-import { paymentService, validatePayment } from "../../services/paymentService";
 
 export default function PaymentGateway() {
     const location = useLocation();
@@ -24,47 +23,11 @@ export default function PaymentGateway() {
     const expiresAt = Date.parse(bookingData.expiresAt);
     const [now, setNow] = useState(Date.now);
     const timeLeft = Number.isFinite(expiresAt) ? Math.max(0, Math.ceil((expiresAt - now) / 1000)) : null;
-    const [isProcessing, setIsProcessing] = useState(false);
-    const [errorMessage, setErrorMessage] = useState("");
-    const checking = useRef(false), controllerRef = useRef(null);
 
     useEffect(() => {
         const t = setInterval(() => setNow(Date.now()), 1000);
         return () => clearInterval(t);
     }, []);
-
-    const checkStatus = useCallback(async (manual = false) => {
-        if (!txnRef || checking.current || !controllerRef.current || controllerRef.current.signal.aborted) return;
-        checking.current = true;
-        const signal = controllerRef.current.signal;
-        if (manual) { setIsProcessing(true); setErrorMessage(''); }
-        try {
-            const result = validatePayment(await paymentService.syncPaymentStatus(txnRef, { signal }), bookingData.reservationId);
-            if (result.txnRef !== txnRef) throw new Error('Phản hồi không khớp mã giao dịch.');
-            if (signal.aborted) return;
-            if (result.status !== 'PENDING') {
-                const params = new URLSearchParams({ vnp_TxnRef: txnRef, reservationId: result.reservationId });
-                navigate(`/payment/result?${params}`, { state: { ...bookingData, payment: result } });
-            } else if (manual) {
-                setErrorMessage('Giao dịch đang chờ xác nhận từ máy chủ. Vui lòng kiểm tra lại sau.');
-            }
-        } catch (err) {
-            if (!signal.aborted) setErrorMessage(err.message || 'Chưa xác nhận được giao dịch.');
-        } finally {
-            checking.current = false;
-            if (!signal.aborted) setIsProcessing(false);
-        }
-    }, [txnRef, navigate, bookingData]);
-
-    useEffect(() => {
-        const controller = new AbortController(); controllerRef.current = controller;
-        let timer;
-        const poll = async () => { await checkStatus(); if (!controller.signal.aborted) timer = setTimeout(poll, 3000); };
-        if (txnRef) timer = setTimeout(poll, 3000);
-        return () => { controller.abort(); clearTimeout(timer); };
-    }, [txnRef, checkStatus]);
-
-    const handleConfirm = () => checkStatus(true);
 
     const formatCountdown = (s) => {
         const m = Math.floor(s / 60).toString().padStart(2, "0");
@@ -72,7 +35,7 @@ export default function PaymentGateway() {
         return `${m}:${sec}`;
     };
 
-        if (!txnRef && !paymentUrl) {
+    if (!txnRef && !paymentUrl) {
         return (
             <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-between">
                 <Header />
@@ -88,6 +51,8 @@ export default function PaymentGateway() {
         );
     }
 
+    const hasValidPaymentUrl = Boolean(paymentUrl && /^https?:\/\//i.test(paymentUrl));
+
     return (
         <div className="bg-[#F8FAFC] text-slate-800 antialiased min-h-screen flex flex-col justify-between">
             <Header />
@@ -95,15 +60,8 @@ export default function PaymentGateway() {
             <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
                 <div className="mb-6">
                     <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Cổng thanh toán an toàn</h1>
-                    <p className="text-xs sm:text-sm text-slate-500 mt-1">Mở trang VNPay để chọn ngân hàng, thẻ hoặc quét QR thanh toán.</p>
+                    <p className="text-xs sm:text-sm text-slate-500 mt-1">Bấm mở trang thanh toán VNPay để chọn ngân hàng, thẻ hoặc quét QR. Hệ thống sẽ tự động đối soát khi bạn quay về từ VNPay.</p>
                 </div>
-
-                {errorMessage && (
-                    <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center justify-between">
-                        <span>{errorMessage}</span>
-                        <button onClick={() => setErrorMessage("")}>✕</button>
-                    </div>
-                )}
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                     <div className="lg:col-span-7 bg-white rounded-3xl p-6 border border-slate-100 shadow-xl space-y-6">
@@ -112,33 +70,33 @@ export default function PaymentGateway() {
                                 <p className="text-[11px] font-bold text-amber-700 uppercase">Thời gian còn lại</p>
                                 <p className="text-lg font-black text-amber-800 font-mono">{timeLeft === null ? 'Theo thời hạn trên VNPay' : formatCountdown(timeLeft)}</p>
                             </div>
-                            <span className="text-xs font-semibold text-amber-700 bg-amber-100 px-3 py-1 rounded-full">Đang chờ chuyển khoản</span>
+                            <span className="text-xs font-semibold text-amber-700 bg-amber-100 px-3 py-1 rounded-full">Chờ mở VNPay</span>
                         </div>
 
                         <div className="flex flex-col items-center justify-center p-6 bg-slate-50/60 rounded-2xl border border-slate-100 space-y-4">
-                            <div className="relative w-56 h-56 bg-white p-3 rounded-2xl border-2 border-[#4353ff] shadow-md flex items-center justify-center overflow-hidden">
-                                {paymentUrl && /^https?:\/\//i.test(paymentUrl) ? (
-                                    <a href={paymentUrl} className="text-center text-indigo-700 font-bold underline">Mở trang thanh toán VNPay</a>
+                            <div className="w-full max-w-sm bg-white p-5 rounded-2xl border-2 border-[#4353ff] shadow-md flex flex-col items-center justify-center gap-3 text-center">
+                                {hasValidPaymentUrl ? (
+                                    <a
+                                        href={paymentUrl}
+                                        className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#4353ff] to-indigo-600 text-white font-bold text-sm shadow hover:from-indigo-700 hover:to-indigo-800 transition"
+                                    >
+                                        Mở trang thanh toán VNPay
+                                    </a>
                                 ) : (
                                     <p className="text-xs text-slate-400">Chưa có đường dẫn thanh toán hợp lệ. Vui lòng kiểm tra lại đơn.</p>
                                 )}
+                                <p className="text-xs text-slate-500">
+                                    Sau khi hoàn tất thanh toán trên VNPay, bạn sẽ được chuyển về trang kết quả để hệ thống xác nhận giao dịch và phát hành vé.
+                                </p>
                             </div>
                             <div className="text-center space-y-1">
                                 <p className="text-xs font-bold text-slate-700">Số tiền: <span className="text-base font-black text-[#4353ff]">{displayAmount}</span></p>
-                                <p className="text-[11px] text-slate-400 font-mono">Nội dung CK: <span className="font-bold text-slate-700">{orderCode}</span></p>
+                                <p className="text-[11px] text-slate-400 font-mono">Mã giao dịch: <span className="font-bold text-slate-700">{orderCode}</span></p>
                             </div>
                         </div>
 
-                        <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">
-                            <button
-                                onClick={handleConfirm}
-                                disabled={isProcessing || !txnRef}
-                                className="w-full sm:flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-[#4353ff] to-indigo-600 text-white font-extrabold text-xs shadow-lg flex items-center justify-center gap-2"
-                                type="button"
-                            >
-                                {isProcessing ? "Đang xác thực..." : "Tôi đã thanh toán thành công"}
-                            </button>
-                            <button onClick={() => navigate(-1)} className="w-full sm:w-auto px-5 py-3.5 rounded-2xl border border-slate-200 bg-white text-xs font-bold" type="button">Hủy</button>
+                        <div className="pt-2 flex flex-col sm:flex-row items-center justify-end gap-3">
+                            <button onClick={() => navigate(-1)} className="w-full sm:w-auto px-5 py-3 rounded-2xl border border-slate-200 bg-white text-xs font-bold hover:bg-slate-50 transition" type="button">Quay lại</button>
                         </div>
                     </div>
 

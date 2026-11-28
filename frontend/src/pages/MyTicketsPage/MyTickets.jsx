@@ -27,6 +27,7 @@ export default function MyTickets() {
     const [waitlist, setWaitlist] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [now, setNow] = useState(Date.now);
 
     // Pagination State
     const [currentPage, setCurrentPage] = useState(1);
@@ -94,6 +95,11 @@ export default function MyTickets() {
         // The loader updates state only after its awaited API requests resolve.
         // eslint-disable-next-line react-hooks/set-state-in-effect
         void loadData();
+    }, []);
+
+    useEffect(() => {
+        const timer = setInterval(() => setNow(Date.now()), 5000);
+        return () => clearInterval(timer);
     }, []);
 
     // 2. Gọi API gửi lại email vé
@@ -309,37 +315,50 @@ export default function MyTickets() {
                                                     </div>
 
                                                     <div className="text-center self-center max-w-full">
-                                                        <TicketQr ticket={ticket} size={256} />
+                                                        <TicketQr ticket={ticket} size={256} reservedText="Đang giữ chỗ." />
                                                         <p className="text-[9px] text-slate-400 font-mono mt-1">#{ticket.code}</p>
                                                     </div>
                                                 </div>
                                             </div>
 
-                                            <div className="flex items-center gap-2 pt-3 mt-3 border-t border-slate-100">
-                                                <button
-                                                    onClick={() => handleResendEmail(ticket.ticketId)}
-                                                    disabled={ticket.status !== "ISSUED"}
-                                                    className="flex-1 py-1.5 px-2 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 border border-slate-200 rounded-xl text-[11px] font-bold text-slate-700 flex items-center justify-center gap-1 transition"
-                                                    type="button"
-                                                >
-                                                    <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
-                                                    <span>Gửi lại email</span>
-                                                </button>
+                                            {ticket.status === "RESERVED" && ticket.reservationId ? (
+                                                <div className="flex items-center gap-2 pt-3 mt-3 border-t border-slate-100">
+                                                    <Link
+                                                        to={`/checkout/${encodeURIComponent(ticket.reservationId)}`}
+                                                        className="flex-1 py-2 px-3 bg-[#4353ff] hover:bg-indigo-700 rounded-xl text-[11px] font-bold text-white text-center transition"
+                                                    >
+                                                        {Number.isFinite(Date.parse(ticket.reservationExpiresAt)) && Date.parse(ticket.reservationExpiresAt) > now
+                                                            ? "Tiếp tục thanh toán"
+                                                            : "Xem đơn đặt chỗ"}
+                                                    </Link>
+                                                </div>
+                                            ) : (
+                                                <div className="flex items-center gap-2 pt-3 mt-3 border-t border-slate-100">
+                                                    <button
+                                                        onClick={() => handleResendEmail(ticket.ticketId)}
+                                                        disabled={ticket.status !== "ISSUED"}
+                                                        className="flex-1 py-1.5 px-2 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 border border-slate-200 rounded-xl text-[11px] font-bold text-slate-700 flex items-center justify-center gap-1 transition"
+                                                        type="button"
+                                                    >
+                                                        <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
+                                                        <span>Gửi lại email</span>
+                                                    </button>
 
-                                                <button
-                                                    disabled={ticket.status !== "ISSUED"}
-                                                    onClick={() => setSelectedTicketForTransfer(ticket)}
-                                                    className={`flex-1 py-1.5 px-2 border rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition ${
-                                                        ticket.status !== "ISSUED"
-                                                            ? "bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed"
-                                                            : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
-                                                    }`}
-                                                    type="button"
-                                                >
-                                                    <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
-                                                    <span>Chuyển nhượng</span>
-                                                </button>
-                                            </div>
+                                                    <button
+                                                        disabled={ticket.status !== "ISSUED"}
+                                                        onClick={() => setSelectedTicketForTransfer(ticket)}
+                                                        className={`flex-1 py-1.5 px-2 border rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition ${
+                                                            ticket.status !== "ISSUED"
+                                                                ? "bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed"
+                                                                : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
+                                                        }`}
+                                                        type="button"
+                                                    >
+                                                        <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
+                                                        <span>Chuyển nhượng</span>
+                                                    </button>
+                                                </div>
+                                            )}
                                         </div>
                                     ))}
                                 </div>

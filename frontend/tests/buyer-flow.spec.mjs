@@ -62,8 +62,11 @@ async function setup(page, options = {}) {
       state.payment ||= { paymentRequestId: '55555555-5555-4555-8555-555555555555', reservationId, status: 'COMPLETED', provider: state.tickets.reduce((sum, t) => sum + t.priceCents, 0) === 0 ? 'FREE' : 'MOCK', amountCents: state.tickets.reduce((sum, t) => sum + t.priceCents, 0) };
       return route.fulfill({ status: 201, json: state.payment });
     }
-    if (path.includes('/api/payment/requests/by-reservation/')) return state.payment?.provider === 'VNPAY'
-      ? route.fulfill({ json: state.payment }) : route.fulfill({ status: 404, json: { message: 'Online payments are not enabled' } });
+    if (path.includes('/api/payment/requests/by-reservation/')) {
+      if (options.paymentLookup) return options.paymentLookup(route);
+      return state.payment?.provider === 'VNPAY'
+        ? route.fulfill({ json: state.payment }) : route.fulfill({ status: 404, json: { message: 'Online payments are not enabled' } });
+    }
     if (path.includes('/api/payment/vnpay/sync/')) {
       if (options.sync) return options.sync(route);
       return route.fulfill({ json: state.payment });
@@ -166,16 +169,14 @@ test('invalid coupon shows the API error and blocks purchase instead of inventin
   expect(calls.some(call => call.path.endsWith('/reservations'))).toBe(false);
 });
 
-test('gateway polling continues while the countdown changes and stops after navigation', async ({ page }) => {
+test('gateway renders VNPay link without polling sync until user returns from VNPay', async ({ page }) => {
   const payment = { paymentRequestId: 'payment', reservationId, provider: 'VNPAY', status: 'PENDING', amountCents: 10000000, txnRef: 'buyer-txn', paymentUrl: 'https://sandbox.vnpayment.vn/synthetic-test' };
   const { calls } = await setup(page, { payment, navigationState: { ...payment, expiresAt: new Date(Date.now() + 120000).toISOString() } });
   await page.goto('/payment-gateway');
   await expect(page.getByRole('link', { name: 'Mở trang thanh toán VNPay', exact: true })).toHaveAttribute('href', payment.paymentUrl);
-  await expect.poll(() => calls.filter(call => call.path.includes('/sync/')).length, { timeout: 10000 }).toBeGreaterThanOrEqual(2);
-  await page.getByRole('link', { name: 'Trang chủ', exact: true }).first().click();
-  const count = calls.filter(call => call.path.includes('/sync/')).length;
-  await page.waitForTimeout(3300);
-  expect(calls.filter(call => call.path.includes('/sync/'))).toHaveLength(count);
+  await expect(page.getByRole('button', { name: 'Tôi đã thanh toán thành công', exact: true })).toHaveCount(0);
+  await page.waitForTimeout(3500);
+  expect(calls.filter(call => call.path.includes('/sync/'))).toHaveLength(0);
 });
 
 test('waitlist uses entryId, cancels one entry, and offered checkout uses reservationId', async ({ page }) => {
@@ -213,4 +214,51 @@ test('home categories filter real event categories', async ({ page }) => {
   await expect(page.getByText('Sports Test', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Hội thảo', exact: true }).click();
   await expect(page.getByText('Không tìm thấy sự kiện nào phù hợp.', { exact: true })).toBeVisible();
+});
+
+test('my tickets shows reserved hold status and links directly to checkout', async ({ page }) => {
+  const tickets = [
+    makeTicket(0, { status: 'RESERVED', qrPayload: null, reservationExpiresAt: new Date(Date.now() + 120000).toISOString() }),
+    makeTicket(1, { reservationId: 'expired-res', status: 'RESERVED', qrPayload: null, reservationExpiresAt: new Date(Date.now() - 10000).toISOString() }),
+  ];
+  await setup(page, { tickets });
+  await page.goto('/my-tickets');
+  await expect(page.getByText('Đang giữ chỗ.', { exact: true })).toHaveCount(2);
+  await expect(page.getByRole('link', { name: 'Tiếp tục thanh toán', exact: true })).toHaveAttribute('href', `/checkout/${reservationId}`);
+  await expect(page.getByRole('link', { name: 'Xem đơn đặt chỗ', exact: true })).toHaveAttribute('href', '/checkout/expired-res');
+  await page.getByRole('link', { name: 'Tiếp tục thanh toán', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/checkout/${reservationId}$`));
+  await expect(page.getByRole('button', { name: /Thanh toán ngay/ })).toBeEnabled();
+});
+
+test('checkout refreshes once on countdown expiry and handles missing vs pending vs error payment lookup', async ({ page }) => {
+  const expiringTicket = makeTicket(0, { status: 'RESERVED', qrPayload: null, reservationExpiresAt: new Date(Date.now() + 1800).toISOString() });
+  const { calls } = await setup(page, { tickets: [expiringTicket] });
+  await page.goto(`/checkout/${reservationId}`);
+  await expect(page.getByText('Đã hết thời gian giữ chỗ', { exact: true })).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole('link', { name: 'Quay lại sự kiện để đặt vé', exact: true })).toHaveAttribute('href', `/events/${eventId}`);
+  await expect(page.getByText('Đơn đã bị hủy', { exact: true })).toHaveCount(0);
+  const lookupCalls = calls.filter(call => call.path.includes('/api/payment/requests/by-reservation/')).length;
+  expect(lookupCalls).toBe(2);
+  await page.waitForTimeout(2200);
+  expect(calls.filter(call => call.path.includes('/api/payment/requests/by-reservation/'))).toHaveLength(2);
+
+  const expiredTicket = makeTicket(0, { status: 'RESERVED', qrPayload: null, reservationExpiresAt: new Date(Date.now() - 5000).toISOString() });
+  await setup(page, {
+    tickets: [expiredTicket],
+    payment: { paymentRequestId: 'payment', reservationId, provider: 'VNPAY', status: 'PENDING', amountCents: 10000000, txnRef: 'pending-txn' },
+  });
+  await page.goto(`/checkout/${reservationId}`);
+  await expect(page.getByRole('heading', { name: 'Giao dịch đang chờ xác nhận', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Thời gian giữ chỗ')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Tiếp tục giao dịch hiện tại', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Kiểm tra trạng thái', exact: true })).toHaveAttribute('href', `/payment/result?vnp_TxnRef=pending-txn&reservationId=${reservationId}`);
+
+  await setup(page, {
+    tickets: [expiredTicket],
+    paymentLookup: route => route.fulfill({ status: 500, json: { message: 'Lỗi máy chủ' } }),
+  });
+  await page.goto(`/checkout/${reservationId}`);
+  await expect(page.getByRole('heading', { name: 'Không kiểm tra được trạng thái giao dịch', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Thử lại', exact: true })).toBeVisible();
 });

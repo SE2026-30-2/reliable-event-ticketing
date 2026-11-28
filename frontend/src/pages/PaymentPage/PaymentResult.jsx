@@ -73,11 +73,11 @@ function Result({ txnRef, reservationId }) {
         {!empty && !snapshot && !error && <p role="status">Đang đối soát với máy chủ…</p>}
         {error && <p role="alert" className="text-rose-700">{error} Chưa thể xác nhận trạng thái mới nhất.</p>}
         {snapshot && <>
-          <p role="status">{status === 'COMPLETED' ? snapshot.issued ? 'Vé đã được máy chủ phát hành. Mỗi QR tương ứng một vé.' : 'Máy chủ đã xác nhận thanh toán. Vé đang được phát hành; hãy tải lại trạng thái nếu cần.' : status === 'PENDING' ? 'Chưa có xác nhận thanh toán thành công. Vui lòng kiểm tra lại trước khi tạo đơn khác.' : payment?.failureReason || 'Kiểm tra trạng thái vé và giao dịch trước khi đặt lại.'}</p>
+          <p role="status">{status === 'COMPLETED' ? snapshot.issued ? 'Vé đã sẵn sàng: máy chủ đã phát hành vé và mã QR. Mỗi QR tương ứng một vé.' : 'Đang phát hành vé: máy chủ đã xác nhận thanh toán, vui lòng đợi trong giây lát hoặc kiểm tra lại trạng thái.' : status === 'PENDING' ? 'Chưa có xác nhận thanh toán thành công. Vui lòng kiểm tra lại trước khi tạo đơn khác.' : payment?.failureReason || 'Kiểm tra trạng thái vé và giao dịch trước khi đặt lại.'}</p>
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm break-words">
             <div><dt>Mã đặt chỗ</dt><dd>{payment?.reservationId || reservationId}</dd></div>
             {payment?.paymentRequestId && <div><dt>Mã thanh toán</dt><dd>{payment.paymentRequestId}</dd></div>}
-            <div><dt>Trạng thái</dt><dd>{status}</dd></div>
+            <div><dt>Trạng thái</dt><dd>{status}{status === 'COMPLETED' ? ` (${snapshot.issued ? 'Vé đã sẵn sàng' : 'Đang phát hành vé'})` : ''}</dd></div>
             {amount != null && <div><dt>Số tiền</dt><dd className="text-2xl font-bold text-indigo-600">{money(amount)}</dd></div>}
             {payment?.provider && <div><dt>Phương thức thanh toán</dt><dd>{payment.provider}</dd></div>}
             {payment?.completedAt && <div><dt>Thời gian thanh toán</dt><dd>{new Date(payment.completedAt).toLocaleString('vi-VN')}</dd></div>}
