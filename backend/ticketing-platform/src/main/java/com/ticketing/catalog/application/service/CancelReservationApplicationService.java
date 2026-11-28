@@ -3,6 +3,7 @@ package com.ticketing.catalog.application.service;
 import com.ticketing.catalog.application.port.CancelReservationCommand;
 import com.ticketing.catalog.application.port.CancelReservationUseCase;
 import com.ticketing.catalog.application.port.CouponRepositoryPort;
+import com.ticketing.catalog.application.port.ReservationPaymentGuardPort;
 import com.ticketing.catalog.application.port.TicketRepositoryPort;
 import com.ticketing.catalog.application.port.TicketTypeRepositoryPort;
 import com.ticketing.catalog.domain.exception.TicketTypeNotFoundException;
@@ -35,15 +36,20 @@ public class CancelReservationApplicationService implements CancelReservationUse
     private final TicketRepositoryPort ticketRepositoryPort;
     private final TicketTypeRepositoryPort ticketTypeRepositoryPort;
     private final CouponRepositoryPort couponRepositoryPort;
+    private final ReservationPaymentGuardPort paymentGuard;
 
     @Override
     public void cancelReservation(CancelReservationCommand command) {
+        ticketRepositoryPort.lockReservation(command.reservationId());
         List<Ticket> reservedTickets = ticketRepositoryPort.findByReservationId(command.reservationId()).stream()
                 .filter(ticket -> ticket.getStatus() == TicketStatus.RESERVED)
                 .toList();
         if (reservedTickets.isEmpty()) {
             log.info("Reservation {} has no tickets still RESERVED - already resolved or unknown, ignoring",
                     command.reservationId());
+            return;
+        }
+        if (paymentGuard.protectsFromCancellation(command.reservationId())) {
             return;
         }
 

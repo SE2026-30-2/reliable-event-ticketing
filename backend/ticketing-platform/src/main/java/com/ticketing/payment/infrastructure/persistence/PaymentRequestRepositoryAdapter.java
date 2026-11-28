@@ -6,11 +6,8 @@ import com.ticketing.payment.domain.model.PaymentStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 @Component
@@ -26,7 +23,16 @@ public class PaymentRequestRepositoryAdapter implements PaymentRequestRepository
 
     @Override
     public boolean saveIfPending(PaymentRequest paymentRequest) {
-        return jpaRepository.updateIfPending(paymentRequest.getPaymentRequestId(), paymentRequest.getStatus().name(),
+        return updateSettlement(paymentRequest, PaymentStatus.PENDING);
+    }
+
+    @Override
+    public boolean saveIfFailed(PaymentRequest paymentRequest) {
+        return updateSettlement(paymentRequest, PaymentStatus.FAILED);
+    }
+
+    private boolean updateSettlement(PaymentRequest paymentRequest, PaymentStatus expectedStatus) {
+        return jpaRepository.updateSettlement(paymentRequest.getPaymentRequestId(), expectedStatus.name(), paymentRequest.getStatus().name(),
                 paymentRequest.getCompletedAt(), paymentRequest.getProviderTxnNo(), paymentRequest.getProviderPaidAt(),
                 paymentRequest.getFailureReason()) == 1;
     }
@@ -47,11 +53,8 @@ public class PaymentRequestRepositoryAdapter implements PaymentRequestRepository
     }
 
     @Override
-    public Set<UUID> findReservationIdsWithPendingPayment(Collection<UUID> reservationIds) {
-        if (reservationIds.isEmpty()) {
-            return Set.of();
-        }
-        return new HashSet<>(jpaRepository.findPendingReservationIds(reservationIds));
+    public Optional<PaymentStatus> findStatusByReservationId(UUID reservationId) {
+        return jpaRepository.findStatusByReservationId(reservationId).map(PaymentStatus::valueOf);
     }
 
     @Override

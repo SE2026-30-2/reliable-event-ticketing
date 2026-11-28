@@ -29,4 +29,9 @@ public class CatalogReservationPricingAdapter implements ReservationPricingPort 
     public boolean isStillHeld(UUID reservationId) {
         return getReservationPaymentUseCase.isPayable(reservationId);
     }
+
+    @Override
+    public void lockReservation(UUID reservationId) {
+        getReservationPaymentUseCase.lockReservation(reservationId);
+    }
 }

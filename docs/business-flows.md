@@ -77,10 +77,10 @@ Người mua trả tiền tại VNPay. Kết quả đến từ ba nguồn, ai đ
         COMPLETED → payment-completed → vé ISSUED          FAILED → payment-failed → vé CANCELLED
 ```
 
-- IPN bị VNPay gửi lặp là bình thường; `settle` chỉ chuyển payment đang `PENDING` nên các lần sau là no-op.
-- Job hết hạn **không hủy** reservation đang có payment `PENDING` — tránh cảnh khách đã trả mà vé bị hủy. Payment tự được giải quyết rồi quota mới được trả.
-- **Trả tiền nhưng reservation đã bị hủy**: payment sang `REFUND_REQUIRED`, job đối soát gọi API hoàn tiền → `REFUNDED`.
-- **Hoàn tiền (ADMIN)** `POST /api/payment/requests/{id}/refund`: VNPay hoàn tiền → `REFUNDED` + `payment-refunded` → vé `ISSUED → REFUNDED` và phát `ticket-voided` (cổng từ chối vé đó). Quota không được trả lại.
+- IPN gửi lặp không làm phát sinh thêm sự kiện. Nếu VNPay xác nhận đã thu tiền sau khi payment chuyển `FAILED`, hệ thống ghi `REFUND_REQUIRED` để hoàn tiền cho khách.
+- Job hết hạn giữ nguyên reservation đang có payment `PENDING` hoặc `COMPLETED`. Catalog kiểm tra lại trạng thái payment trước khi hủy hoặc phát hành vé.
+- Thanh toán thành công khi reservation đã bị hủy cũng chuyển payment sang `REFUND_REQUIRED`. Job đối soát chỉ ghi `REFUNDED` khi VNPay xác nhận đã hoàn tiền toàn phần.
+- Với yêu cầu hoàn tiền của ADMIN, `payment-refunded` làm vé đã phát hành chuyển `REFUNDED` và phát `ticket-voided` để cổng từ chối vé. Nếu vé còn `RESERVED`, catalog hủy giữ chỗ và trả quota chưa sử dụng.
 - **Đơn vị tiền**: giá lưu theo 1/100 đồng (`priceCents`), trùng `vnp_Amount` của VNPay — không quy đổi. Vé 50.000 ₫ = `5000000`.
 
 ## 3. Check-in

@@ -46,6 +46,21 @@ public class TicketRepositoryAdapter implements TicketRepositoryPort {
     }
 
     @Override
+    public void lockReservation(UUID reservationId) {
+        jpaRepository.lockReservation(reservationId);
+    }
+
+    @Override
+    public boolean hasReservedTickets(UUID reservationId) {
+        return jpaRepository.existsByReservationIdAndStatus(reservationId, TicketStatus.RESERVED.name());
+    }
+
+    @Override
+    public Optional<UUID> findReservationIdByTicketId(UUID ticketId) {
+        return jpaRepository.findReservationIdByTicketId(ticketId);
+    }
+
+    @Override
     public List<Ticket> findExpiredReservations(Instant before) {
         return jpaRepository.findByStatusAndReservationExpiresAtBefore(TicketStatus.RESERVED.name(), before).stream()
                 .map(TicketRepositoryAdapter::toDomain).toList();

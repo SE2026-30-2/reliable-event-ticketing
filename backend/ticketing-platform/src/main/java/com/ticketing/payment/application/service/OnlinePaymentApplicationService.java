@@ -18,7 +18,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -29,8 +31,8 @@ import java.util.UUID;
 /**
  * Settles online payments. Three things can tell us the outcome - the provider's IPN, the buyer's
  * return trip (which asks the provider), and the reconciliation job (same question, on a timer) -
- * and all funnel into {@link #settle}, which only ever moves a PENDING payment, so whichever
- * arrives first wins and the rest are harmless no-ops (IPNs are retried and can duplicate).
+ * and all funnel into {@link #settle}. The first verdict closes a pending payment. A confirmed
+ * charge after a failed verdict is recorded for refund without reopening the reservation.
  *
  * <p>Never trusts the browser: the return URL's query string is not used for state at all - only
  * a signed IPN or a signed query response from the provider is.
@@ -45,17 +47,20 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
     private final OnlinePaymentPort provider;
     private final OutboxEventPublisherPort outbox;
     private final ReservationPricingPort reservations;
+    private final TransactionOperations transactions;
     private final Duration queryAfter;
     private final Duration expiryGrace;
 
     public OnlinePaymentApplicationService(PaymentRequestRepositoryPort repository, OnlinePaymentPort provider,
                                            OutboxEventPublisherPort outbox, ReservationPricingPort reservations,
+                                           TransactionOperations transactions,
                                            @Value("${ticketing.payment.reconcile.query-after-seconds:90}") long queryAfterSeconds,
                                            @Value("${ticketing.payment.reconcile.expiry-grace-seconds:120}") long expiryGraceSeconds) {
         this.repository = repository;
         this.provider = provider;
         this.outbox = outbox;
         this.reservations = reservations;
+        this.transactions = transactions;
         this.queryAfter = Duration.ofSeconds(queryAfterSeconds);
         this.expiryGrace = Duration.ofSeconds(expiryGraceSeconds);
     }
@@ -79,11 +84,12 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
             log.error("IPN amount mismatch for {}: expected {} got {}", cb.txnRef(), p.getAmountCents(), cb.amountCents());
             return rsp("04", "Invalid amount");
         }
-        if (p.getStatus() != PaymentStatus.PENDING) {
+        if (p.getStatus() != PaymentStatus.PENDING && !(cb.success() && p.getStatus() == PaymentStatus.FAILED)) {
             return rsp("02", "Order already confirmed"); // duplicate delivery - already settled
         }
-        settle(p, cb.success(), cb.providerTxnNo(), cb.payDate(), cb.success() ? null : "provider code " + cb.responseCode());
-        return rsp("00", "Confirm Success");
+        boolean changed = settle(p, cb.success(), cb.providerTxnNo(), cb.payDate(),
+                cb.success() ? null : "provider code " + cb.responseCode());
+        return changed ? rsp("00", "Confirm Success") : rsp("02", "Order already confirmed");
     }
 
     // ---- buyer return trip --------------------------------------------------------------
@@ -120,17 +126,16 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
     public PaymentRequest refund(UUID paymentRequestId, String requestedBy) {
         PaymentRequest p = repository.findByPaymentRequestId(paymentRequestId)
                 .orElseThrow(() -> new PaymentNotFoundException(paymentRequestId.toString()));
-        if (!"VNPAY".equals(p.getProvider()) || p.getStatus() != PaymentStatus.COMPLETED) {
-            throw new PaymentNotRefundableException("Only a COMPLETED VNPAY payment can be refunded (status " + p.getStatus() + ")");
+        reservations.lockReservation(p.getReservationId());
+        PaymentStatus current = repository.findStatusByReservationId(p.getReservationId()).orElse(p.getStatus());
+        if (!"VNPAY".equals(p.getProvider()) || current != PaymentStatus.COMPLETED) {
+            throw new PaymentNotRefundableException("Only a COMPLETED VNPAY payment can be refunded (status " + current + ")");
         }
         var result = provider.refund(p, requestedBy);
         if (!result.accepted()) {
-            throw new PaymentNotRefundableException("VNPay refused the refund: " + result.message());
+            throw new PaymentNotRefundableException("VNPay has not confirmed the refund: " + result.message());
         }
-        p.setStatus(PaymentStatus.REFUNDED);
-        p.setRefundedAt(Instant.now());
-        repository.save(p);
-        // Voiding the tickets is catalog's job, triggered by this event, like every other transition.
+        markRefunded(p);
         outbox.publish(p.getPaymentRequestId().toString(), "payment-refunded", "payment-refunded",
                 new PaymentRefundedEvent(UUID.randomUUID(), p.getPaymentRequestId(), p.getReservationId()));
         log.info("Payment {} refunded by {} ({})", paymentRequestId, requestedBy, result.message());
@@ -140,6 +145,7 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
     // ---- reconciliation -----------------------------------------------------------------
 
     @Override
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void reconcile() {
         Instant now = Instant.now();
         for (PaymentRequest p : repository.findByStatusAndProvider(PaymentStatus.PENDING, "VNPAY")) {
@@ -155,29 +161,44 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
                 log.warn("Reconcile of {} failed, will retry: {}", p.getTxnRef(), e.getMessage());
                 continue;
             }
-            resolveByQuery(p, pastDeadline, tx);
+            try {
+                transactions.executeWithoutResult(status -> resolveByQuery(p, pastDeadline, tx));
+            } catch (RuntimeException e) {
+                log.warn("Reconcile settlement of {} failed; will retry", p.getTxnRef(), e);
+            }
         }
         // Money taken for a reservation we could not honour: give it back.
         for (PaymentRequest p : repository.findByStatusAndProvider(PaymentStatus.REFUND_REQUIRED, "VNPAY")) {
             try {
-                var result = provider.refund(p, "system");
-                if (result.accepted()) {
-                    p.setStatus(PaymentStatus.REFUNDED);
-                    p.setRefundedAt(now);
-                    repository.save(p);
-                    log.info("Orphan payment {} auto-refunded", p.getTxnRef());
-                } else {
-                    log.error("Orphan payment {} needs a manual refund: {}", p.getTxnRef(), result.message());
-                }
+                transactions.executeWithoutResult(status -> {
+                    reservations.lockReservation(p.getReservationId());
+                    if (repository.findStatusByReservationId(p.getReservationId()).orElse(p.getStatus())
+                            != PaymentStatus.REFUND_REQUIRED) {
+                        return;
+                    }
+                    var result = provider.refund(p, "system");
+                    if (result.accepted()) {
+                        markRefunded(p);
+                        log.info("Orphan payment {} auto-refunded", p.getTxnRef());
+                    } else {
+                        log.error("Orphan payment {} refund unconfirmed: {}", p.getTxnRef(), result.message());
+                    }
+                });
             } catch (RuntimeException e) {
                 log.warn("Auto-refund of {} failed, will retry: {}", p.getTxnRef(), e.getMessage());
             }
         }
     }
 
+    private void markRefunded(PaymentRequest payment) {
+        payment.setStatus(PaymentStatus.REFUNDED);
+        payment.setRefundedAt(Instant.now());
+        repository.save(payment);
+    }
+
     // ---- internals ----------------------------------------------------------------------
 
-    /** Asks the provider. With {@code pastDeadline}, "no record" / "still pending" means the buyer
+     /** Asks the provider. With {@code pastDeadline}, "no record" / "still pending" means the buyer
      * never finished - fail it so the reservation is freed instead of being held forever. */
     private void resolveByQuery(PaymentRequest p, boolean pastDeadline, ProviderTransaction tx) {
         if (tx.state() == TransactionState.SUCCESS) {
@@ -193,20 +214,18 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
         }
     }
 
-    private void settle(PaymentRequest p, boolean success, String providerTxnNo, String payDate, String failureReason) {
-        if (p.getStatus() != PaymentStatus.PENDING) {
-            return;
-        }
-        Instant now = Instant.now();
+    private boolean settle(PaymentRequest p, boolean success, String providerTxnNo, String payDate, String failureReason) {
+        reservations.lockReservation(p.getReservationId());
         PaymentRequest transition = copyOf(p);
-        transition.setCompletedAt(now);
+        transition.setCompletedAt(Instant.now());
         transition.setProviderTxnNo(providerTxnNo);
         transition.setProviderPaidAt(payDate);
-        boolean publishCompleted = false;
-        boolean publishFailed = false;
+        if (p.getStatus() == PaymentStatus.FAILED) {
+            return success && recordLateCharge(p, transition);
+        }
+
         if (success && reservations.isStillHeld(p.getReservationId())) {
             transition.setStatus(PaymentStatus.COMPLETED);
-            publishCompleted = true;
         } else if (success) {
             // Paid, but the reservation is gone (cancelled meanwhile): never keep money for nothing.
             transition.setStatus(PaymentStatus.REFUND_REQUIRED);
@@ -214,27 +233,39 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
         } else {
             transition.setStatus(PaymentStatus.FAILED);
             transition.setFailureReason(failureReason);
-            publishFailed = true;
         }
 
         // A conditional database update is the arbiter when IPN, sync, and reconciliation race.
         // Publish only after this call wins; the surrounding transaction keeps the update and
         // outbox record atomic. Persistence/outbox exceptions intentionally propagate to the caller.
         if (!repository.saveIfPending(transition)) {
-            return;
+            return success && recordLateCharge(p, transition);
         }
         copySettlementFields(transition, p);
-        if (publishCompleted) {
+        if (p.getStatus() == PaymentStatus.COMPLETED) {
             outbox.publish(p.getPaymentRequestId().toString(), "payment-completed", "payment-completed",
                     new PaymentCompletedEvent(UUID.randomUUID(), p.getPaymentRequestId(), p.getReservationId()));
         } else if (success) {
             log.error("Payment {} succeeded but reservation {} is not held - refund required", p.getTxnRef(), p.getReservationId());
-        } else if (publishFailed) {
+        } else {
             outbox.publish(p.getPaymentRequestId().toString(), "payment-failed", "payment-failed",
                     new PaymentFailedEvent(UUID.randomUUID(), p.getPaymentRequestId(), p.getReservationId(),
                             failureReason == null ? "declined" : failureReason));
         }
         log.info("Payment {} settled -> {}", p.getTxnRef(), p.getStatus());
+        return true;
+    }
+
+    private boolean recordLateCharge(PaymentRequest payment, PaymentRequest transition) {
+        transition.setStatus(PaymentStatus.REFUND_REQUIRED);
+        // The failure may already have released the reservation. Never reopen a failed checkout.
+        transition.setFailureReason("payment confirmed after checkout was closed");
+        if (!repository.saveIfFailed(transition)) {
+            return false;
+        }
+        copySettlementFields(transition, payment);
+        log.warn("Late charge for payment {} requires a refund", payment.getTxnRef());
+        return true;
     }
 
     private static PaymentRequest copyOf(PaymentRequest p) {

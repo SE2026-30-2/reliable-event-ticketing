@@ -18,6 +18,7 @@ import com.ticketing.shared.application.port.OutboxEventPublisherPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.transaction.support.TransactionOperations;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -59,7 +60,8 @@ class OnlinePaymentApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new OnlinePaymentApplicationService(repository, provider, outbox, reservations, 90, 120);
+        service = new OnlinePaymentApplicationService(repository, provider, outbox, reservations,
+                TransactionOperations.withoutTransaction(), 90, 120);
         pending = PaymentRequest.builder().paymentRequestId(UUID.randomUUID()).reservationId(reservationId)
                 .amountCents(5_000_000L).status(PaymentStatus.PENDING).provider("VNPAY").txnRef("ref1")
                 .createdAt(Instant.now()).payExpiresAt(Instant.now().plus(Duration.ofMinutes(10))).build();

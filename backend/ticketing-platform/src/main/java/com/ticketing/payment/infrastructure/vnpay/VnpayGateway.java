@@ -33,7 +33,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /** VNPay (sandbox or production, by {@code ticketing.payment.vnpay.*}) behind {@link OnlinePaymentPort}. */
 @Component
@@ -49,6 +51,7 @@ public class VnpayGateway implements OnlinePaymentPort {
     private static final Duration QUERY_RETRY_BUDGET = Duration.ofMillis(1200);
     private static final Duration QUERY_ATTEMPT_TIMEOUT = Duration.ofMillis(350);
     private static final Duration QUERY_RETRY_DELAY = Duration.ofMillis(50);
+    private static final Duration REFUND_TIMEOUT = Duration.ofSeconds(15);
 
     private static final List<String> QUERY_REQUEST_FIELDS = List.of("vnp_RequestId", "vnp_Version", "vnp_Command",
             "vnp_TmnCode", "vnp_TxnRef", "vnp_TransactionDate", "vnp_CreateDate", "vnp_IpAddr", "vnp_OrderInfo");
@@ -193,20 +196,31 @@ public class VnpayGateway implements OnlinePaymentPort {
 
         Map<String, String> res = post(req, REFUND_RESPONSE_FIELDS);
         String code = res.get("vnp_ResponseCode");
-        // 94 = a refund for this transaction was already submitted and is being processed: from our
-        // side that is the same as accepted (we must not request it twice, and it is not a failure).
-        boolean accepted = "00".equals(code) || "94".equals(code);
+        // A successful submission or duplicate request is distinct from a confirmed refund.
+        boolean accepted = "00".equals(code) && "00".equals(res.get("vnp_TransactionStatus"))
+                && "02".equals(res.get("vnp_TransactionType"))
+                && tmnCode.equals(res.get("vnp_TmnCode"))
+                && payment.getTxnRef().equals(res.get("vnp_TxnRef"))
+                && matchesAmount(res.get("vnp_Amount"), payment.getAmountCents());
         return new RefundResult(accepted, code + " " + res.get("vnp_Message"));
+    }
+
+    private static boolean matchesAmount(String amount, long expected) {
+        try {
+            return Long.parseLong(amount) == expected;
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     private Map<String, String> post(Map<String, String> body, List<String> responseFields) {
         try {
             HttpRequest request = HttpRequest.newBuilder(URI.create(apiUrl))
-                    .timeout(Duration.ofSeconds(15))
+                    .timeout(REFUND_TIMEOUT)
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(body)))
                     .build();
-            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = sendWithin(request, System.nanoTime() + REFUND_TIMEOUT.toNanos());
             if (response.statusCode() / 100 != 2) {
                 throw new IllegalStateException("VNPay API HTTP " + response.statusCode());
             }
@@ -246,12 +260,13 @@ public class VnpayGateway implements OnlinePaymentPort {
 
             HttpResponse<String> response;
             try {
+                long attemptNanos = Math.min(remainingNanos, QUERY_ATTEMPT_TIMEOUT.toNanos());
                 HttpRequest request = HttpRequest.newBuilder(URI.create(apiUrl))
-                        .timeout(Duration.ofNanos(Math.min(remainingNanos, QUERY_ATTEMPT_TIMEOUT.toNanos())))
+                        .timeout(Duration.ofNanos(attemptNanos))
                         .header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString(json))
                         .build();
-                response = http.send(request, HttpResponse.BodyHandlers.ofString());
+                response = sendWithin(request, deadline - remainingNanos + attemptNanos);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new ProviderQueryException("VNPay querydr call interrupted", e);
@@ -291,6 +306,25 @@ public class VnpayGateway implements OnlinePaymentPort {
             throw lastFailure;
         }
         throw new ProviderQueryException("VNPay querydr retry budget elapsed before an attempt could start");
+    }
+
+    private HttpResponse<String> sendWithin(HttpRequest request, long deadline)
+            throws InterruptedException, IOException {
+        var response = http.sendAsync(request, HttpResponse.BodyHandlers.ofString());
+        try {
+            return response.get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
+        } catch (TimeoutException e) {
+            response.cancel(true);
+            throw new HttpTimeoutException("VNPay response was not fully received before the deadline");
+        } catch (InterruptedException e) {
+            response.cancel(true);
+            throw e;
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof IOException failure) {
+                throw failure;
+            }
+            throw new IOException("VNPay HTTP request failed", e.getCause());
+        }
     }
 
     private Map<String, String> decodeResponse(String responseBody) {

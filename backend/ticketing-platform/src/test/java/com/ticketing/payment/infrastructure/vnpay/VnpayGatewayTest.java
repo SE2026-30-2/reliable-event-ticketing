@@ -9,6 +9,8 @@ import com.ticketing.payment.domain.model.PaymentStatus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -44,6 +46,7 @@ class VnpayGatewayTest {
     private volatile boolean malformedResponse;
     private volatile int nextHttpStatus = 200;
     private volatile long firstResponseDelayMillis;
+    private volatile boolean delayFirstBody;
     private VnpayGateway gateway;
     private final VnpaySigner signer = new VnpaySigner(SECRET);
 
@@ -55,15 +58,6 @@ class VnpayGatewayTest {
             Map<String, Object> req = MAPPER.readValue(ex.getRequestBody(), new com.fasterxml.jackson.core.type.TypeReference<>() {
             });
             lastRequest.set(req);
-            if (attempt == 1 && firstResponseDelayMillis > 0) {
-                try {
-                    Thread.sleep(firstResponseDelayMillis);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    ex.close();
-                    return;
-                }
-            }
             if (nextHttpStatus / 100 != 2) {
                 ex.sendResponseHeaders(nextHttpStatus, -1);
                 ex.close();
@@ -81,9 +75,22 @@ class VnpayGatewayTest {
             res.put("vnp_SecureHash", signResponse ? signer.signPipe(res, fields) : "deadbeef");
             byte[] body = MAPPER.writeValueAsBytes(res);
             ex.getResponseHeaders().add("Content-Type", "application/json");
-            ex.sendResponseHeaders(200, body.length);
-            ex.getResponseBody().write(body);
-            ex.close();
+            try (ex) {
+                if (attempt == 1 && firstResponseDelayMillis > 0 && !delayFirstBody) {
+                    Thread.sleep(firstResponseDelayMillis);
+                }
+                ex.sendResponseHeaders(200, body.length);
+                if (attempt == 1 && firstResponseDelayMillis > 0 && delayFirstBody) {
+                    ex.getResponseBody().write(body[0]);
+                    ex.getResponseBody().flush();
+                    Thread.sleep(firstResponseDelayMillis);
+                    ex.getResponseBody().write(body, 1, body.length - 1);
+                } else {
+                    ex.getResponseBody().write(body);
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
         });
         server.start();
         gateway = new VnpayGateway(MAPPER, "TMN", SECRET, "https://pay.example/vpcpay.html",
@@ -204,15 +211,20 @@ class VnpayGatewayTest {
         assertThat(requests).hasValue(1);
     }
 
-    @Test
-    void queryRetriesRequestTimeoutWithinTheRetryBudget() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void queryRetriesRequestTimeoutWithinTheRetryBudget(boolean delayBody) {
         firstResponseDelayMillis = 600;
+        delayFirstBody = delayBody;
         nextResponse = Map.of("vnp_ResponseId", "x", "vnp_Command", "querydr", "vnp_ResponseCode", "00", "vnp_Message", "OK",
                 "vnp_TmnCode", "TMN", "vnp_TxnRef", "ref1", "vnp_Amount", "5000000", "vnp_PayDate", "20260101101010",
                 "vnp_TransactionNo", "999", "vnp_TransactionStatus", "00");
 
         assertThat(gateway.query(payment()).state()).isEqualTo(TransactionState.SUCCESS);
-        assertThat(requests).hasValue(2);
+        // A timed-out response may still occupy the local fake server while the retry arrives.
+        // Depending on scheduling, that retry can also time out; the contract is eventual success
+        // within the configured three-attempt cap, not an exact attempt count.
+        assertThat(requests.get()).isBetween(2, 3);
     }
 
     @Test
@@ -223,13 +235,17 @@ class VnpayGatewayTest {
     }
 
     @Test
-    void refundSendsFullRefundAndTreatsAlreadySubmittedAsAccepted() {
-        nextResponse = Map.of("vnp_ResponseCode", "00", "vnp_Message", "Refund OK");
+    void refundRequiresAConfirmedFullRefundForTheSamePayment() {
+        nextResponse = Map.of("vnp_ResponseCode", "00", "vnp_Message", "Refund OK", "vnp_TransactionStatus", "00",
+                "vnp_TransactionType", "02", "vnp_TmnCode", "TMN", "vnp_TxnRef", "ref1", "vnp_Amount", "5000000");
         assertThat(gateway.refund(payment(), "admin@x.com").accepted()).isTrue();
         assertThat(lastRequest.get()).containsEntry("vnp_Command", "refund").containsEntry("vnp_TransactionType", "02")
                 .containsEntry("vnp_Amount", "5000000").containsEntry("vnp_TransactionNo", "777").containsEntry("vnp_CreateBy", "admin@x.com");
         nextResponse = Map.of("vnp_ResponseCode", "94", "vnp_Message", "dup");
-        assertThat(gateway.refund(payment(), "a").accepted()).isTrue();
+        assertThat(gateway.refund(payment(), "a").accepted()).isFalse();
+        nextResponse = Map.of("vnp_ResponseCode", "00", "vnp_TransactionStatus", "05",
+                "vnp_TransactionType", "02", "vnp_TmnCode", "TMN", "vnp_TxnRef", "ref1", "vnp_Amount", "5000000");
+        assertThat(gateway.refund(payment(), "a").accepted()).isFalse();
         nextResponse = Map.of("vnp_ResponseCode", "02", "vnp_Message", "bad");
         assertThat(gateway.refund(payment(), "a").accepted()).isFalse();
     }

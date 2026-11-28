@@ -3,10 +3,8 @@ package com.ticketing.payment.application.port;
 import com.ticketing.payment.domain.model.PaymentRequest;
 import com.ticketing.payment.domain.model.PaymentStatus;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 public interface PaymentRequestRepositoryPort {
@@ -19,6 +17,9 @@ public interface PaymentRequestRepositoryPort {
      */
     boolean saveIfPending(PaymentRequest paymentRequest);
 
+    /** Records a confirmed late charge on a payment previously closed as failed. */
+    boolean saveIfFailed(PaymentRequest paymentRequest);
+
     Optional<PaymentRequest> findByReservationId(UUID reservationId);
 
     Optional<PaymentRequest> findByTxnRef(String txnRef);
@@ -27,6 +28,5 @@ public interface PaymentRequestRepositoryPort {
 
     List<PaymentRequest> findByStatusAndProvider(PaymentStatus status, String provider);
 
-    /** Which of these reservations still have a payment awaiting the provider's verdict. */
-    Set<UUID> findReservationIdsWithPendingPayment(Collection<UUID> reservationIds);
+    Optional<PaymentStatus> findStatusByReservationId(UUID reservationId);
 }

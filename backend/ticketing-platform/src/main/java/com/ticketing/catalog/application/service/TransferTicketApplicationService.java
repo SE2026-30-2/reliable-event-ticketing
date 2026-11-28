@@ -58,6 +58,8 @@ public class TransferTicketApplicationService implements TransferTicketUseCase {
     @Override
     public Ticket transferTicket(TransferTicketCommand command) {
         String to = command.toEmail().trim().toLowerCase();
+        ticketRepositoryPort.findReservationIdByTicketId(command.ticketId())
+                .ifPresent(ticketRepositoryPort::lockReservation);
         Ticket old = ticketRepositoryPort.findByTicketIdForUpdate(command.ticketId())
                 .orElseThrow(() -> new TicketNotFoundException(command.ticketId()));
         if (old.getOwnerEmail() == null || !old.getOwnerEmail().equalsIgnoreCase(command.requesterEmail())) {

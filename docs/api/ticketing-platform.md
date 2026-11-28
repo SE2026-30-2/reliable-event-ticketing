@@ -151,7 +151,7 @@ Người mua vừa quay về từ VNPay: server **hỏi lại VNPay** (`querydr`
 Callback server→server của VNPay (**công khai vì VNPay không có JWT — xác thực bằng chữ ký HMAC-SHA512**). Với callback xử lý được, trả HTTP 200 với `{"RspCode","Message"}`: `00` thành công, `01` không có đơn, `02` đã xử lý (gửi lặp), `04` sai số tiền, `97` sai chữ ký. Thành công chỉ khi cả `vnp_ResponseCode` và `vnp_TransactionStatus` đều `00`. Nếu không lưu được settlement hoặc outbox, request trả non-2xx để VNPay gửi lại; hệ thống không báo thành công trước khi lưu hoàn tất. URL này phải là địa chỉ HTTPS công khai, đăng ký trong cổng merchant của VNPay.
 
 ### `POST /api/payment/requests/{paymentRequestId}/refund` 🛡
-Chỉ ADMIN. Hoàn tiền toàn phần một payment VNPay `COMPLETED`: gọi API refund, payment → `REFUNDED`, event `payment-refunded` làm vé `REFUNDED`. Payment khác trạng thái/nhà cung cấp, hoặc VNPay từ chối → `409`.
+Chỉ ADMIN. Khi VNPay xác nhận hoàn tiền toàn phần cho payment VNPay `COMPLETED`, payment chuyển `REFUNDED` và phát `payment-refunded`. Catalog chuyển vé đã phát hành sang `REFUNDED` hoặc hủy giữ chỗ cho vé chưa phát hành. API trả `409` nếu payment không đủ điều kiện hoặc phản hồi VNPay chưa xác nhận hoàn tiền.
 
 ### `GET /api/admin/payments/by-reservation/{reservationId}` 🛡
 

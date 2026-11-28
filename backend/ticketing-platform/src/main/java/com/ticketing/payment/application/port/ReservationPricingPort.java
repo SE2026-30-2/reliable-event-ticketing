@@ -18,4 +18,6 @@ public interface ReservationPricingPort {
 
     /** Whether the reservation's tickets are still held (no ownership check; internal use). */
     boolean isStillHeld(UUID reservationId);
+
+    void lockReservation(UUID reservationId);
 }
