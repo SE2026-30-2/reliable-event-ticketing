@@ -3,6 +3,7 @@ package com.ticketing.catalog.application.service;
 import com.ticketing.catalog.application.port.ConfirmReservationCommand;
 import com.ticketing.catalog.application.port.ConfirmReservationUseCase;
 import com.ticketing.catalog.application.port.QrPayloadSignerPort;
+import com.ticketing.catalog.application.port.ReservationPaymentGuardPort;
 import com.ticketing.catalog.application.port.TicketRepositoryPort;
 import com.ticketing.catalog.application.port.TicketTypeRepositoryPort;
 import com.ticketing.catalog.domain.event.TicketIssuedEvent;
@@ -42,9 +43,14 @@ public class ConfirmReservationApplicationService implements ConfirmReservationU
     private final TicketTypeRepositoryPort ticketTypeRepositoryPort;
     private final QrPayloadSignerPort qrPayloadSignerPort;
     private final OutboxEventPublisherPort outboxEventPublisherPort;
+    private final ReservationPaymentGuardPort paymentGuard;
 
     @Override
     public void confirmReservation(ConfirmReservationCommand command) {
+        ticketRepositoryPort.lockReservation(command.reservationId());
+        if (!paymentGuard.allowsIssuing(command.reservationId())) {
+            return;
+        }
         List<Ticket> reservedTickets = ticketRepositoryPort.findByReservationId(command.reservationId()).stream()
                 .filter(ticket -> ticket.getStatus() == TicketStatus.RESERVED)
                 .toList();

@@ -6,7 +6,6 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,8 +19,9 @@ public interface SpringDataPaymentRequestJpaRepository extends JpaRepository<Pay
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE PaymentRequestEntity p SET p.status = :status, p.completedAt = :completedAt, "
             + "p.providerTxnNo = :providerTxnNo, p.providerPaidAt = :providerPaidAt, p.failureReason = :failureReason "
-            + "WHERE p.paymentRequestId = :paymentRequestId AND p.status = 'PENDING'")
-    int updateIfPending(@Param("paymentRequestId") UUID paymentRequestId,
+            + "WHERE p.paymentRequestId = :paymentRequestId AND p.status = :expectedStatus")
+    int updateSettlement(@Param("paymentRequestId") UUID paymentRequestId,
+                        @Param("expectedStatus") String expectedStatus,
                         @Param("status") String status,
                         @Param("completedAt") Instant completedAt,
                         @Param("providerTxnNo") String providerTxnNo,
@@ -32,6 +32,6 @@ public interface SpringDataPaymentRequestJpaRepository extends JpaRepository<Pay
 
     List<PaymentRequestEntity> findByStatusAndProvider(String status, String provider);
 
-    @Query("SELECT p.reservationId FROM PaymentRequestEntity p WHERE p.status = 'PENDING' AND p.reservationId IN :ids")
-    List<UUID> findPendingReservationIds(@Param("ids") Collection<UUID> ids);
+    @Query("SELECT p.status FROM PaymentRequestEntity p WHERE p.reservationId = :reservationId")
+    Optional<String> findStatusByReservationId(@Param("reservationId") UUID reservationId);
 }

@@ -14,4 +14,6 @@ public interface GetReservationPaymentUseCase {
     /** Whether the reservation can still be honoured right now (has RESERVED tickets, not expired) -
      * no ownership check: for the payment module's own bookkeeping, never for a caller-facing answer. */
     boolean isPayable(UUID reservationId);
+
+    void lockReservation(UUID reservationId);
 }

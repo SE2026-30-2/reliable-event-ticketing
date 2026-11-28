@@ -45,8 +45,13 @@ public class GetReservationPaymentApplicationService implements GetReservationPa
      * (cancelled by a failure) cannot be. */
     @Override
     public boolean isPayable(UUID reservationId) {
-        return ticketRepositoryPort.findByReservationId(reservationId).stream()
-                .anyMatch(t -> t.getStatus() == TicketStatus.RESERVED);
+        return ticketRepositoryPort.hasReservedTickets(reservationId);
+    }
+
+    @Override
+    @Transactional
+    public void lockReservation(UUID reservationId) {
+        ticketRepositoryPort.lockReservation(reservationId);
     }
 
     @Override

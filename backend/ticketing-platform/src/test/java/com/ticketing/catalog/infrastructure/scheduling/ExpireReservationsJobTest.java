@@ -2,7 +2,6 @@ package com.ticketing.catalog.infrastructure.scheduling;
 
 import com.ticketing.catalog.application.port.CancelReservationCommand;
 import com.ticketing.catalog.application.port.CancelReservationUseCase;
-import com.ticketing.catalog.application.port.PendingPaymentGuardPort;
 import com.ticketing.catalog.application.port.TicketRepositoryPort;
 import com.ticketing.catalog.domain.model.Ticket;
 import org.junit.jupiter.api.Test;
@@ -12,11 +11,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -27,20 +25,17 @@ class ExpireReservationsJobTest {
     private TicketRepositoryPort tickets;
     @Mock
     private CancelReservationUseCase cancel;
-    @Mock
-    private PendingPaymentGuardPort guard;
-
     @Test
-    void cancelsExpiredReservationsExceptThoseWithAPaymentStillPending() {
+    void delegatesEachExpiredReservationOnceForALockedCancellationCheck() {
         UUID abandoned = UUID.randomUUID();
         UUID paying = UUID.randomUUID();
         when(tickets.findExpiredReservations(any(Instant.class))).thenReturn(List.of(
-                Ticket.builder().reservationId(abandoned).build(), Ticket.builder().reservationId(paying).build()));
-        when(guard.reservationsWithPendingPayment(any())).thenReturn(Set.of(paying));
+                Ticket.builder().reservationId(abandoned).build(), Ticket.builder().reservationId(paying).build(),
+                Ticket.builder().reservationId(paying).build()));
 
-        new ExpireReservationsJob(tickets, cancel, guard).expireStaleReservations();
+        new ExpireReservationsJob(tickets, cancel).expireStaleReservations();
 
         verify(cancel).cancelReservation(new CancelReservationCommand(abandoned, "reservation expired"));
-        verify(cancel, never()).cancelReservation(new CancelReservationCommand(paying, "reservation expired"));
+        verify(cancel, times(1)).cancelReservation(new CancelReservationCommand(paying, "reservation expired"));
     }
 }

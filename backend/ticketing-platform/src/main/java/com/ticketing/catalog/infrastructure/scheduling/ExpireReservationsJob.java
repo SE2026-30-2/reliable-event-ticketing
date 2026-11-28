@@ -2,7 +2,6 @@ package com.ticketing.catalog.infrastructure.scheduling;
 
 import com.ticketing.catalog.application.port.CancelReservationCommand;
 import com.ticketing.catalog.application.port.CancelReservationUseCase;
-import com.ticketing.catalog.application.port.PendingPaymentGuardPort;
 import com.ticketing.catalog.application.port.TicketRepositoryPort;
 import com.ticketing.catalog.domain.model.Ticket;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +28,6 @@ public class ExpireReservationsJob {
 
     private final TicketRepositoryPort ticketRepositoryPort;
     private final CancelReservationUseCase cancelReservationUseCase;
-    private final PendingPaymentGuardPort pendingPaymentGuardPort;
 
     @Scheduled(fixedDelay = 60_000)
     public void expireStaleReservations() {
@@ -38,13 +36,9 @@ public class ExpireReservationsJob {
             return;
         }
         Set<UUID> reservationIds = expired.stream().map(Ticket::getReservationId).collect(Collectors.toSet());
-        // A payment still being decided by the provider owns the reservation's fate: the payment
-        // module resolves it (confirm, or fail after reconciling), so cancelling here could race a
-        // confirmation and leave the buyer charged with no ticket.
-        reservationIds.removeAll(pendingPaymentGuardPort.reservationsWithPendingPayment(reservationIds));
         for (UUID reservationId : reservationIds) {
             cancelReservationUseCase.cancelReservation(new CancelReservationCommand(reservationId, "reservation expired"));
         }
-        log.info("Expired {} stale reservation(s) ({} ticket(s))", reservationIds.size(), expired.size());
+        log.info("Checked {} expired reservation(s) ({} ticket(s))", reservationIds.size(), expired.size());
     }
 }

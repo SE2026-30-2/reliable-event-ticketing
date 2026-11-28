@@ -1,6 +1,7 @@
 package com.ticketing.catalog.application.service;
 
 import com.ticketing.catalog.application.port.CancelReservationCommand;
+import com.ticketing.catalog.application.port.ReservationPaymentGuardPort;
 import com.ticketing.catalog.application.port.TicketRepositoryPort;
 import com.ticketing.catalog.application.port.TicketTypeRepositoryPort;
 import com.ticketing.catalog.domain.model.Ticket;
@@ -34,6 +35,8 @@ class CancelReservationApplicationServiceTest {
     private TicketTypeRepositoryPort ticketTypeRepositoryPort;
     @Mock
     private com.ticketing.catalog.application.port.CouponRepositoryPort couponRepositoryPort;
+    @Mock
+    private ReservationPaymentGuardPort paymentGuard;
 
     private CancelReservationApplicationService service;
 
@@ -43,7 +46,8 @@ class CancelReservationApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CancelReservationApplicationService(ticketRepositoryPort, ticketTypeRepositoryPort, couponRepositoryPort);
+        service = new CancelReservationApplicationService(ticketRepositoryPort, ticketTypeRepositoryPort,
+                couponRepositoryPort, paymentGuard);
     }
 
     private Ticket reservedTicket() {
@@ -54,6 +58,18 @@ class CancelReservationApplicationServiceTest {
                 .reservationExpiresAt(now.plusSeconds(600))
                 .validFrom(now).validUntil(now.plus(1, ChronoUnit.DAYS)).createdAt(now)
                 .build();
+    }
+
+    @Test
+    void expiryLeavesReservedTicketsAloneWhilePaymentProtectsThem() {
+        when(ticketRepositoryPort.findByReservationId(reservationId)).thenReturn(List.of(reservedTicket()));
+        when(paymentGuard.protectsFromCancellation(reservationId)).thenReturn(true);
+
+        service.cancelReservation(new CancelReservationCommand(reservationId, "reservation expired"));
+
+        verify(ticketRepositoryPort).lockReservation(reservationId);
+        verify(ticketRepositoryPort, never()).save(any());
+        verify(ticketTypeRepositoryPort, never()).findByTicketTypeIdForUpdate(any());
     }
 
     private TicketType ticketType() {

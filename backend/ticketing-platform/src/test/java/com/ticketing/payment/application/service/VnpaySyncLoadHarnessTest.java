@@ -7,16 +7,15 @@ import com.ticketing.payment.domain.model.PaymentRequest;
 import com.ticketing.payment.domain.model.PaymentStatus;
 import com.ticketing.shared.application.port.OutboxEventPublisherPort;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -41,7 +40,7 @@ class VnpaySyncLoadHarnessTest {
         CountingProvider provider = new CountingProvider();
         CountingOutbox outbox = new CountingOutbox();
         OnlinePaymentApplicationService service = new OnlinePaymentApplicationService(repository, provider, outbox,
-                new HeldReservation(), 90, 120);
+                new HeldReservation(), TransactionOperations.withoutTransaction(), 90, 120);
 
         List<String> txnRefs = new ArrayList<>();
         for (int index = 0; index < USERS; index++) {
@@ -130,9 +129,18 @@ class VnpaySyncLoadHarnessTest {
 
         @Override
         public boolean saveIfPending(PaymentRequest paymentRequest) {
+            return updateSettlement(paymentRequest, PaymentStatus.PENDING);
+        }
+
+        @Override
+        public boolean saveIfFailed(PaymentRequest paymentRequest) {
+            return updateSettlement(paymentRequest, PaymentStatus.FAILED);
+        }
+
+        private boolean updateSettlement(PaymentRequest paymentRequest, PaymentStatus expectedStatus) {
             AtomicBoolean won = new AtomicBoolean();
             payments.compute(paymentRequest.getTxnRef(), (txnRef, current) -> {
-                if (current == null || current.getStatus() != PaymentStatus.PENDING) {
+                if (current == null || current.getStatus() != expectedStatus) {
                     return current;
                 }
                 won.set(true);
@@ -168,9 +176,8 @@ class VnpaySyncLoadHarnessTest {
         }
 
         @Override
-        public Set<UUID> findReservationIdsWithPendingPayment(Collection<UUID> reservationIds) {
-            return payments.values().stream().filter(payment -> payment.getStatus() == PaymentStatus.PENDING)
-                    .map(PaymentRequest::getReservationId).filter(reservationIds::contains).collect(java.util.stream.Collectors.toSet());
+        public Optional<PaymentStatus> findStatusByReservationId(UUID reservationId) {
+            return findByReservationId(reservationId).map(PaymentRequest::getStatus);
         }
     }
 
@@ -214,6 +221,10 @@ class VnpaySyncLoadHarnessTest {
         @Override
         public boolean isStillHeld(UUID reservationId) {
             return true;
+        }
+
+        @Override
+        public void lockReservation(UUID reservationId) {
         }
     }
 

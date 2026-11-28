@@ -61,6 +61,7 @@ public class CreatePaymentRequestApplicationService implements CreatePaymentRequ
 
     @Override
     public PaymentRequest createPaymentRequest(CreatePaymentRequestCommand command) {
+        reservationPricingPort.lockReservation(command.reservationId());
         // Ownership first, even on the idempotent replay path: knowing a reservation id must not
         // let someone else read (or trigger) its payment.
         reservationPricingPort.assertOwnedBy(command.reservationId(), command.requesterEmail());

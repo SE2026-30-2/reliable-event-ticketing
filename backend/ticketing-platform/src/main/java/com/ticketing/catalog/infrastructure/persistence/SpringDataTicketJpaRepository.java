@@ -24,6 +24,15 @@ public interface SpringDataTicketJpaRepository extends JpaRepository<TicketEntit
 
     List<TicketEntity> findByReservationId(UUID reservationId);
 
+    @Query(value = "SELECT id FROM tickets WHERE reservation_id = :reservationId ORDER BY id LIMIT 1 FOR UPDATE",
+            nativeQuery = true)
+    Optional<Long> lockReservation(@Param("reservationId") UUID reservationId);
+
+    boolean existsByReservationIdAndStatus(UUID reservationId, String status);
+
+    @Query("SELECT t.reservationId FROM TicketEntity t WHERE t.ticketId = :ticketId")
+    Optional<UUID> findReservationIdByTicketId(@Param("ticketId") UUID ticketId);
+
     long countByOwnerEmailIgnoreCaseAndStatus(String ownerEmail, String status);
 
     Page<TicketEntity> findByOwnerEmailIgnoreCase(String ownerEmail, Pageable pageable);

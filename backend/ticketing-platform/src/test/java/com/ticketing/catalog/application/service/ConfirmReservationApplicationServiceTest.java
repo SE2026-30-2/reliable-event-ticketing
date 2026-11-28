@@ -2,6 +2,7 @@ package com.ticketing.catalog.application.service;
 
 import com.ticketing.catalog.application.port.ConfirmReservationCommand;
 import com.ticketing.catalog.application.port.QrPayloadSignerPort;
+import com.ticketing.catalog.application.port.ReservationPaymentGuardPort;
 import com.ticketing.catalog.application.port.TicketRepositoryPort;
 import com.ticketing.catalog.application.port.TicketTypeRepositoryPort;
 import com.ticketing.catalog.domain.event.TicketIssuedEvent;
@@ -41,6 +42,8 @@ class ConfirmReservationApplicationServiceTest {
     private QrPayloadSignerPort qrPayloadSignerPort;
     @Mock
     private OutboxEventPublisherPort outboxEventPublisherPort;
+    @Mock
+    private ReservationPaymentGuardPort paymentGuard;
 
     private ConfirmReservationApplicationService service;
 
@@ -51,7 +54,7 @@ class ConfirmReservationApplicationServiceTest {
     @BeforeEach
     void setUp() {
         service = new ConfirmReservationApplicationService(
-                ticketRepositoryPort, ticketTypeRepositoryPort, qrPayloadSignerPort, outboxEventPublisherPort);
+                ticketRepositoryPort, ticketTypeRepositoryPort, qrPayloadSignerPort, outboxEventPublisherPort, paymentGuard);
     }
 
     private Ticket reservedTicket() {
@@ -84,6 +87,7 @@ class ConfirmReservationApplicationServiceTest {
     void issuesEveryReservedTicketAndMovesQuotaFromReservedToIssued() {
         Ticket t1 = reservedTicket();
         Ticket t2 = reservedTicket();
+        when(paymentGuard.allowsIssuing(reservationId)).thenReturn(true);
         when(ticketRepositoryPort.findByReservationId(reservationId)).thenReturn(List.of(t1, t2));
         when(ticketTypeRepositoryPort.findByTicketTypeIdForUpdate(ticketTypeId)).thenReturn(Optional.of(ticketType()));
         when(qrPayloadSignerPort.sign(any(TicketQrClaims.class))).thenReturn("signed-payload");
@@ -107,11 +111,20 @@ class ConfirmReservationApplicationServiceTest {
 
     @Test
     void isANoOpWhenNoTicketsAreStillReserved() {
+        when(paymentGuard.allowsIssuing(reservationId)).thenReturn(true);
         when(ticketRepositoryPort.findByReservationId(reservationId)).thenReturn(List.of());
 
         service.confirmReservation(new ConfirmReservationCommand(reservationId));
 
         verify(ticketTypeRepositoryPort, never()).findByTicketTypeIdForUpdate(any());
+        verify(ticketRepositoryPort, never()).save(any());
+        verify(outboxEventPublisherPort, never()).publish(any(), any(), any(), any());
+    }
+    @Test
+    void delayedCompletionCannotIssueAfterRefund() {
+        service.confirmReservation(new ConfirmReservationCommand(reservationId));
+
+        verify(ticketRepositoryPort).lockReservation(reservationId);
         verify(ticketRepositoryPort, never()).save(any());
         verify(outboxEventPublisherPort, never()).publish(any(), any(), any(), any());
     }

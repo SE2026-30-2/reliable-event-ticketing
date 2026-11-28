@@ -1,5 +1,7 @@
 package com.ticketing.catalog.application.service;
 
+import com.ticketing.catalog.application.port.CancelReservationCommand;
+import com.ticketing.catalog.application.port.CancelReservationUseCase;
 import com.ticketing.catalog.application.port.RefundReservationUseCase;
 import com.ticketing.catalog.application.port.TicketRepositoryPort;
 import com.ticketing.catalog.domain.event.TicketVoidedEvent;
@@ -12,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -28,11 +31,17 @@ public class RefundReservationApplicationService implements RefundReservationUse
 
     private final TicketRepositoryPort ticketRepositoryPort;
     private final OutboxEventPublisherPort outboxEventPublisherPort;
+    private final CancelReservationUseCase cancelReservationUseCase;
 
     @Override
     public void refundReservation(UUID reservationId) {
+        ticketRepositoryPort.lockReservation(reservationId);
+        List<Ticket> tickets = ticketRepositoryPort.findByReservationId(reservationId);
+        if (tickets.stream().anyMatch(ticket -> ticket.getStatus() == TicketStatus.RESERVED)) {
+            cancelReservationUseCase.cancelReservation(new CancelReservationCommand(reservationId, "payment refunded"));
+        }
         int refunded = 0;
-        for (Ticket ticket : ticketRepositoryPort.findByReservationId(reservationId)) {
+        for (Ticket ticket : tickets) {
             if (!ticket.getStatus().canTransitionTo(TicketStatus.REFUNDED)) {
                 continue;
             }

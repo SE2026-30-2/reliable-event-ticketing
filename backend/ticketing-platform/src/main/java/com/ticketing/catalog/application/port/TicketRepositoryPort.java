@@ -24,6 +24,13 @@ public interface TicketRepositoryPort {
      * when a payment outcome arrives. */
     List<Ticket> findByReservationId(UUID reservationId);
 
+    /** Lock the reservation's first ticket until the surrounding transaction ends. */
+    void lockReservation(UUID reservationId);
+
+    boolean hasReservedTickets(UUID reservationId);
+
+    Optional<UUID> findReservationIdByTicketId(UUID ticketId);
+
     /** RESERVED tickets whose reservation window lapsed before {@code before} - see
      * {@code ExpireReservationsJob}. */
     List<Ticket> findExpiredReservations(Instant before);
