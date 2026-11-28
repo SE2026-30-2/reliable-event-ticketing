@@ -216,16 +216,28 @@ test('home categories filter real event categories', async ({ page }) => {
   await expect(page.getByText('Không tìm thấy sự kiện nào phù hợp.', { exact: true })).toBeVisible();
 });
 
-test('my tickets shows reserved hold status and links directly to checkout', async ({ page }) => {
+test('my tickets groups RESERVED tickets by reservationId and keeps ISSUED tickets separate', async ({ page }) => {
   const tickets = [
     makeTicket(0, { status: 'RESERVED', qrPayload: null, reservationExpiresAt: new Date(Date.now() + 120000).toISOString() }),
-    makeTicket(1, { reservationId: 'expired-res', status: 'RESERVED', qrPayload: null, reservationExpiresAt: new Date(Date.now() - 10000).toISOString() }),
+    makeTicket(1, { status: 'RESERVED', qrPayload: null, reservationExpiresAt: new Date(Date.now() + 120000).toISOString() }),
+    makeTicket(2, { reservationId: 'expired-res', status: 'RESERVED', qrPayload: null, reservationExpiresAt: new Date(Date.now() - 10000).toISOString() }),
+    makeTicket(3, { reservationId: '', status: 'RESERVED', qrPayload: null }),
+    makeTicket(4, { reservationId: 'issued-res-1', status: 'ISSUED' }),
+    makeTicket(5, { reservationId: 'issued-res-2', status: 'ISSUED' }),
   ];
   await setup(page, { tickets });
   await page.goto('/my-tickets');
-  await expect(page.getByText('Đang giữ chỗ.', { exact: true })).toHaveCount(2);
+  await expect(page.getByRole('heading', { name: 'Danh sách vé (6 vé)', exact: true })).toBeVisible();
+  await expect(page.getByText('2 vé đang giữ chỗ', { exact: true })).toHaveCount(1);
+  await expect(page.getByText('1 vé đang giữ chỗ', { exact: true })).toHaveCount(1);
+  await expect(page.getByText('Đang giữ chỗ.', { exact: true })).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'Tiếp tục thanh toán', exact: true })).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'Tiếp tục thanh toán', exact: true })).toHaveAttribute('href', `/checkout/${reservationId}`);
   await expect(page.getByRole('link', { name: 'Xem đơn đặt chỗ', exact: true })).toHaveAttribute('href', '/checkout/expired-res');
+  await expect(page.getByRole('img', { name: /^QR vé / })).toHaveCount(1);
+  await page.getByRole('button', { name: '2', exact: true }).click();
+  await expect(page.getByRole('img', { name: /^QR vé / })).toHaveCount(1);
+  await page.getByRole('button', { name: '1', exact: true }).click();
   await page.getByRole('link', { name: 'Tiếp tục thanh toán', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/checkout/${reservationId}$`));
   await expect(page.getByRole('button', { name: /Thanh toán ngay/ })).toBeEnabled();
