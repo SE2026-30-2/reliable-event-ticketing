@@ -21,6 +21,12 @@ function formatQuoteError(failure) {
         const reason = raw.slice(prefix.length).trim().toLowerCase();
         return COUPON_ERROR_MESSAGES[reason] || 'Mã giảm giá không hợp lệ.';
     }
+    if (/is not open for sales/i.test(raw)) {
+        return 'Sự kiện hiện chưa mở bán vé, đã đóng bán hoặc đã kết thúc.';
+    }
+    if (failure?.response?.status === 429) {
+        return 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.';
+    }
     if (failure?.response?.status === 400 && !raw) {
         return 'Mã giảm giá không hợp lệ.';
     }
@@ -61,6 +67,8 @@ export default function EventDetail({ currentUser: propUser }) {
     const quoteError = quoteState?.key === quoteKey ? quoteState.error : '';
     const loadingQuote = Boolean(selectedTicketId && quoteState?.key !== quoteKey);
     const [submitting, setSubmitting] = useState(false);
+    const [actionError, setActionError] = useState("");
+    const [actionSuccess, setActionSuccess] = useState("");
     const submittingRef = useRef(false);
 
     // Helper: Chuyển đổi priceCents từ backend sang VNĐ
@@ -167,20 +175,21 @@ export default function EventDetail({ currentUser: propUser }) {
     // 3. Main Action Handler: Reservation or Waitlist
     const handleAction = async () => {
         if (submittingRef.current || (!isWaitlistMode && !quote)) return;
+        setActionError("");
+        setActionSuccess("");
         if (!currentUser) {
-            alert("Vui lòng đăng nhập để thực hiện đặt vé hoặc tham gia danh sách chờ!");
             navigate("/login", { state: { from: `/event/${eventId}` } });
             return;
         }
 
         const isEmailVerified = currentUser.emailVerified ?? currentUser.isEmailVerified;
         if (isEmailVerified === false) {
-            alert("Tài khoản của bạn chưa xác minh Email. Vui lòng kiểm tra email xác minh trước khi tiếp tục!");
+            setActionError("Tài khoản của bạn chưa xác minh Email. Vui lòng kiểm tra email xác minh trước khi tiếp tục.");
             return;
         }
 
         if (!formFullName.trim() || !formEmail.trim()) {
-            alert("Vui lòng nhập đầy đủ Họ tên và Email người nhận vé!");
+            setActionError("Vui lòng nhập đầy đủ Họ tên và Email người nhận vé.");
             return;
         }
 
@@ -194,7 +203,7 @@ export default function EventDetail({ currentUser: propUser }) {
                     holderName: formFullName.trim(),
                     holderEmail: formEmail.trim()
                 });
-                alert("Bạn đã tham gia danh sách chờ thành công! Chúng tôi sẽ thông báo qua Email khi có vé.");
+                setActionSuccess("Bạn đã tham gia danh sách chờ thành công! Chúng tôi sẽ thông báo qua Email khi có vé.");
             } else {
                 // Call Reservation API: POST /api/ticket-types/:id/reservations
                 const reservation = await eventService.createReservation(selectedTicketId, {
@@ -238,7 +247,7 @@ export default function EventDetail({ currentUser: propUser }) {
             }
         } catch (err) {
             console.error("Thao tác thất bại:", err);
-            alert(formatQuoteError(err) || "Đã xảy ra lỗi trong quá trình xử lý. Vui lòng thử lại!");
+            setActionError(formatQuoteError(err) || "Đã xảy ra lỗi trong quá trình xử lý. Vui lòng thử lại!");
         } finally {
             submittingRef.current = false;
             setSubmitting(false);
@@ -571,6 +580,16 @@ export default function EventDetail({ currentUser: propUser }) {
                                 {selectedTicket && loadingQuote && !isWaitlistMode && <p role="status" className="text-sm text-slate-600">Đang tải báo giá trước khi đặt vé…</p>}
                                 {selectedTicket && quoteError && !appliedCoupon && !isWaitlistMode && (
                                     <p role="alert" className="text-sm text-rose-700">{quoteError}</p>
+                                )}
+                                {actionError && (
+                                    <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+                                        {actionError}
+                                    </div>
+                                )}
+                                {actionSuccess && (
+                                    <div role="status" className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 font-medium">
+                                        {actionSuccess}
+                                    </div>
                                 )}
                                 <button
                                     onClick={handleAction}
