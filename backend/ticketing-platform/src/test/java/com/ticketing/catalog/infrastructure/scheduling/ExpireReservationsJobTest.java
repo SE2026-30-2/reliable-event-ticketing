@@ -2,6 +2,9 @@ package com.ticketing.catalog.infrastructure.scheduling;
 
 import com.ticketing.catalog.application.port.CancelReservationCommand;
 import com.ticketing.catalog.application.port.CancelReservationUseCase;
+import com.ticketing.catalog.application.port.ConfirmReservationUseCase;
+import com.ticketing.catalog.application.port.RefundReservationUseCase;
+import com.ticketing.catalog.application.port.ReservationPaymentGuardPort;
 import com.ticketing.catalog.application.port.TicketRepositoryPort;
 import com.ticketing.catalog.domain.model.Ticket;
 import org.junit.jupiter.api.Test;
@@ -25,6 +28,12 @@ class ExpireReservationsJobTest {
     private TicketRepositoryPort tickets;
     @Mock
     private CancelReservationUseCase cancel;
+    @Mock
+    private ReservationPaymentGuardPort payments;
+    @Mock
+    private ConfirmReservationUseCase confirm;
+    @Mock
+    private RefundReservationUseCase refund;
     @Test
     void delegatesEachExpiredReservationOnceForALockedCancellationCheck() {
         UUID abandoned = UUID.randomUUID();
@@ -33,7 +42,7 @@ class ExpireReservationsJobTest {
                 Ticket.builder().reservationId(abandoned).build(), Ticket.builder().reservationId(paying).build(),
                 Ticket.builder().reservationId(paying).build()));
 
-        new ExpireReservationsJob(tickets, cancel).expireStaleReservations();
+        new ExpireReservationsJob(tickets, cancel, payments, confirm, refund).expireStaleReservations();
 
         verify(cancel).cancelReservation(new CancelReservationCommand(abandoned, "reservation expired"));
         verify(cancel, times(1)).cancelReservation(new CancelReservationCommand(paying, "reservation expired"));

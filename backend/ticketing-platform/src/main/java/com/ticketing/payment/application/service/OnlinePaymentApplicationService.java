@@ -8,12 +8,11 @@ import com.ticketing.payment.application.port.PaymentRequestRepositoryPort;
 import com.ticketing.payment.application.port.ReservationPricingPort;
 import com.ticketing.payment.domain.event.PaymentCompletedEvent;
 import com.ticketing.payment.domain.event.PaymentFailedEvent;
-import com.ticketing.payment.domain.event.PaymentRefundedEvent;
 import com.ticketing.payment.domain.exception.PaymentNotFoundException;
-import com.ticketing.payment.domain.exception.PaymentNotRefundableException;
 import com.ticketing.payment.domain.model.PaymentRequest;
 import com.ticketing.payment.domain.model.PaymentStatus;
 import com.ticketing.shared.application.port.OutboxEventPublisherPort;
+import com.ticketing.shared.application.IdBatchCursor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -43,17 +42,24 @@ import java.util.UUID;
 @Transactional
 public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
 
+    private static final int MAX_LOOKUPS_PER_BATCH = 20;
+    private static final String EXPIRED_WITHOUT_PAYMENT = "payment window expired";
+    private static final Duration LATE_SETTLEMENT_WINDOW = Duration.ofMinutes(30);
+
     private final PaymentRequestRepositoryPort repository;
     private final OnlinePaymentPort provider;
     private final OutboxEventPublisherPort outbox;
     private final ReservationPricingPort reservations;
     private final TransactionOperations transactions;
+    private final PaymentRefundApplicationService refunds;
     private final Duration queryAfter;
     private final Duration expiryGrace;
+    private final IdBatchCursor pendingCursor = new IdBatchCursor(MAX_LOOKUPS_PER_BATCH);
+    private final IdBatchCursor lateCursor = new IdBatchCursor(MAX_LOOKUPS_PER_BATCH);
 
     public OnlinePaymentApplicationService(PaymentRequestRepositoryPort repository, OnlinePaymentPort provider,
                                            OutboxEventPublisherPort outbox, ReservationPricingPort reservations,
-                                           TransactionOperations transactions,
+                                           TransactionOperations transactions, PaymentRefundApplicationService refunds,
                                            @Value("${ticketing.payment.reconcile.query-after-seconds:90}") long queryAfterSeconds,
                                            @Value("${ticketing.payment.reconcile.expiry-grace-seconds:120}") long expiryGraceSeconds) {
         this.repository = repository;
@@ -61,6 +67,7 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
         this.outbox = outbox;
         this.reservations = reservations;
         this.transactions = transactions;
+        this.refunds = refunds;
         this.queryAfter = Duration.ofSeconds(queryAfterSeconds);
         this.expiryGrace = Duration.ofSeconds(expiryGraceSeconds);
     }
@@ -95,22 +102,29 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
     // ---- buyer return trip --------------------------------------------------------------
 
     @Override
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public PaymentRequest sync(String txnRef, String requesterEmail) {
-        PaymentRequest p = repository.findByTxnRef(txnRef).orElseThrow(() -> new PaymentNotFoundException(txnRef));
-        reservations.assertOwnedBy(p.getReservationId(), requesterEmail);
-        if (p.getStatus() == PaymentStatus.PENDING) {
-            ProviderTransaction tx = null;
+        PaymentRequest p = transactions.execute(status -> {
+            PaymentRequest payment = repository.findByTxnRef(txnRef).orElseThrow(() -> new PaymentNotFoundException(txnRef));
+            reservations.assertOwnedBy(payment.getReservationId(), requesterEmail);
+            return payment;
+        });
+        ProviderTransaction answer = null;
+        if (p.getStatus() == PaymentStatus.PENDING || canCheckExpiredPayment(p, Instant.now())) {
             try {
-                tx = provider.query(p);
+                answer = provider.query(p);
             } catch (RuntimeException e) {
                 // Provider unreachable: report the still-pending state; the buyer polls, IPN/job settle it.
                 log.warn("Sync of {} could not reach the provider: {}", txnRef, e.getMessage());
             }
-            if (tx != null) {
-                resolveByQuery(p, false, tx);
-            }
         }
-        return repository.findByTxnRef(txnRef).orElse(p);
+        ProviderTransaction result = answer;
+        return transactions.execute(status -> {
+            if (result != null) {
+                resolveByQuery(p, false, result);
+            }
+            return repository.findByTxnRef(txnRef).orElse(p);
+        });
     }
 
     @Override
@@ -123,77 +137,49 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
     // ---- admin refund -------------------------------------------------------------------
 
     @Override
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public PaymentRequest refund(UUID paymentRequestId, String requestedBy) {
-        PaymentRequest p = repository.findByPaymentRequestId(paymentRequestId)
-                .orElseThrow(() -> new PaymentNotFoundException(paymentRequestId.toString()));
-        reservations.lockReservation(p.getReservationId());
-        PaymentStatus current = repository.findStatusByReservationId(p.getReservationId()).orElse(p.getStatus());
-        if (!"VNPAY".equals(p.getProvider()) || current != PaymentStatus.COMPLETED) {
-            throw new PaymentNotRefundableException("Only a COMPLETED VNPAY payment can be refunded (status " + current + ")");
-        }
-        var result = provider.refund(p, requestedBy);
-        if (!result.accepted()) {
-            throw new PaymentNotRefundableException("VNPay has not confirmed the refund: " + result.message());
-        }
-        markRefunded(p);
-        outbox.publish(p.getPaymentRequestId().toString(), "payment-refunded", "payment-refunded",
-                new PaymentRefundedEvent(UUID.randomUUID(), p.getPaymentRequestId(), p.getReservationId()));
-        log.info("Payment {} refunded by {} ({})", paymentRequestId, requestedBy, result.message());
-        return p;
+        return refunds.refund(paymentRequestId, requestedBy);
     }
 
     // ---- reconciliation -----------------------------------------------------------------
 
     @Override
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public void reconcile() {
+    public synchronized void reconcile() {
         Instant now = Instant.now();
-        for (PaymentRequest p : repository.findByStatusAndProvider(PaymentStatus.PENDING, "VNPAY")) {
-            boolean old = p.getCreatedAt().plus(queryAfter).isBefore(now);
-            boolean pastDeadline = p.getPayExpiresAt() != null && p.getPayExpiresAt().plus(expiryGrace).isBefore(now);
-            if (!old && !pastDeadline) {
-                continue;
-            }
-            ProviderTransaction tx;
-            try {
-                tx = provider.query(p);
-            } catch (RuntimeException e) {
-                log.warn("Reconcile of {} failed, will retry: {}", p.getTxnRef(), e.getMessage());
-                continue;
-            }
-            try {
-                transactions.executeWithoutResult(status -> resolveByQuery(p, pastDeadline, tx));
-            } catch (RuntimeException e) {
-                log.warn("Reconcile settlement of {} failed; will retry", p.getTxnRef(), e);
-            }
+        Instant expiredBefore = now.minus(expiryGrace);
+        var missedPayments = lateCursor.next(repository::latestPaymentId,
+                (after, through, limit) -> repository.findRecentFailedPayments(
+                        EXPIRED_WITHOUT_PAYMENT, now.minus(LATE_SETTLEMENT_WINDOW), after, through, limit),
+                PaymentRequest::getId);
+        var pendingPayments = pendingCursor.next(repository::latestPaymentId,
+                (after, through, limit) -> repository.findPendingPayments(now.minus(queryAfter), expiredBefore, after, through, limit),
+                PaymentRequest::getId);
+        for (PaymentRequest p : pendingPayments) {
+            boolean pastDeadline = p.getPayExpiresAt() != null && !p.getPayExpiresAt().isAfter(expiredBefore);
+            reconcilePayment(p, pastDeadline);
         }
-        // Money taken for a reservation we could not honour: give it back.
-        for (PaymentRequest p : repository.findByStatusAndProvider(PaymentStatus.REFUND_REQUIRED, "VNPAY")) {
-            try {
-                transactions.executeWithoutResult(status -> {
-                    reservations.lockReservation(p.getReservationId());
-                    if (repository.findStatusByReservationId(p.getReservationId()).orElse(p.getStatus())
-                            != PaymentStatus.REFUND_REQUIRED) {
-                        return;
-                    }
-                    var result = provider.refund(p, "system");
-                    if (result.accepted()) {
-                        markRefunded(p);
-                        log.info("Orphan payment {} auto-refunded", p.getTxnRef());
-                    } else {
-                        log.error("Orphan payment {} refund unconfirmed: {}", p.getTxnRef(), result.message());
-                    }
-                });
-            } catch (RuntimeException e) {
-                log.warn("Auto-refund of {} failed, will retry: {}", p.getTxnRef(), e.getMessage());
-            }
+        for (PaymentRequest p : missedPayments) {
+            reconcilePayment(p, false);
+        }
+        refunds.reconcile();
+    }
+
+    private void reconcilePayment(PaymentRequest payment, boolean pastDeadline) {
+        try {
+            ProviderTransaction tx = provider.query(payment);
+            transactions.executeWithoutResult(status -> resolveByQuery(payment, pastDeadline, tx));
+        } catch (RuntimeException e) {
+            log.warn("Reconciliation of payment {} failed; will retry", payment.getTxnRef(), e);
         }
     }
 
-    private void markRefunded(PaymentRequest payment) {
-        payment.setStatus(PaymentStatus.REFUNDED);
-        payment.setRefundedAt(Instant.now());
-        repository.save(payment);
+    private boolean canCheckExpiredPayment(PaymentRequest payment, Instant now) {
+        return payment.getStatus() == PaymentStatus.FAILED
+                && EXPIRED_WITHOUT_PAYMENT.equals(payment.getFailureReason())
+                && payment.getCompletedAt() != null
+                && !payment.getCompletedAt().isBefore(now.minus(LATE_SETTLEMENT_WINDOW));
     }
 
     // ---- internals ----------------------------------------------------------------------
@@ -207,10 +193,12 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
                 return;
             }
             settle(p, true, tx.providerTxnNo(), tx.payDate(), null);
+        } else if (p.getStatus() != PaymentStatus.PENDING) {
+            return; // A late lookup is only used to identify a confirmed charge.
         } else if (tx.state() == TransactionState.FAILED) {
             settle(p, false, tx.providerTxnNo(), tx.payDate(), "provider: " + tx.message());
         } else if (pastDeadline) {
-            settle(p, false, null, null, "payment window expired");
+            settle(p, false, null, null, EXPIRED_WITHOUT_PAYMENT);
         }
     }
 

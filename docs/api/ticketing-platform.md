@@ -145,13 +145,13 @@ Body: `{ "reservationId": uuid, "forceOutcome"?: "COMPLETED" | "FAILED" }`. **Kh
 Trạng thái payment của một reservation (chỉ chủ reservation; người khác `404`). Chỉ khi bật VNPay, ngược lại `404`.
 
 ### `POST /api/payment/vnpay/sync/{txnRef}` 👤
-Người mua vừa quay về từ VNPay: server **hỏi lại VNPay** (`querydr`, có chữ ký) và giải quyết payment ngay (IPN có thể chậm/không tới được). Trả `PaymentRequest` hiện tại; VNPay không với tới được thì vẫn trả `PENDING`. Chỉ chủ payment.
+Khi người mua quay về từ VNPay, server hỏi lại VNPay bằng `querydr` có chữ ký và trả trạng thái hiện tại. Nếu VNPay chưa phản hồi, trạng thái được giữ nguyên. Đơn đóng vì hết hạn vẫn được kiểm tra trong 30 phút đầu. Chỉ chủ payment.
 
 ### `GET /api/payment/vnpay/ipn` 🔓
 Callback server→server của VNPay (**công khai vì VNPay không có JWT — xác thực bằng chữ ký HMAC-SHA512**). Với callback xử lý được, trả HTTP 200 với `{"RspCode","Message"}`: `00` thành công, `01` không có đơn, `02` đã xử lý (gửi lặp), `04` sai số tiền, `97` sai chữ ký. Thành công chỉ khi cả `vnp_ResponseCode` và `vnp_TransactionStatus` đều `00`. Nếu không lưu được settlement hoặc outbox, request trả non-2xx để VNPay gửi lại; hệ thống không báo thành công trước khi lưu hoàn tất. URL này phải là địa chỉ HTTPS công khai, đăng ký trong cổng merchant của VNPay.
 
 ### `POST /api/payment/requests/{paymentRequestId}/refund` 🛡
-Chỉ ADMIN. Khi VNPay xác nhận hoàn tiền toàn phần cho payment VNPay `COMPLETED`, payment chuyển `REFUNDED` và phát `payment-refunded`. Catalog chuyển vé đã phát hành sang `REFUNDED` hoặc hủy giữ chỗ cho vé chưa phát hành. API trả `409` nếu payment không đủ điều kiện hoặc phản hồi VNPay chưa xác nhận hoàn tiền.
+Chỉ ADMIN. Khi VNPay xác nhận hoàn tiền toàn phần cho payment VNPay `COMPLETED`, payment và vé đã phát hành chuyển `REFUNDED` trong cùng giao dịch, hoặc hệ thống hủy giữ chỗ cho vé chưa phát hành. Sau đó outbox phát `payment-refunded`. API trả `409` nếu payment không đủ điều kiện hoặc phản hồi VNPay chưa xác nhận hoàn tiền. Trong 20 giây đầu kể từ khi gửi yêu cầu, lần gọi lại báo đang chờ. Sau đó lần gọi lại tra cứu xác nhận của VNPay.
 
 ### `GET /api/admin/payments/by-reservation/{reservationId}` 🛡
 

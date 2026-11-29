@@ -9,7 +9,6 @@ import com.ticketing.catalog.domain.exception.InvalidTicketStatusTransitionExcep
 import com.ticketing.catalog.domain.exception.TicketNotFoundException;
 import com.ticketing.catalog.domain.model.Ticket;
 import com.ticketing.catalog.domain.model.TicketStatus;
-import com.ticketing.catalog.domain.model.TicketStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -35,7 +34,9 @@ public class VoidTicketApplicationService implements VoidTicketUseCase {
 
     @Override
     public Ticket voidTicket(VoidTicketCommand command) {
-        Ticket ticket = ticketRepositoryPort.findByTicketId(command.ticketId())
+        ticketRepositoryPort.findReservationIdByTicketId(command.ticketId())
+                .ifPresent(ticketRepositoryPort::lockReservation);
+        Ticket ticket = ticketRepositoryPort.findByTicketIdForUpdate(command.ticketId())
                 .orElseThrow(() -> new TicketNotFoundException(command.ticketId()));
 
         // The admin endpoint only voids/refunds; TRANSFERRED is reachable solely through the transfer use case.

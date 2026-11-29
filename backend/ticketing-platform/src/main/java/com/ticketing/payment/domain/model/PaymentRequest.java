@@ -37,6 +37,9 @@ public class PaymentRequest {
     private Instant payExpiresAt;
     private String failureReason;
     private Instant refundedAt;
+    private UUID refundRequestId;
+    private Instant refundRequestedAt;
+    private boolean refundRejected;
     /** Hosted payment page to send the buyer to; derived on demand, never persisted. */
     private String paymentUrl;
 }

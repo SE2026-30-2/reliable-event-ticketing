@@ -63,7 +63,7 @@ class VoidTicketApplicationServiceTest {
     @Test
     void transitionsIssuedTicketToVoidAndWritesOutboxEvent() {
         Ticket ticket = issuedTicket();
-        when(ticketRepositoryPort.findByTicketId(ticketId)).thenReturn(Optional.of(ticket));
+        when(ticketRepositoryPort.findByTicketIdForUpdate(ticketId)).thenReturn(Optional.of(ticket));
         when(ticketRepositoryPort.save(any(Ticket.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Ticket result = service.voidTicket(new VoidTicketCommand(ticketId, TicketStatus.VOID, "duplicate purchase"));
@@ -82,7 +82,7 @@ class VoidTicketApplicationServiceTest {
     void rejectsVoidingATicketThatIsAlreadyVoidOrRefunded() {
         Ticket ticket = issuedTicket();
         ticket.setStatus(TicketStatus.REFUNDED);
-        when(ticketRepositoryPort.findByTicketId(ticketId)).thenReturn(Optional.of(ticket));
+        when(ticketRepositoryPort.findByTicketIdForUpdate(ticketId)).thenReturn(Optional.of(ticket));
 
         assertThatThrownBy(() -> service.voidTicket(new VoidTicketCommand(ticketId, TicketStatus.VOID, "retry")))
                 .isInstanceOf(InvalidTicketStatusTransitionException.class);
@@ -92,7 +92,7 @@ class VoidTicketApplicationServiceTest {
 
     @Test
     void rejectsVoidingATicketThatDoesNotExist() {
-        when(ticketRepositoryPort.findByTicketId(ticketId)).thenReturn(Optional.empty());
+        when(ticketRepositoryPort.findByTicketIdForUpdate(ticketId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.voidTicket(new VoidTicketCommand(ticketId, TicketStatus.VOID, "x")))
                 .isInstanceOf(TicketNotFoundException.class);

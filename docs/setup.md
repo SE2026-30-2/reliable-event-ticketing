@@ -213,7 +213,15 @@ curl -s localhost:8091/api/checkin/events/$EVENT/stats -H "$A"
 
 - Consumer lỗi sẽ retry lùi dần (1s→10s, tối đa ~30s) rồi đẩy message sang `<topic>.DLT` (ví dụ `payment-completed.DLT`). Xem bằng Kafka UI (http://localhost:8086).
 - Message trong DLT **không tự được xử lý lại**. Cách xử lý: sửa nguyên nhân (DB/mail...), rồi publish lại payload vào topic gốc bằng Kafka UI; các consumer đều idempotent nên xử lý lại an toàn.
-- Triệu chứng vé kẹt `RESERVED` sau khi thanh toán `COMPLETED`: kiểm tra `payment-completed.DLT`, rồi log `ticketing-platform`. Nếu không làm gì, `ExpireReservationsJob` sẽ hủy vé khi hết hạn giữ chỗ.
+- Nếu vé còn `RESERVED` với payment `COMPLETED`, kiểm tra `payment-completed.DLT` và log catalog. Job đối soát trạng thái vé chạy mỗi phút và thử phát hành lại các đơn đã thanh toán ít nhất một phút. Job cũng thu hồi những vé còn hiệu lực của các đơn hoàn tiền trước khi triển khai bản vá.
+- Khi VNPay chưa xác nhận hoàn tiền, tra cứu `payment_requests.refund_request_id`, `refund_requested_at` và mã giao dịch `txn_ref` để đối chiếu trong cổng merchant. Nếu `querydr` chỉ trả về giao dịch thu tiền, yêu cầu vẫn chờ xác nhận hoàn tiền. Đối chiếu trạng thái trên cổng merchant với VNPay trước khi gửi thêm yêu cầu.
+
+### Triển khai bản vá đối soát VNPay
+
+- Kiểm thử merchant test trước khi mở hoàn tiền. Xác nhận một lần hoàn toàn phần trả dữ liệu có chữ ký đúng, sau đó kiểm tra `querydr` trả được trạng thái hoàn tiền cho cùng merchant, giao dịch và số tiền khi phản hồi ban đầu bị mất. Nếu merchant chỉ có thông tin hoàn tiền trên portal, cần quy trình đối soát vận hành trước khi mở luồng này.
+- Đối chiếu các yêu cầu hoàn tiền đã gửi trước V13 nhưng chưa biết kết quả. Trong lúc chạy migration và đổi phiên bản, ngừng xử lý hoàn tiền trên replica cũ. Bật lại luồng khi tất cả replica chạy phiên bản mới. Giữ lại các mã yêu cầu hoàn tiền đã lưu khi xử lý rollback.
+- Theo dõi số lượng và tuổi của bản ghi chờ hoàn tiền (`refund_request_id` có giá trị, `refund_rejected = false`, trạng thái `COMPLETED` hoặc `REFUND_REQUIRED`), các giao dịch `REFUND_REQUIRED` chưa có mã yêu cầu, và số vé `RESERVED` đã thanh toán. Cảnh báo khi hàng chờ tăng liên tục hoặc vượt thời gian xử lý đã cam kết.
+- Đối soát VNPay và khôi phục vé dùng luồng thực thi riêng. Mỗi lượt VNPay xét tối đa 20 payment đang chờ, 20 payment đóng vì hết hạn, 12 yêu cầu hoàn tiền cần tra cứu và 2 khoản cần gửi yêu cầu hoàn tiền. Mỗi lượt catalog xét tối đa 32 đơn cho mỗi nhóm phát hành và thu hồi. Trước khi mở lưu lượng thật, đo thời gian giải quyết hàng chờ ở tải dự kiến, kể cả khi VNPay hoặc Kafka phản hồi chậm.
 - Outbox: dòng `outbox_events` có `published_at IS NULL` là chưa relay (relay chạy mỗi 2 giây). Số dòng tồn đọng lớn nghĩa là Kafka không nhận được:
   `SELECT count(*) FROM outbox_events WHERE published_at IS NULL;`
 

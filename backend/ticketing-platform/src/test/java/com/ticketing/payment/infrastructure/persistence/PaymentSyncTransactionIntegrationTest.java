@@ -17,9 +17,11 @@ import com.ticketing.catalog.infrastructure.persistence.TicketTypeRepositoryAdap
 import com.ticketing.payment.application.port.OnlinePaymentPort;
 import com.ticketing.payment.application.port.ReservationPricingPort;
 import com.ticketing.payment.application.service.OnlinePaymentApplicationService;
+import com.ticketing.payment.application.service.PaymentRefundApplicationService;
 import com.ticketing.payment.domain.model.PaymentStatus;
 import com.ticketing.payment.infrastructure.catalog.ReservationPaymentGuardAdapter;
 import com.ticketing.shared.infrastructure.persistence.OutboxEventPublisherAdapter;
+import com.ticketing.shared.application.port.TicketUsagePort;
 import com.ticketing.shared.infrastructure.persistence.SpringDataOutboxEventJpaRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -71,6 +73,11 @@ import static org.mockito.Mockito.when;
         RefundReservationApplicationService.class, PaymentEventListener.class})
 @TestPropertySource(properties = "ticketing.payment.provider=vnpay")
 class PaymentSyncTransactionIntegrationTest {
+    @MockBean
+    private PaymentRefundApplicationService refunds;
+
+    @MockBean
+    private TicketUsagePort ticketUsage;
 
     private static final String BUYER = "vt048-transaction@example.test";
 

@@ -104,6 +104,7 @@ class VnpayGatewayTest {
 
     private PaymentRequest payment() {
         return PaymentRequest.builder().reservationId(java.util.UUID.randomUUID()).amountCents(5_000_000L).status(PaymentStatus.PENDING)
+                .refundRequestId(java.util.UUID.randomUUID())
                 .txnRef("ref1").providerTxnNo("777").providerCreatedAt("20260101100000")
                 .payExpiresAt(Instant.parse("2026-01-01T03:15:00Z")).build();
     }
@@ -159,9 +160,7 @@ class VnpayGatewayTest {
 
     @Test
     void queryReportsSuccessAndSendsASignedRequestWithTheOriginalDate() {
-        nextResponse = Map.of("vnp_ResponseId", "x", "vnp_Command", "querydr", "vnp_ResponseCode", "00", "vnp_Message", "OK",
-                "vnp_TmnCode", "TMN", "vnp_TxnRef", "ref1", "vnp_Amount", "5000000", "vnp_PayDate", "20260101101010",
-                "vnp_TransactionNo", "999", "vnp_TransactionStatus", "00");
+        nextResponse = paymentResponse("00");
         var tx = gateway.query(payment());
         assertThat(tx.state()).isEqualTo(TransactionState.SUCCESS);
         assertThat(tx.amountCents()).isEqualTo(5_000_000L);
@@ -176,9 +175,9 @@ class VnpayGatewayTest {
     void queryMapsNotFoundPendingAndFailed() {
         nextResponse = Map.of("vnp_ResponseCode", "91", "vnp_Message", "not found");
         assertThat(gateway.query(payment()).state()).isEqualTo(TransactionState.NOT_FOUND);
-        nextResponse = Map.of("vnp_ResponseCode", "00", "vnp_Message", "ok", "vnp_TransactionStatus", "01", "vnp_Amount", "5000000");
+        nextResponse = paymentResponse("01");
         assertThat(gateway.query(payment()).state()).isEqualTo(TransactionState.PENDING);
-        nextResponse = Map.of("vnp_ResponseCode", "00", "vnp_Message", "ok", "vnp_TransactionStatus", "02", "vnp_Amount", "5000000");
+        nextResponse = paymentResponse("02");
         assertThat(gateway.query(payment()).state()).isEqualTo(TransactionState.FAILED);
     }
 
@@ -216,15 +215,19 @@ class VnpayGatewayTest {
     void queryRetriesRequestTimeoutWithinTheRetryBudget(boolean delayBody) {
         firstResponseDelayMillis = 600;
         delayFirstBody = delayBody;
-        nextResponse = Map.of("vnp_ResponseId", "x", "vnp_Command", "querydr", "vnp_ResponseCode", "00", "vnp_Message", "OK",
-                "vnp_TmnCode", "TMN", "vnp_TxnRef", "ref1", "vnp_Amount", "5000000", "vnp_PayDate", "20260101101010",
-                "vnp_TransactionNo", "999", "vnp_TransactionStatus", "00");
+        nextResponse = paymentResponse("00");
 
         assertThat(gateway.query(payment()).state()).isEqualTo(TransactionState.SUCCESS);
         // A timed-out response may still occupy the local fake server while the retry arrives.
         // Depending on scheduling, that retry can also time out; the contract is eventual success
         // within the configured three-attempt cap, not an exact attempt count.
         assertThat(requests.get()).isBetween(2, 3);
+    }
+
+    private Map<String, String> paymentResponse(String status) {
+        return Map.of("vnp_Command", "querydr", "vnp_ResponseCode", "00", "vnp_Message", "OK",
+                "vnp_TmnCode", "TMN", "vnp_TxnRef", "ref1", "vnp_Amount", "5000000", "vnp_PayDate", "20260101101010",
+                "vnp_TransactionNo", "999", "vnp_TransactionStatus", status, "vnp_TransactionType", "01");
     }
 
     @Test
@@ -236,7 +239,7 @@ class VnpayGatewayTest {
 
     @Test
     void refundRequiresAConfirmedFullRefundForTheSamePayment() {
-        nextResponse = Map.of("vnp_ResponseCode", "00", "vnp_Message", "Refund OK", "vnp_TransactionStatus", "00",
+        nextResponse = Map.of("vnp_Command", "refund", "vnp_ResponseCode", "00", "vnp_Message", "Refund OK", "vnp_TransactionStatus", "00",
                 "vnp_TransactionType", "02", "vnp_TmnCode", "TMN", "vnp_TxnRef", "ref1", "vnp_Amount", "5000000");
         assertThat(gateway.refund(payment(), "admin@x.com").accepted()).isTrue();
         assertThat(lastRequest.get()).containsEntry("vnp_Command", "refund").containsEntry("vnp_TransactionType", "02")

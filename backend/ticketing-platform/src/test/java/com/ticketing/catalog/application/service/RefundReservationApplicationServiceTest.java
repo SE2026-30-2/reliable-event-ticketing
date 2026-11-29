@@ -7,6 +7,7 @@ import com.ticketing.catalog.domain.event.TicketVoidedEvent;
 import com.ticketing.catalog.domain.model.Ticket;
 import com.ticketing.catalog.domain.model.TicketStatus;
 import com.ticketing.shared.application.port.OutboxEventPublisherPort;
+import com.ticketing.shared.application.port.TicketUsagePort;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -26,6 +27,8 @@ import static org.mockito.Mockito.when;
 class RefundReservationApplicationServiceTest {
     @Mock
     private CancelReservationUseCase cancelReservation;
+    @Mock
+    private TicketUsagePort ticketUsage;
 
     @Mock
     private TicketRepositoryPort ticketRepositoryPort;
@@ -44,7 +47,7 @@ class RefundReservationApplicationServiceTest {
         Ticket alreadyVoid = ticket(TicketStatus.VOID);
         when(ticketRepositoryPort.findByReservationId(reservationId)).thenReturn(List.of(issued1, issued2, alreadyVoid));
 
-        new RefundReservationApplicationService(ticketRepositoryPort, outbox, cancelReservation).refundReservation(reservationId);
+        new RefundReservationApplicationService(ticketRepositoryPort, outbox, cancelReservation, ticketUsage).refundReservation(reservationId);
 
         assertThat(issued1.getStatus()).isEqualTo(TicketStatus.REFUNDED);
         assertThat(issued2.getStatusReason()).isEqualTo("payment refunded");
@@ -57,7 +60,7 @@ class RefundReservationApplicationServiceTest {
     void redeliveredRefundEventIsIdempotent() {
         UUID reservationId = UUID.randomUUID();
         when(ticketRepositoryPort.findByReservationId(reservationId)).thenReturn(List.of(ticket(TicketStatus.REFUNDED)));
-        new RefundReservationApplicationService(ticketRepositoryPort, outbox, cancelReservation).refundReservation(reservationId);
+        new RefundReservationApplicationService(ticketRepositoryPort, outbox, cancelReservation, ticketUsage).refundReservation(reservationId);
         verify(outbox, times(0)).publish(any(), any(), any(), any());
     }
     @Test
@@ -65,7 +68,7 @@ class RefundReservationApplicationServiceTest {
         UUID reservationId = UUID.randomUUID();
         when(ticketRepositoryPort.findByReservationId(reservationId)).thenReturn(List.of(ticket(TicketStatus.RESERVED)));
 
-        new RefundReservationApplicationService(ticketRepositoryPort, outbox, cancelReservation).refundReservation(reservationId);
+        new RefundReservationApplicationService(ticketRepositoryPort, outbox, cancelReservation, ticketUsage).refundReservation(reservationId);
 
         verify(cancelReservation).cancelReservation(new CancelReservationCommand(reservationId, "payment refunded"));
         verify(outbox, times(0)).publish(any(), any(), any(), any());

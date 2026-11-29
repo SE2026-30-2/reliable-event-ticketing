@@ -15,7 +15,7 @@ public class PaymentReconciliationJob {
 
     private final OnlinePaymentUseCase onlinePayment;
 
-    @Scheduled(fixedDelayString = "${ticketing.payment.reconcile.interval-ms:60000}")
+    @Scheduled(fixedDelayString = "${ticketing.payment.reconcile.interval-ms:60000}", scheduler = "vnpayReconciliationScheduler")
     public void run() {
         onlinePayment.reconcile();
     }
