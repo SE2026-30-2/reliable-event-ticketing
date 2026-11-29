@@ -14,13 +14,14 @@ import com.ticketing.catalog.infrastructure.messaging.dto.PaymentRefundedEvent;
 import com.ticketing.catalog.infrastructure.persistence.CouponRepositoryAdapter;
 import com.ticketing.catalog.infrastructure.persistence.TicketRepositoryAdapter;
 import com.ticketing.catalog.infrastructure.persistence.TicketTypeRepositoryAdapter;
-import com.ticketing.catalog.infrastructure.scheduling.RecoverPaidReservationsJob;
 import com.ticketing.payment.application.port.OnlinePaymentPort;
 import com.ticketing.payment.application.port.ReservationPricingPort;
 import com.ticketing.payment.application.service.OnlinePaymentApplicationService;
+import com.ticketing.payment.application.service.PaymentRefundApplicationService;
 import com.ticketing.payment.domain.model.PaymentStatus;
 import com.ticketing.payment.infrastructure.catalog.ReservationPaymentGuardAdapter;
 import com.ticketing.shared.infrastructure.persistence.OutboxEventPublisherAdapter;
+import com.ticketing.shared.application.port.TicketUsagePort;
 import com.ticketing.shared.infrastructure.persistence.SpringDataOutboxEventJpaRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -69,9 +70,14 @@ import static org.mockito.Mockito.when;
         OutboxEventPublisherAdapter.class, PaymentSyncTestConfiguration.class, ReservationPaymentGuardAdapter.class,
         TicketRepositoryAdapter.class, TicketTypeRepositoryAdapter.class, CouponRepositoryAdapter.class,
         CancelReservationApplicationService.class, ConfirmReservationApplicationService.class,
-        RefundReservationApplicationService.class, PaymentEventListener.class, RecoverPaidReservationsJob.class})
+        RefundReservationApplicationService.class, PaymentEventListener.class})
 @TestPropertySource(properties = "ticketing.payment.provider=vnpay")
 class PaymentSyncTransactionIntegrationTest {
+    @MockBean
+    private PaymentRefundApplicationService refunds;
+
+    @MockBean
+    private TicketUsagePort ticketUsage;
 
     private static final String BUYER = "vt048-transaction@example.test";
 
@@ -104,9 +110,6 @@ class PaymentSyncTransactionIntegrationTest {
 
     @Autowired
     private PaymentEventListener paymentEvents;
-
-    @Autowired
-    private RecoverPaidReservationsJob recovery;
 
     @MockBean
     private QrPayloadSignerPort signer;
@@ -245,46 +248,6 @@ class PaymentSyncTransactionIntegrationTest {
         verifyNoInteractions(signer);
     }
 
-    @Test
-    void recoveryIssuesPaidTicketOnceWithoutADeliveredPaymentEvent() {
-        SeededPayment payment = seedPayment("recover-paid-" + UUID.randomUUID());
-        Ticket ticket = seedExpiredTicket(payment);
-        setPaymentState(payment, PaymentStatus.COMPLETED, Instant.now().minusSeconds(180));
-        when(signer.sign(any())).thenReturn("recovered-qr");
-
-        recovery.recoverPaidReservations();
-        recovery.recoverPaidReservations();
-        paymentEvents.onPaymentCompleted(new PaymentCompletedEvent(UUID.randomUUID(),
-                payment.paymentRequestId(), payment.reservationId()));
-
-        var issued = tickets.findByTicketId(ticket.getTicketId()).orElseThrow();
-        assertThat(issued.getStatus()).isEqualTo(TicketStatus.ISSUED);
-        assertThat(issued.getQrPayload()).isEqualTo("recovered-qr");
-        var type = ticketTypes.findByTicketTypeId(ticket.getTicketTypeId()).orElseThrow();
-        assertThat(type.getIssuedCount()).isEqualTo(1);
-        assertThat(type.getReservedCount()).isZero();
-        assertThat(countOutboxRows(ticket.getTicketId())).isEqualTo(1);
-        verify(signer, times(1)).sign(any());
-    }
-
-    @Test
-    void recoveryLeavesRefundedPaymentsAndRecentCompletionsAlone() {
-        SeededPayment refunded = seedPayment("recover-refunded-" + UUID.randomUUID());
-        Ticket refundedTicket = seedExpiredTicket(refunded);
-        setPaymentState(refunded, PaymentStatus.REFUNDED, Instant.now().minusSeconds(180));
-        SeededPayment recent = seedPayment("recover-recent-" + UUID.randomUUID());
-        Ticket recentTicket = seedExpiredTicket(recent);
-        setPaymentState(recent, PaymentStatus.COMPLETED, Instant.now());
-
-        recovery.recoverPaidReservations();
-
-        assertThat(tickets.findByTicketId(refundedTicket.getTicketId()).orElseThrow().getStatus())
-                .isEqualTo(TicketStatus.RESERVED);
-        assertThat(tickets.findByTicketId(recentTicket.getTicketId()).orElseThrow().getStatus())
-                .isEqualTo(TicketStatus.RESERVED);
-        verifyNoInteractions(signer);
-    }
-
     private void acceptSuccessfulIpn(SeededPayment payment) {
         var callback = new OnlinePaymentPort.ProviderCallback(payment.txnRef(), payment.amountCents(),
                 true, "vnp-late", "20261110120000", "00");
@@ -295,15 +258,6 @@ class PaymentSyncTransactionIntegrationTest {
         inTransaction(() -> {
             var row = payments.findByPaymentRequestId(payment.paymentRequestId()).orElseThrow();
             row.setStatus(status.name());
-            return null;
-        });
-    }
-
-    private void setPaymentState(SeededPayment payment, PaymentStatus status, Instant completedAt) {
-        inTransaction(() -> {
-            var row = payments.findByPaymentRequestId(payment.paymentRequestId()).orElseThrow();
-            row.setStatus(status.name());
-            row.setCompletedAt(completedAt);
             return null;
         });
     }

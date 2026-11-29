@@ -69,4 +69,13 @@ public class PaymentRequestEntity {
 
     @Column(name = "refunded_at")
     private Instant refundedAt;
+
+    @Column(name = "refund_request_id")
+    private UUID refundRequestId;
+
+    @Column(name = "refund_requested_at")
+    private Instant refundRequestedAt;
+
+    @Column(name = "refund_rejected", nullable = false)
+    private boolean refundRejected;
 }

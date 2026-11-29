@@ -81,7 +81,7 @@ class VnpayPaymentFlowIT {
             fakeVnpayApi.createContext("/api", ex -> {
                 var request = MAPPER.readTree(ex.getRequestBody());
                 Map<String, String> res = new LinkedHashMap<>(Map.of("vnp_ResponseCode", "00",
-                        "vnp_Message", "Refund OK", "vnp_TransactionStatus", "00", "vnp_TransactionType", "02",
+                        "vnp_Command", "refund", "vnp_Message", "Refund OK", "vnp_TransactionStatus", "00", "vnp_TransactionType", "02",
                         "vnp_TmnCode", request.path("vnp_TmnCode").asText(), "vnp_TxnRef", request.path("vnp_TxnRef").asText(),
                         "vnp_Amount", request.path("vnp_Amount").asText()));
                 res.put("vnp_SecureHash", new VnpaySigner(SECRET).signPipe(res, REFUND_RESPONSE));

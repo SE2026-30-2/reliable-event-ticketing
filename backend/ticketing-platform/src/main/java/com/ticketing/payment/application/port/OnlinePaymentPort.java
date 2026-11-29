@@ -23,8 +23,11 @@ public interface OnlinePaymentPort {
     /** Asks the provider what actually happened to this payment (authoritative, server-to-server). */
     ProviderTransaction query(PaymentRequest payment);
 
-    /** Requests a full refund. */
+    /** Requests a full refund using the persisted request ID on the payment. */
     RefundResult refund(PaymentRequest payment, String requestedBy);
+
+    /** Queries for a confirmed full refund without submitting another refund request. */
+    RefundResult lookupRefund(PaymentRequest payment);
 
     record ProviderCallback(String txnRef, long amountCents, boolean success, String providerTxnNo,
                             String payDate, String responseCode) {
@@ -43,6 +46,6 @@ public interface OnlinePaymentPort {
     record ProviderTransaction(TransactionState state, long amountCents, String providerTxnNo, String payDate, String message) {
     }
 
-    record RefundResult(boolean accepted, String message) {
+    record RefundResult(boolean accepted, boolean rejected, String message) {
     }
 }

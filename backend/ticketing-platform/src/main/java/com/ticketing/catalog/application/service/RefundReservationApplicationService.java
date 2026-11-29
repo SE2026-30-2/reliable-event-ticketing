@@ -8,6 +8,7 @@ import com.ticketing.catalog.domain.event.TicketVoidedEvent;
 import com.ticketing.catalog.domain.model.Ticket;
 import com.ticketing.catalog.domain.model.TicketStatus;
 import com.ticketing.shared.application.port.OutboxEventPublisherPort;
+import com.ticketing.shared.application.port.TicketUsagePort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -32,6 +33,7 @@ public class RefundReservationApplicationService implements RefundReservationUse
     private final TicketRepositoryPort ticketRepositoryPort;
     private final OutboxEventPublisherPort outboxEventPublisherPort;
     private final CancelReservationUseCase cancelReservationUseCase;
+    private final TicketUsagePort ticketUsage;
 
     @Override
     public void refundReservation(UUID reservationId) {
@@ -41,17 +43,20 @@ public class RefundReservationApplicationService implements RefundReservationUse
             cancelReservationUseCase.cancelReservation(new CancelReservationCommand(reservationId, "payment refunded"));
         }
         int refunded = 0;
+        Instant changedAt = Instant.now();
+        String reason = "payment refunded";
         for (Ticket ticket : tickets) {
             if (!ticket.getStatus().canTransitionTo(TicketStatus.REFUNDED)) {
                 continue;
             }
             ticket.setStatus(TicketStatus.REFUNDED);
-            ticket.setStatusReason("payment refunded");
+            ticket.setStatusReason(reason);
+            ticketUsage.voidTicket(ticket.getTicketId(), reason, changedAt);
             ticketRepositoryPort.save(ticket);
             outboxEventPublisherPort.publish(
                     ticket.getTicketId().toString(), "ticket-voided", "ticket-voided",
                     new TicketVoidedEvent(UUID.randomUUID(), ticket.getTicketId(), ticket.getEventId(),
-                            TicketStatus.REFUNDED.name(), "payment refunded", Instant.now(),
+                            TicketStatus.REFUNDED.name(), reason, changedAt,
                             ticket.getHolderName(), ticket.getHolderEmail()));
             refunded++;
         }

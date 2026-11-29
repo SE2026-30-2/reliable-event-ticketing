@@ -5,7 +5,9 @@ import com.ticketing.payment.domain.model.PaymentRequest;
 import com.ticketing.payment.domain.model.PaymentStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.data.domain.PageRequest;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -48,8 +50,43 @@ public class PaymentRequestRepositoryAdapter implements PaymentRequestRepository
     }
 
     @Override
-    public List<PaymentRequest> findByStatusAndProvider(PaymentStatus status, String provider) {
-        return jpaRepository.findByStatusAndProvider(status.name(), provider).stream().map(PaymentRequestRepositoryAdapter::toDomain).toList();
+    public Optional<PaymentRequest> findByPaymentRequestIdForUpdate(UUID paymentRequestId) {
+        return jpaRepository.findByPaymentRequestIdForUpdate(paymentRequestId).map(PaymentRequestRepositoryAdapter::toDomain);
+    }
+
+    @Override
+    public long latestPaymentId() {
+        return jpaRepository.latestPaymentId();
+    }
+
+    @Override
+    public List<PaymentRequest> findPendingPayments(Instant createdBefore, Instant expiresBefore, long afterId, long throughId, int limit) {
+        return toDomain(jpaRepository.findPendingPayments(createdBefore, expiresBefore, afterId, throughId, PageRequest.ofSize(limit)));
+    }
+
+    @Override
+    public List<PaymentRequest> findRecentFailedPayments(String failureReason, Instant since, long afterId, long throughId, int limit) {
+        return toDomain(jpaRepository.findRecentFailedPayments(failureReason, since, afterId, throughId, PageRequest.ofSize(limit)));
+    }
+
+    @Override
+    public List<PaymentRequest> findUnconfirmedRefunds(Instant startedBefore, long afterId, long throughId, int limit) {
+        return toDomain(jpaRepository.findUnconfirmedRefunds(startedBefore, afterId, throughId, PageRequest.ofSize(limit)));
+    }
+
+    @Override
+    public List<PaymentRequest> findPaymentsAwaitingRefund(long afterId, long throughId, int limit) {
+        return toDomain(jpaRepository.findPaymentsAwaitingRefund(afterId, throughId, PageRequest.ofSize(limit)));
+    }
+
+    @Override
+    public List<PaymentRequest> findPaidReservationsAwaitingIssuance(Instant completedBefore, long afterId, long throughId, int limit) {
+        return toDomain(jpaRepository.findPaidReservationsAwaitingIssuance(completedBefore, afterId, throughId, limit));
+    }
+
+    @Override
+    public List<PaymentRequest> findRefundedReservationsAwaitingRevocation(long afterId, long throughId, int limit) {
+        return toDomain(jpaRepository.findRefundedReservationsAwaitingRevocation(afterId, throughId, limit));
     }
 
     @Override
@@ -60,6 +97,10 @@ public class PaymentRequestRepositoryAdapter implements PaymentRequestRepository
     @Override
     public Optional<PaymentRequest> findByReservationId(UUID reservationId) {
         return jpaRepository.findByReservationId(reservationId).map(PaymentRequestRepositoryAdapter::toDomain);
+    }
+
+    private static List<PaymentRequest> toDomain(List<PaymentRequestEntity> payments) {
+        return payments.stream().map(PaymentRequestRepositoryAdapter::toDomain).toList();
     }
 
     private static PaymentRequestEntity toEntity(PaymentRequest paymentRequest) {
@@ -79,6 +120,9 @@ public class PaymentRequestRepositoryAdapter implements PaymentRequestRepository
                 .payExpiresAt(paymentRequest.getPayExpiresAt())
                 .failureReason(paymentRequest.getFailureReason())
                 .refundedAt(paymentRequest.getRefundedAt())
+                .refundRequestId(paymentRequest.getRefundRequestId())
+                .refundRequestedAt(paymentRequest.getRefundRequestedAt())
+                .refundRejected(paymentRequest.isRefundRejected())
                 .build();
     }
 
@@ -99,6 +143,9 @@ public class PaymentRequestRepositoryAdapter implements PaymentRequestRepository
                 .payExpiresAt(entity.getPayExpiresAt())
                 .failureReason(entity.getFailureReason())
                 .refundedAt(entity.getRefundedAt())
+                .refundRequestId(entity.getRefundRequestId())
+                .refundRequestedAt(entity.getRefundRequestedAt())
+                .refundRejected(entity.isRefundRejected())
                 .build();
     }
 }

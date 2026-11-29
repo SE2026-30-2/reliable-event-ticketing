@@ -3,15 +3,12 @@ package com.ticketing.payment.application.service;
 import com.ticketing.payment.application.port.OnlinePaymentPort;
 import com.ticketing.payment.application.port.OnlinePaymentPort.ProviderCallback;
 import com.ticketing.payment.application.port.OnlinePaymentPort.ProviderTransaction;
-import com.ticketing.payment.application.port.OnlinePaymentPort.RefundResult;
 import com.ticketing.payment.application.port.OnlinePaymentPort.TransactionState;
 import com.ticketing.payment.application.port.PaymentRequestRepositoryPort;
 import com.ticketing.payment.application.port.ReservationPricingPort;
 import com.ticketing.payment.domain.event.PaymentCompletedEvent;
 import com.ticketing.payment.domain.event.PaymentFailedEvent;
-import com.ticketing.payment.domain.event.PaymentRefundedEvent;
 import com.ticketing.payment.domain.exception.PaymentNotFoundException;
-import com.ticketing.payment.domain.exception.PaymentNotRefundableException;
 import com.ticketing.payment.domain.model.PaymentRequest;
 import com.ticketing.payment.domain.model.PaymentStatus;
 import com.ticketing.shared.application.port.OutboxEventPublisherPort;
@@ -42,6 +39,8 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class OnlinePaymentApplicationServiceTest {
+    @Mock
+    private PaymentRefundApplicationService refunds;
 
     @Mock
     private PaymentRequestRepositoryPort repository;
@@ -61,7 +60,7 @@ class OnlinePaymentApplicationServiceTest {
     @BeforeEach
     void setUp() {
         service = new OnlinePaymentApplicationService(repository, provider, outbox, reservations,
-                TransactionOperations.withoutTransaction(), 90, 120);
+                TransactionOperations.withoutTransaction(), refunds, 90, 120);
         pending = PaymentRequest.builder().paymentRequestId(UUID.randomUUID()).reservationId(reservationId)
                 .amountCents(5_000_000L).status(PaymentStatus.PENDING).provider("VNPAY").txnRef("ref1")
                 .createdAt(Instant.now()).payExpiresAt(Instant.now().plus(Duration.ofMinutes(10))).build();
@@ -223,8 +222,8 @@ class OnlinePaymentApplicationServiceTest {
     void reconcileFailsAPaymentPastItsDeadlineThatTheProviderNeverSaw() {
         pending.setPayExpiresAt(Instant.now().minus(Duration.ofMinutes(10)));
         pending.setCreatedAt(Instant.now().minus(Duration.ofMinutes(20)));
-        when(repository.findByStatusAndProvider(PaymentStatus.PENDING, "VNPAY")).thenReturn(List.of(pending));
-        when(repository.findByStatusAndProvider(PaymentStatus.REFUND_REQUIRED, "VNPAY")).thenReturn(List.of());
+        when(repository.latestPaymentId()).thenReturn(1L);
+        when(repository.findPendingPayments(any(), any(), eq(0L), eq(1L), eq(20))).thenReturn(List.of(pending));
         when(provider.query(pending)).thenReturn(new ProviderTransaction(TransactionState.NOT_FOUND, 0, null, null, "none"));
         when(repository.saveIfPending(any())).thenReturn(true);
 
@@ -236,46 +235,32 @@ class OnlinePaymentApplicationServiceTest {
 
     @Test
     void reconcileLeavesFreshPaymentsAlone() {
-        when(repository.findByStatusAndProvider(PaymentStatus.PENDING, "VNPAY")).thenReturn(List.of(pending));
-        when(repository.findByStatusAndProvider(PaymentStatus.REFUND_REQUIRED, "VNPAY")).thenReturn(List.of());
         service.reconcile();
         verifyNoInteractions(provider);
     }
 
     @Test
-    void reconcileRefundsOrphanPayments() {
-        pending.setStatus(PaymentStatus.REFUND_REQUIRED);
-        when(repository.findByStatusAndProvider(PaymentStatus.PENDING, "VNPAY")).thenReturn(List.of());
-        when(repository.findByStatusAndProvider(PaymentStatus.REFUND_REQUIRED, "VNPAY")).thenReturn(List.of(pending));
-        when(provider.refund(pending, "system")).thenReturn(new RefundResult(true, "00"));
+    void syncFindsConfirmedLateChargeForATimedOutPayment() {
+        pending.setStatus(PaymentStatus.FAILED);
+        pending.setFailureReason("payment window expired");
+        pending.setCompletedAt(Instant.now().minusSeconds(30));
+        when(repository.findByTxnRef("ref1")).thenReturn(Optional.of(pending));
+        when(provider.query(pending)).thenReturn(new ProviderTransaction(TransactionState.SUCCESS,
+                pending.getAmountCents(), "999", "20260101101010", "ok"));
+        when(repository.saveIfFailed(any())).thenReturn(true);
 
-        service.reconcile();
-
-        assertThat(pending.getStatus()).isEqualTo(PaymentStatus.REFUNDED);
-        verify(outbox, never()).publish(any(), any(), any(), any()); // no tickets were ever issued
+        assertThat(service.sync("ref1", BUYER).getStatus()).isEqualTo(PaymentStatus.REFUND_REQUIRED);
+        verifyNoInteractions(outbox);
     }
 
     @Test
-    void adminRefundMarksRefundedAndPublishesEventToVoidTickets() {
-        pending.setStatus(PaymentStatus.COMPLETED);
-        when(repository.findByPaymentRequestId(pending.getPaymentRequestId())).thenReturn(Optional.of(pending));
-        when(provider.refund(pending, "admin@x.com")).thenReturn(new RefundResult(true, "00 ok"));
+    void syncDoesNotReopenAnOldExpiredPayment() {
+        pending.setStatus(PaymentStatus.FAILED);
+        pending.setFailureReason("payment window expired");
+        pending.setCompletedAt(Instant.now().minus(Duration.ofHours(2)));
+        when(repository.findByTxnRef("ref1")).thenReturn(Optional.of(pending));
 
-        service.refund(pending.getPaymentRequestId(), "admin@x.com");
-
-        assertThat(pending.getStatus()).isEqualTo(PaymentStatus.REFUNDED);
-        verify(outbox).publish(any(), eq("payment-refunded"), eq("payment-refunded"), any(PaymentRefundedEvent.class));
-    }
-
-    @Test
-    void refundOfNonCompletedOrRefusedRefundChangesNothing() {
-        when(repository.findByPaymentRequestId(pending.getPaymentRequestId())).thenReturn(Optional.of(pending));
-        assertThatThrownBy(() -> service.refund(pending.getPaymentRequestId(), "a")).isInstanceOf(PaymentNotRefundableException.class);
-
-        pending.setStatus(PaymentStatus.COMPLETED);
-        when(provider.refund(pending, "a")).thenReturn(new RefundResult(false, "02 rejected"));
-        assertThatThrownBy(() -> service.refund(pending.getPaymentRequestId(), "a")).isInstanceOf(PaymentNotRefundableException.class);
-        assertThat(pending.getStatus()).isEqualTo(PaymentStatus.COMPLETED);
-        verify(outbox, never()).publish(any(), any(), any(), any());
+        assertThat(service.sync("ref1", BUYER).getStatus()).isEqualTo(PaymentStatus.FAILED);
+        verifyNoInteractions(provider);
     }
 }

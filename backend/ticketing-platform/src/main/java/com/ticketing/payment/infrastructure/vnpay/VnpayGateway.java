@@ -142,6 +142,42 @@ public class VnpayGateway implements OnlinePaymentPort {
 
     @Override
     public ProviderTransaction query(PaymentRequest payment) {
+        Map<String, String> res = queryResponse(payment);
+        String code = res.get("vnp_ResponseCode");
+        if ("91".equals(code)) {
+            if (differsWhenPresent(res.get("vnp_Command"), "querydr")
+                    || differsWhenPresent(res.get("vnp_TmnCode"), tmnCode)
+                    || differsWhenPresent(res.get("vnp_TxnRef"), payment.getTxnRef())) {
+                throw new ProviderQueryException("VNPay querydr not-found response does not match the payment");
+            }
+            return new ProviderTransaction(TransactionState.NOT_FOUND, 0, null, null, res.get("vnp_Message"));
+        }
+        if (!"00".equals(code)) {
+            throw new ProviderQueryException("VNPay querydr failed: " + code + " " + res.get("vnp_Message"));
+        }
+        if (!matchesTransaction(payment, res, "querydr", "01")) {
+            throw new ProviderQueryException("VNPay querydr response does not match the payment");
+        }
+        long amount;
+        try {
+            amount = res.get("vnp_Amount") == null ? 0 : Long.parseLong(res.get("vnp_Amount"));
+        } catch (NumberFormatException e) {
+            throw new ProviderQueryException("VNPay querydr returned an invalid amount", e);
+        }
+        TransactionState state = switch (String.valueOf(res.get("vnp_TransactionStatus"))) {
+            case "00" -> TransactionState.SUCCESS;
+            case "01" -> TransactionState.PENDING;
+            case "02", "04", "07" -> TransactionState.FAILED;
+            default -> throw new ProviderQueryException("VNPay querydr returned an unknown payment status");
+        };
+        return new ProviderTransaction(state, amount, res.get("vnp_TransactionNo"), res.get("vnp_PayDate"), res.get("vnp_Message"));
+    }
+
+    private static boolean differsWhenPresent(String actual, String expected) {
+        return actual != null && !actual.isBlank() && !actual.equals(expected);
+    }
+
+    private Map<String, String> queryResponse(PaymentRequest payment) {
         Map<String, String> req = new LinkedHashMap<>();
         req.put("vnp_RequestId", UUID.randomUUID().toString().replace("-", ""));
         req.put("vnp_Version", VERSION);
@@ -154,32 +190,13 @@ public class VnpayGateway implements OnlinePaymentPort {
         req.put("vnp_IpAddr", serverIp);
         req.put("vnp_SecureHash", signer.signPipe(req, QUERY_REQUEST_FIELDS));
 
-        Map<String, String> res = postQuery(req, QUERY_RESPONSE_FIELDS);
-        String code = res.get("vnp_ResponseCode");
-        if ("91".equals(code)) {
-            return new ProviderTransaction(TransactionState.NOT_FOUND, 0, null, null, res.get("vnp_Message"));
-        }
-        if (!"00".equals(code)) {
-            throw new ProviderQueryException("VNPay querydr failed: " + code + " " + res.get("vnp_Message"));
-        }
-        long amount;
-        try {
-            amount = res.get("vnp_Amount") == null ? 0 : Long.parseLong(res.get("vnp_Amount"));
-        } catch (NumberFormatException e) {
-            throw new ProviderQueryException("VNPay querydr returned an invalid amount", e);
-        }
-        TransactionState state = switch (String.valueOf(res.get("vnp_TransactionStatus"))) {
-            case "00" -> TransactionState.SUCCESS;
-            case "01" -> TransactionState.PENDING;
-            default -> TransactionState.FAILED; // 02 error, 04 reversed, 07 suspected fraud, ...
-        };
-        return new ProviderTransaction(state, amount, res.get("vnp_TransactionNo"), res.get("vnp_PayDate"), res.get("vnp_Message"));
+        return postQuery(req, QUERY_RESPONSE_FIELDS);
     }
 
     @Override
     public RefundResult refund(PaymentRequest payment, String requestedBy) {
         Map<String, String> req = new LinkedHashMap<>();
-        req.put("vnp_RequestId", UUID.randomUUID().toString().replace("-", ""));
+        req.put("vnp_RequestId", payment.getRefundRequestId().toString().replace("-", ""));
         req.put("vnp_Version", VERSION);
         req.put("vnp_Command", "refund");
         req.put("vnp_TmnCode", tmnCode);
@@ -194,15 +211,32 @@ public class VnpayGateway implements OnlinePaymentPort {
         req.put("vnp_IpAddr", serverIp);
         req.put("vnp_SecureHash", signer.signPipe(req, REFUND_REQUEST_FIELDS));
 
-        Map<String, String> res = post(req, REFUND_RESPONSE_FIELDS);
+        return refundResult(payment, post(req, REFUND_RESPONSE_FIELDS), "refund");
+    }
+
+    @Override
+    public RefundResult lookupRefund(PaymentRequest payment) {
+        return refundResult(payment, queryResponse(payment), "querydr");
+    }
+
+    private RefundResult refundResult(PaymentRequest payment, Map<String, String> res, String command) {
         String code = res.get("vnp_ResponseCode");
-        // A successful submission or duplicate request is distinct from a confirmed refund.
-        boolean accepted = "00".equals(code) && "00".equals(res.get("vnp_TransactionStatus"))
-                && "02".equals(res.get("vnp_TransactionType"))
-                && tmnCode.equals(res.get("vnp_TmnCode"))
-                && payment.getTxnRef().equals(res.get("vnp_TxnRef"))
+        boolean matching = matchesTransaction(payment, res, command, "02")
                 && matchesAmount(res.get("vnp_Amount"), payment.getAmountCents());
-        return new RefundResult(accepted, code + " " + res.get("vnp_Message"));
+        String status = res.get("vnp_TransactionStatus");
+        boolean confirmed = matching && "00".equals(code) && "00".equals(status);
+        // querydr identifies the payment, not a particular refund attempt. Only a response to the
+        // refund submission can reject that attempt and allow another submission.
+        boolean rejected = matching && "refund".equals(command)
+                && (("00".equals(code) && "09".equals(status)) || "91".equals(code) || "95".equals(code));
+        return new RefundResult(confirmed, rejected, code + " " + res.get("vnp_Message"));
+    }
+
+    private boolean matchesTransaction(PaymentRequest payment, Map<String, String> response, String command, String type) {
+        return command.equals(response.get("vnp_Command"))
+                && type.equals(response.get("vnp_TransactionType"))
+                && tmnCode.equals(response.get("vnp_TmnCode"))
+                && payment.getTxnRef().equals(response.get("vnp_TxnRef"));
     }
 
     private static boolean matchesAmount(String amount, long expected) {
