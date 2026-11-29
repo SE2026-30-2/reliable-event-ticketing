@@ -16,6 +16,32 @@ function formatDateRange(validFrom, validUntil) {
     return `${dateStr} | ${startTime} - ${endTime}`;
 }
 
+function formatTransferError(err) {
+    const raw = err?.response?.data?.message || err?.message || "";
+    if (/already belongs to that account/i.test(raw)) {
+        return "Không thể chuyển nhượng vé cho chính tài khoản đang sở hữu vé này.";
+    }
+    if (/Only a valid \(ISSUED\) ticket can be transferred/i.test(raw)) {
+        return "Chỉ có thể chuyển nhượng vé đã phát hành (ISSUED).";
+    }
+    if (/Ticket transfers are disabled/i.test(raw)) {
+        return "Tính năng chuyển nhượng vé hiện đang tắt.";
+    }
+    if (/maximum number of times/i.test(raw)) {
+        return "Vé này đã đạt giới hạn số lần chuyển nhượng cho phép.";
+    }
+    if (/Transfers are closed for this event/i.test(raw)) {
+        return "Sự kiện đã đóng tính năng chuyển nhượng vé.";
+    }
+    if (/already been used to enter/i.test(raw)) {
+        return "Vé này đã được sử dụng để check-in nên không thể chuyển nhượng.";
+    }
+    if (err?.response?.status === 429) {
+        return "Bạn thao tác quá nhanh. Vui lòng thử lại sau.";
+    }
+    return raw || "Chuyển nhượng thất bại. Vui lòng kiểm tra lại thông tin.";
+}
+
 function groupTicketsForDisplay(tickets) {
     const items = [];
     const reservationGroups = new Map();
@@ -198,7 +224,7 @@ export default function MyTickets() {
         } catch (err) {
             setTransferFeedback({
                 type: "error",
-                message: err.message || "Chuyển nhượng thất bại. Vui lòng kiểm tra lại thông tin.",
+                message: formatTransferError(err),
             });
         } finally {
             setIsSubmittingTransfer(false);
