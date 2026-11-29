@@ -8,6 +8,6 @@ import org.springframework.context.annotation.Bean;
 class PaymentSyncTestConfiguration {
     @Bean
     ObjectMapper testObjectMapper() {
-        return new ObjectMapper();
+        return new ObjectMapper().findAndRegisterModules();
     }
 }

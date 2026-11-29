@@ -40,4 +40,18 @@ public interface SpringDataTicketJpaRepository extends JpaRepository<TicketEntit
     long countByEventIdAndStatus(UUID eventId, String status);
 
     List<TicketEntity> findByStatusAndReservationExpiresAtBefore(String status, Instant before);
+
+    @Query(value = """
+            SELECT p.reservationId
+            FROM PaymentRequestEntity p
+            WHERE p.status = 'COMPLETED'
+              AND p.completedAt <= :completedBefore
+              AND EXISTS (
+                  SELECT 1 FROM TicketEntity t
+                  WHERE t.reservationId = p.reservationId AND t.status = 'RESERVED'
+              )
+            ORDER BY p.completedAt, p.id
+            """)
+    List<UUID> findPaidReservationsAwaitingIssuance(@Param("completedBefore") Instant completedBefore,
+                                                   Pageable pageable);
 }
