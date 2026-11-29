@@ -40,7 +40,7 @@ class VnpaySyncLoadHarnessTest {
         CountingProvider provider = new CountingProvider();
         CountingOutbox outbox = new CountingOutbox();
         OnlinePaymentApplicationService service = new OnlinePaymentApplicationService(repository, provider, outbox,
-                new HeldReservation(), TransactionOperations.withoutTransaction(), 90, 120);
+                new HeldReservation(), TransactionOperations.withoutTransaction(), null, 90, 120);
 
         List<String> txnRefs = new ArrayList<>();
         for (int index = 0; index < USERS; index++) {
@@ -170,14 +170,49 @@ class VnpaySyncLoadHarnessTest {
         }
 
         @Override
-        public List<PaymentRequest> findByStatusAndProvider(PaymentStatus status, String provider) {
-            return payments.values().stream().filter(payment -> payment.getStatus() == status)
-                    .filter(payment -> provider.equals(payment.getProvider())).map(VnpaySyncLoadHarnessTest::copy).toList();
+        public Optional<PaymentRequest> findByPaymentRequestIdForUpdate(UUID paymentRequestId) {
+            return findByPaymentRequestId(paymentRequestId);
         }
 
         @Override
         public Optional<PaymentStatus> findStatusByReservationId(UUID reservationId) {
             return findByReservationId(reservationId).map(PaymentRequest::getStatus);
+        }
+
+        @Override
+        public long latestPaymentId() {
+            return 0;
+        }
+
+        @Override
+        public List<PaymentRequest> findPendingPayments(Instant createdBefore, Instant expiresBefore,
+                long afterId, long throughId, int limit) {
+            return List.of();
+        }
+
+        @Override
+        public List<PaymentRequest> findRecentFailedPayments(String reason, Instant since, long afterId, long throughId, int limit) {
+            return List.of();
+        }
+
+        @Override
+        public List<PaymentRequest> findUnconfirmedRefunds(Instant startedBefore, long afterId, long throughId, int limit) {
+            return List.of();
+        }
+
+        @Override
+        public List<PaymentRequest> findPaymentsAwaitingRefund(long afterId, long throughId, int limit) {
+            return List.of();
+        }
+
+        @Override
+        public List<PaymentRequest> findPaidReservationsAwaitingIssuance(Instant completedBefore, long afterId, long throughId, int limit) {
+            return List.of();
+        }
+
+        @Override
+        public List<PaymentRequest> findRefundedReservationsAwaitingRevocation(long afterId, long throughId, int limit) {
+            return List.of();
         }
     }
 
@@ -203,7 +238,12 @@ class VnpaySyncLoadHarnessTest {
 
         @Override
         public RefundResult refund(PaymentRequest payment, String requestedBy) {
-            return new RefundResult(false, "not used by the load harness");
+            throw new UnsupportedOperationException("not used by the load harness");
+        }
+
+        @Override
+        public RefundResult lookupRefund(PaymentRequest payment) {
+            throw new UnsupportedOperationException("not used by the load harness");
         }
     }
 

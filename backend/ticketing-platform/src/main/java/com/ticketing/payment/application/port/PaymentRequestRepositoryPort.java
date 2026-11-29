@@ -3,6 +3,7 @@ package com.ticketing.payment.application.port;
 import com.ticketing.payment.domain.model.PaymentRequest;
 import com.ticketing.payment.domain.model.PaymentStatus;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,7 +27,21 @@ public interface PaymentRequestRepositoryPort {
 
     Optional<PaymentRequest> findByPaymentRequestId(UUID paymentRequestId);
 
-    List<PaymentRequest> findByStatusAndProvider(PaymentStatus status, String provider);
+    Optional<PaymentRequest> findByPaymentRequestIdForUpdate(UUID paymentRequestId);
+
+    long latestPaymentId();
+
+    List<PaymentRequest> findPendingPayments(Instant createdBefore, Instant expiresBefore, long afterId, long throughId, int limit);
+
+    List<PaymentRequest> findRecentFailedPayments(String failureReason, Instant since, long afterId, long throughId, int limit);
+
+    List<PaymentRequest> findUnconfirmedRefunds(Instant startedBefore, long afterId, long throughId, int limit);
+
+    List<PaymentRequest> findPaymentsAwaitingRefund(long afterId, long throughId, int limit);
+
+    List<PaymentRequest> findPaidReservationsAwaitingIssuance(Instant completedBefore, long afterId, long throughId, int limit);
+
+    List<PaymentRequest> findRefundedReservationsAwaitingRevocation(long afterId, long throughId, int limit);
 
     Optional<PaymentStatus> findStatusByReservationId(UUID reservationId);
 }

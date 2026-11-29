@@ -1,6 +1,9 @@
 package com.ticketing.payment.infrastructure.persistence;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -30,7 +33,51 @@ public interface SpringDataPaymentRequestJpaRepository extends JpaRepository<Pay
 
     Optional<PaymentRequestEntity> findByPaymentRequestId(UUID paymentRequestId);
 
-    List<PaymentRequestEntity> findByStatusAndProvider(String status, String provider);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM PaymentRequestEntity p WHERE p.paymentRequestId = :paymentRequestId")
+    Optional<PaymentRequestEntity> findByPaymentRequestIdForUpdate(@Param("paymentRequestId") UUID paymentRequestId);
+
+    @Query("SELECT COALESCE(MAX(p.id), 0) FROM PaymentRequestEntity p")
+    long latestPaymentId();
+
+    @Query("SELECT p FROM PaymentRequestEntity p WHERE p.id > :afterId AND p.id <= :throughId AND p.provider = 'VNPAY' AND p.status = 'PENDING' "
+            + "AND (p.createdAt <= :createdBefore OR p.payExpiresAt <= :expiresBefore) ORDER BY p.id")
+    List<PaymentRequestEntity> findPendingPayments(@Param("createdBefore") Instant createdBefore,
+            @Param("expiresBefore") Instant expiresBefore, @Param("afterId") long afterId, @Param("throughId") long throughId, Pageable page);
+
+    @Query("SELECT p FROM PaymentRequestEntity p WHERE p.provider = 'VNPAY' AND p.status = 'FAILED' "
+            + "AND p.failureReason = :reason AND p.completedAt >= :since AND p.id > :afterId AND p.id <= :throughId ORDER BY p.id")
+    List<PaymentRequestEntity> findRecentFailedPayments(@Param("reason") String reason, @Param("since") Instant since,
+            @Param("afterId") long afterId, @Param("throughId") long throughId, Pageable page);
+
+    @Query("SELECT p FROM PaymentRequestEntity p WHERE p.provider = 'VNPAY' AND p.refundRequestId IS NOT NULL "
+            + "AND p.refundRejected = false AND p.status IN ('COMPLETED', 'REFUND_REQUIRED') "
+            + "AND p.refundRequestedAt <= :startedBefore AND p.id > :afterId AND p.id <= :throughId ORDER BY p.id")
+    List<PaymentRequestEntity> findUnconfirmedRefunds(@Param("startedBefore") Instant startedBefore,
+            @Param("afterId") long afterId, @Param("throughId") long throughId, Pageable page);
+
+    @Query("SELECT p FROM PaymentRequestEntity p WHERE p.provider = 'VNPAY' AND p.status = 'REFUND_REQUIRED' "
+            + "AND p.refundRequestId IS NULL AND p.id > :afterId AND p.id <= :throughId ORDER BY p.id")
+    List<PaymentRequestEntity> findPaymentsAwaitingRefund(@Param("afterId") long afterId, @Param("throughId") long throughId, Pageable page);
+
+    @Query(value = """
+            SELECT p.* FROM payment_requests p
+            WHERE p.status = 'COMPLETED' AND p.completed_at <= :completedBefore AND p.id > :afterId AND p.id <= :throughId
+                AND EXISTS (SELECT 1 FROM tickets t WHERE t.reservation_id = p.reservation_id AND t.status = 'RESERVED')
+            ORDER BY p.id LIMIT :limit
+            """, nativeQuery = true)
+    List<PaymentRequestEntity> findPaidReservationsAwaitingIssuance(@Param("completedBefore") Instant completedBefore,
+            @Param("afterId") long afterId, @Param("throughId") long throughId, @Param("limit") int limit);
+
+    @Query(value = """
+            SELECT p.* FROM payment_requests p
+            WHERE p.status = 'REFUNDED' AND p.id > :afterId AND p.id <= :throughId
+                AND EXISTS (SELECT 1 FROM tickets t WHERE t.reservation_id = p.reservation_id
+                    AND t.status IN ('RESERVED', 'ISSUED'))
+            ORDER BY p.id LIMIT :limit
+            """, nativeQuery = true)
+    List<PaymentRequestEntity> findRefundedReservationsAwaitingRevocation(@Param("afterId") long afterId,
+            @Param("throughId") long throughId, @Param("limit") int limit);
 
     @Query("SELECT p.status FROM PaymentRequestEntity p WHERE p.reservationId = :reservationId")
     Optional<String> findStatusByReservationId(@Param("reservationId") UUID reservationId);

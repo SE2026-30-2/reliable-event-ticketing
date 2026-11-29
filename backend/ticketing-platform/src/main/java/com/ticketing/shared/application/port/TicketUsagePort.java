@@ -1,5 +1,6 @@
 package com.ticketing.shared.application.port;
 
+import java.time.Instant;
 import java.util.UUID;
 
 /**
@@ -16,4 +17,7 @@ public interface TicketUsagePort {
      * fully after the caller commits (then the scan sees the ticket as voided).
      */
     boolean voidIfUnused(UUID ticketId, String reason);
+
+    /** Revoke future entries even if the ticket was already used. Holds the scan lock until commit. */
+    void voidTicket(UUID ticketId, String reason, Instant changedAt);
 }

@@ -77,10 +77,11 @@ Người mua trả tiền tại VNPay. Kết quả đến từ ba nguồn, ai đ
         COMPLETED → payment-completed → vé ISSUED          FAILED → payment-failed → vé CANCELLED
 ```
 
-- IPN gửi lặp không làm phát sinh thêm sự kiện. Nếu VNPay xác nhận đã thu tiền sau khi payment chuyển `FAILED`, hệ thống ghi `REFUND_REQUIRED` để hoàn tiền cho khách.
+- IPN gửi lặp không làm phát sinh thêm sự kiện. Nếu VNPay xác nhận đã thu tiền sau khi payment chuyển `FAILED`, hệ thống ghi `REFUND_REQUIRED` để hoàn tiền cho khách. Với giao dịch đóng vì hết hạn, job đối soát và trang kết quả có thể hỏi lại VNPay trong 30 phút đầu kể từ lúc đóng đơn.
 - Job hết hạn giữ nguyên reservation đang có payment `PENDING` hoặc `COMPLETED`. Catalog kiểm tra lại trạng thái payment trước khi hủy hoặc phát hành vé.
 - Thanh toán thành công khi reservation đã bị hủy cũng chuyển payment sang `REFUND_REQUIRED`. Job đối soát chỉ ghi `REFUNDED` khi VNPay xác nhận đã hoàn tiền toàn phần.
-- Với yêu cầu hoàn tiền của ADMIN, `payment-refunded` làm vé đã phát hành chuyển `REFUNDED` và phát `ticket-voided` để cổng từ chối vé. Nếu vé còn `RESERVED`, catalog hủy giữ chỗ và trả quota chưa sử dụng.
+- Hệ thống lưu mã yêu cầu hoàn tiền trước khi gửi sang VNPay. Khi timeout hoặc kết quả chưa rõ, đối soát chỉ truy vấn xác nhận hoàn tiền và giữ nguyên trạng thái payment cho đến khi có kết quả.
+- Khi có xác nhận hoàn tiền, payment, vé đã phát hành và danh sách vé bị vô hiệu tại cổng được cập nhật trong cùng giao dịch. Nếu vé còn `RESERVED`, catalog hủy giữ chỗ và trả quota chưa sử dụng. Các sự kiện Kafka vẫn được phát để phục vụ các tác vụ bất đồng bộ.
 - **Đơn vị tiền**: giá lưu theo 1/100 đồng (`priceCents`), trùng `vnp_Amount` của VNPay — không quy đổi. Vé 50.000 ₫ = `5000000`.
 
 ## 3. Check-in

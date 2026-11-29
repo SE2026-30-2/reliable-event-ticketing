@@ -21,16 +21,31 @@ public class TicketUsageAdapter implements TicketUsagePort {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean voidIfUnused(UUID ticketId, String reason) {
-        jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", ps -> ps.setString(1, ticketId.toString()), rs -> null);
+        lockTicket(ticketId);
         Boolean used = jdbc.queryForObject(
                 "SELECT EXISTS (SELECT 1 FROM checkin_records WHERE ticket_id = ? AND outcome = 'ACCEPTED')", Boolean.class, ticketId);
         if (Boolean.TRUE.equals(used)) {
             return false;
         }
+        putVoidedTicket(ticketId, reason, Instant.now());
+        return true;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void voidTicket(UUID ticketId, String reason, Instant changedAt) {
+        lockTicket(ticketId);
+        putVoidedTicket(ticketId, reason, changedAt);
+    }
+
+    private void lockTicket(UUID ticketId) {
+        jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", ps -> ps.setString(1, ticketId.toString()), rs -> null);
+    }
+
+    private void putVoidedTicket(UUID ticketId, String reason, Instant changedAt) {
         jdbc.update("""
                 INSERT INTO voided_tickets (ticket_id, reason, voided_at) VALUES (?, ?, ?)
                 ON CONFLICT (ticket_id) DO NOTHING
-                """, ticketId, reason, Timestamp.from(Instant.now()));
-        return true;
+                """, ticketId, reason, Timestamp.from(changedAt));
     }
 }
