@@ -34,7 +34,7 @@ const clearAuthAndNotify = () => {
 };
 
 const formatError = (error) => {
-    if (error instanceof Error && error.response !== undefined) {
+    if (error?._formatted) {
         return error;
     }
     const message =
@@ -51,6 +51,7 @@ const formatError = (error) => {
         config: error.config,
         code: error.code,
         isAxiosError: error.isAxiosError,
+        _formatted: true,
     });
     return failure;
 };

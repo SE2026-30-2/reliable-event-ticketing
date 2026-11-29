@@ -1,12 +1,6 @@
-import axios from 'axios';
-import { USER_SERVICE_URL } from './axiosClient';
+import { userClient } from './axiosClient';
 
-const client = axios.create({ baseURL: USER_SERVICE_URL, timeout: 15000 });
-client.interceptors.request.use((config) => {
-  const token = localStorage.getItem('access_token');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
+const TIMEOUT = 15000;
 
 export function adminUserError(error) {
   const status = error.response?.status;
@@ -24,8 +18,8 @@ export const adminUserService = {
     const users = new Map();
     let page = 0, totalPages;
     do {
-      const { data } = await client.get('/api/user/admin/users', {
-        params: { page, size: 200, sort: 'createdAt,desc' }, signal,
+      const data = await userClient.get('/api/user/admin/users', {
+        params: { page, size: 200, sort: 'createdAt,desc' }, signal, timeout: TIMEOUT,
       });
       for (const user of data.content) users.set(user.id, user);
       totalPages = data.totalPages;
@@ -33,7 +27,7 @@ export const adminUserService = {
     } while (page < totalPages);
     return [...users.values()];
   },
-  detail: (id, signal) => client.get(`/api/user/admin/users/${encodeURIComponent(id)}`, { signal }).then(({ data }) => data),
-  status: (id, status) => client.patch(`/api/user/admin/users/${encodeURIComponent(id)}/status`, { status }).then(({ data }) => data),
-  roles: (id, roles) => client.patch(`/api/user/admin/users/${encodeURIComponent(id)}/roles`, { roles }).then(({ data }) => data),
+  detail: (id, signal) => userClient.get(`/api/user/admin/users/${encodeURIComponent(id)}`, { signal, timeout: TIMEOUT }),
+  status: (id, status) => userClient.patch(`/api/user/admin/users/${encodeURIComponent(id)}/status`, { status }, { timeout: TIMEOUT }),
+  roles: (id, roles) => userClient.patch(`/api/user/admin/users/${encodeURIComponent(id)}/roles`, { roles }, { timeout: TIMEOUT }),
 };

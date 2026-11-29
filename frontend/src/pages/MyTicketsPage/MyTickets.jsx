@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Header from "../../components/layout/Header";
 import Footer from "../../components/layout/Footer";
@@ -16,6 +16,37 @@ function formatDateRange(validFrom, validUntil) {
     return `${dateStr} | ${startTime} - ${endTime}`;
 }
 
+function groupTicketsForDisplay(tickets) {
+    const items = [];
+    const reservationGroups = new Map();
+
+    for (const ticket of tickets) {
+        if (ticket.status === "RESERVED" && ticket.reservationId) {
+            const key = String(ticket.reservationId).toLowerCase();
+            let group = reservationGroups.get(key);
+            if (!group) {
+                group = {
+                    kind: "reservation",
+                    key: `reservation:${key}`,
+                    reservationId: ticket.reservationId,
+                    tickets: [],
+                };
+                reservationGroups.set(key, group);
+                items.push(group);
+            }
+            group.tickets.push(ticket);
+        } else {
+            items.push({
+                kind: "ticket",
+                key: ticket.ticketId || ticket.id,
+                ticket,
+            });
+        }
+    }
+
+    return items;
+}
+
 export default function MyTickets() {
     const navigate = useNavigate();
 
@@ -27,6 +58,7 @@ export default function MyTickets() {
     const [waitlist, setWaitlist] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [now, setNow] = useState(Date.now);
 
     // Pagination State
     const [currentPage, setCurrentPage] = useState(1);
@@ -94,6 +126,11 @@ export default function MyTickets() {
         // The loader updates state only after its awaited API requests resolve.
         // eslint-disable-next-line react-hooks/set-state-in-effect
         void loadData();
+    }, []);
+
+    useEffect(() => {
+        const timer = setInterval(() => setNow(Date.now()), 5000);
+        return () => clearInterval(timer);
     }, []);
 
     // 2. Gọi API gửi lại email vé
@@ -182,11 +219,13 @@ export default function MyTickets() {
         }
     };
 
-    // Phân trang
+    const displayItems = useMemo(() => groupTicketsForDisplay(tickets), [tickets]);
+
+    // Phân trang theo thẻ hiển thị
     const indexOfLastTicket = currentPage * ticketsPerPage;
     const indexOfFirstTicket = indexOfLastTicket - ticketsPerPage;
-    const currentTickets = tickets.slice(indexOfFirstTicket, indexOfLastTicket);
-    const totalPages = Math.ceil(tickets.length / ticketsPerPage);
+    const currentItems = displayItems.slice(indexOfFirstTicket, indexOfLastTicket);
+    const totalPages = Math.ceil(displayItems.length / ticketsPerPage);
 
     if (loading) {
         return (
@@ -246,7 +285,7 @@ export default function MyTickets() {
                             <svg className="w-4 h-4 text-[#4353ff]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
                             </svg>
-                            <span>Danh sách vé ({tickets.length})</span>
+                            <span>Danh sách vé ({tickets.length} vé)</span>
                         </button>
 
                         <button
@@ -274,7 +313,7 @@ export default function MyTickets() {
                                     <div className="w-7 h-7 rounded-lg bg-indigo-50 flex items-center justify-center text-[#4353ff]">
                                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
                                     </div>
-                                    <h2 className="text-base font-extrabold text-slate-900">Danh sách vé ({tickets.length})</h2>
+                                    <h2 className="text-base font-extrabold text-slate-900">Danh sách vé ({tickets.length} vé)</h2>
                                 </div>
                             </div>
 
@@ -282,66 +321,121 @@ export default function MyTickets() {
                                 <div className="text-center py-8 text-xs text-slate-400">Bạn chưa có vé nào.</div>
                             ) : (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    {currentTickets.map((ticket) => (
-                                        <div key={ticket.ticketId} className="border border-slate-200/80 rounded-2xl p-4 bg-white flex flex-col justify-between hover:shadow-sm transition">
-                                            <div>
-                                                <div className="flex items-start justify-between gap-2 pb-2.5">
-                                                    <div className="flex gap-3 min-w-0">
-                                                        <img alt={ticket.eventName} className="w-16 h-14 rounded-xl object-cover shrink-0" src={ticket.bannerUrl} />
-                                                        <div className="min-w-0">
-                                                            <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">{ticket.eventName}</h3>
-                                                            <p className="text-[11px] text-slate-500 mt-0.5 truncate">Người giữ: <span className="text-[#4353ff] font-bold">{ticket.holderName}</span></p>
+                                    {currentItems.map((item) => {
+                                        if (item.kind === "reservation") {
+                                            const primary = item.tickets[0];
+                                            const count = item.tickets.length;
+                                            const expiresAtValues = item.tickets
+                                                .map((t) => Date.parse(t.reservationExpiresAt))
+                                                .filter(Number.isFinite);
+                                            const isHoldActive = expiresAtValues.length > 0 && Math.min(...expiresAtValues) > now;
+                                            return (
+                                                <div key={item.key} className="border border-slate-200/80 rounded-2xl p-4 bg-white flex flex-col justify-between hover:shadow-sm transition">
+                                                    <div>
+                                                        <div className="flex items-start justify-between gap-2 pb-2.5">
+                                                            <div className="flex gap-3 min-w-0">
+                                                                <img alt={primary.eventName} className="w-16 h-14 rounded-xl object-cover shrink-0" src={primary.bannerUrl} />
+                                                                <div className="min-w-0">
+                                                                    <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">{primary.eventName}</h3>
+                                                                    <p className="text-[11px] text-slate-500 mt-0.5 truncate">Người giữ: <span className="text-[#4353ff] font-bold">{primary.holderName}</span></p>
+                                                                </div>
+                                                            </div>
+                                                            {renderStatusBadge("RESERVED", primary.statusReason)}
+                                                        </div>
+
+                                                        <div className="flex flex-col items-stretch gap-4 border-t border-slate-100 pt-2.5">
+                                                            <div className="space-y-1 text-[11px] text-slate-500 flex-1 pr-2 min-w-0">
+                                                                <div className="flex items-center gap-1.5 truncate">
+                                                                    <svg className="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
+                                                                    <span className="truncate">{primary.venue}</span>
+                                                                </div>
+                                                                <div className="flex items-center gap-1.5 truncate">
+                                                                    <svg className="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
+                                                                    <span>{primary.eventDate}</span>
+                                                                </div>
+                                                            </div>
+
+                                                            <div className="text-center self-center max-w-full">
+                                                                <p className="text-xs font-semibold text-blue-700">{count} vé đang giữ chỗ</p>
+                                                                <p className="text-[9px] text-slate-400 font-mono mt-1">Đơn #{String(item.reservationId).slice(0, 8).toUpperCase()}</p>
+                                                            </div>
                                                         </div>
                                                     </div>
-                                                    {renderStatusBadge(ticket.status, ticket.statusReason)}
+
+                                                    <div className="flex items-center gap-2 pt-3 mt-3 border-t border-slate-100">
+                                                        <Link
+                                                            to={`/checkout/${encodeURIComponent(item.reservationId)}`}
+                                                            className="flex-1 py-2 px-3 bg-[#4353ff] hover:bg-indigo-700 rounded-xl text-[11px] font-bold text-white text-center transition"
+                                                        >
+                                                            {isHoldActive ? "Tiếp tục thanh toán" : "Xem đơn đặt chỗ"}
+                                                        </Link>
+                                                    </div>
+                                                </div>
+                                            );
+                                        }
+
+                                        const ticket = item.ticket;
+                                        return (
+                                            <div key={item.key} className="border border-slate-200/80 rounded-2xl p-4 bg-white flex flex-col justify-between hover:shadow-sm transition">
+                                                <div>
+                                                    <div className="flex items-start justify-between gap-2 pb-2.5">
+                                                        <div className="flex gap-3 min-w-0">
+                                                            <img alt={ticket.eventName} className="w-16 h-14 rounded-xl object-cover shrink-0" src={ticket.bannerUrl} />
+                                                            <div className="min-w-0">
+                                                                <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">{ticket.eventName}</h3>
+                                                                <p className="text-[11px] text-slate-500 mt-0.5 truncate">Người giữ: <span className="text-[#4353ff] font-bold">{ticket.holderName}</span></p>
+                                                            </div>
+                                                        </div>
+                                                        {renderStatusBadge(ticket.status, ticket.statusReason)}
+                                                    </div>
+
+                                                    <div className="flex flex-col items-stretch gap-4 border-t border-slate-100 pt-2.5">
+                                                        <div className="space-y-1 text-[11px] text-slate-500 flex-1 pr-2 min-w-0">
+                                                            <div className="flex items-center gap-1.5 truncate">
+                                                                <svg className="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
+                                                                <span className="truncate">{ticket.venue}</span>
+                                                            </div>
+                                                            <div className="flex items-center gap-1.5 truncate">
+                                                                <svg className="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
+                                                                <span>{ticket.eventDate}</span>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="text-center self-center max-w-full">
+                                                            <TicketQr ticket={ticket} size={256} reservedText="Đang giữ chỗ." />
+                                                            <p className="text-[9px] text-slate-400 font-mono mt-1">#{ticket.code}</p>
+                                                        </div>
+                                                    </div>
                                                 </div>
 
-                                                <div className="flex flex-col items-stretch gap-4 border-t border-slate-100 pt-2.5">
-                                                    <div className="space-y-1 text-[11px] text-slate-500 flex-1 pr-2 min-w-0">
-                                                        <div className="flex items-center gap-1.5 truncate">
-                                                            <svg className="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
-                                                            <span className="truncate">{ticket.venue}</span>
-                                                        </div>
-                                                        <div className="flex items-center gap-1.5 truncate">
-                                                            <svg className="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
-                                                            <span>{ticket.eventDate}</span>
-                                                        </div>
-                                                    </div>
+                                                <div className="flex items-center gap-2 pt-3 mt-3 border-t border-slate-100">
+                                                    <button
+                                                        onClick={() => handleResendEmail(ticket.ticketId)}
+                                                        disabled={ticket.status !== "ISSUED"}
+                                                        className="flex-1 py-1.5 px-2 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 border border-slate-200 rounded-xl text-[11px] font-bold text-slate-700 flex items-center justify-center gap-1 transition"
+                                                        type="button"
+                                                    >
+                                                        <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
+                                                        <span>Gửi lại email</span>
+                                                    </button>
 
-                                                    <div className="text-center self-center max-w-full">
-                                                        <TicketQr ticket={ticket} size={256} />
-                                                        <p className="text-[9px] text-slate-400 font-mono mt-1">#{ticket.code}</p>
-                                                    </div>
+                                                    <button
+                                                        disabled={ticket.status !== "ISSUED"}
+                                                        onClick={() => setSelectedTicketForTransfer(ticket)}
+                                                        className={`flex-1 py-1.5 px-2 border rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition ${
+                                                            ticket.status !== "ISSUED"
+                                                                ? "bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed"
+                                                                : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
+                                                        }`}
+                                                        type="button"
+                                                    >
+                                                        <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
+                                                        <span>Chuyển nhượng</span>
+                                                    </button>
                                                 </div>
                                             </div>
-
-                                            <div className="flex items-center gap-2 pt-3 mt-3 border-t border-slate-100">
-                                                <button
-                                                    onClick={() => handleResendEmail(ticket.ticketId)}
-                                                    disabled={ticket.status !== "ISSUED"}
-                                                    className="flex-1 py-1.5 px-2 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 border border-slate-200 rounded-xl text-[11px] font-bold text-slate-700 flex items-center justify-center gap-1 transition"
-                                                    type="button"
-                                                >
-                                                    <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
-                                                    <span>Gửi lại email</span>
-                                                </button>
-
-                                                <button
-                                                    disabled={ticket.status !== "ISSUED"}
-                                                    onClick={() => setSelectedTicketForTransfer(ticket)}
-                                                    className={`flex-1 py-1.5 px-2 border rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition ${
-                                                        ticket.status !== "ISSUED"
-                                                            ? "bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed"
-                                                            : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
-                                                    }`}
-                                                    type="button"
-                                                >
-                                                    <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
-                                                    <span>Chuyển nhượng</span>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             )}
 

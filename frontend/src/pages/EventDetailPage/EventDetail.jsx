@@ -5,6 +5,34 @@ import Footer from "../../components/layout/Footer";
 import { useAuth } from "../../contexts/useAuth";
 import { eventService } from "../../services/eventService.js";
 
+const COUPON_ERROR_MESSAGES = {
+    'unknown code': 'Mã giảm giá không tồn tại hoặc không hợp lệ.',
+    'this coupon is no longer active': 'Mã giảm giá này đã bị vô hiệu hóa.',
+    'this coupon does not apply to the selected ticket': 'Mã giảm giá không áp dụng cho loại vé đang chọn.',
+    'this coupon is not valid yet': 'Mã giảm giá chưa đến thời gian có hiệu lực.',
+    'this coupon has expired': 'Mã giảm giá đã hết hạn sử dụng.',
+    'this coupon has been fully redeemed': 'Mã giảm giá đã hết lượt sử dụng.',
+};
+
+function formatQuoteError(failure) {
+    const raw = failure?.response?.data?.message || failure?.message || '';
+    const prefix = 'Coupon cannot be used: ';
+    if (raw.startsWith(prefix)) {
+        const reason = raw.slice(prefix.length).trim().toLowerCase();
+        return COUPON_ERROR_MESSAGES[reason] || 'Mã giảm giá không hợp lệ.';
+    }
+    if (/is not open for sales/i.test(raw)) {
+        return 'Sự kiện hiện chưa mở bán vé, đã đóng bán hoặc đã kết thúc.';
+    }
+    if (failure?.response?.status === 429) {
+        return 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.';
+    }
+    if (failure?.response?.status === 400 && !raw) {
+        return 'Mã giảm giá không hợp lệ.';
+    }
+    return raw || 'Không tải được báo giá. Vui lòng thử lại.';
+}
+
 export default function EventDetail({ currentUser: propUser }) {
     const { user: authUser } = useAuth();
     const currentUser = propUser || authUser;
@@ -39,6 +67,8 @@ export default function EventDetail({ currentUser: propUser }) {
     const quoteError = quoteState?.key === quoteKey ? quoteState.error : '';
     const loadingQuote = Boolean(selectedTicketId && quoteState?.key !== quoteKey);
     const [submitting, setSubmitting] = useState(false);
+    const [actionError, setActionError] = useState("");
+    const [actionSuccess, setActionSuccess] = useState("");
     const submittingRef = useRef(false);
 
     // Helper: Chuyển đổi priceCents từ backend sang VNĐ
@@ -111,7 +141,7 @@ export default function EventDetail({ currentUser: propUser }) {
                 ...data, originalPrice: data.grossCents / 100, discountAmount: data.discountCents / 100, finalPrice: data.totalCents / 100,
             } });
         }).catch((failure) => {
-            if (!controller.signal.aborted) setQuoteState({ key: quoteKey, error: failure.message || 'Không tải được báo giá. Vui lòng thử lại.' });
+            if (!controller.signal.aborted) setQuoteState({ key: quoteKey, error: formatQuoteError(failure) });
         });
         return () => controller.abort();
     }, [selectedTicketId, quantity, appliedCoupon, quoteKey]);
@@ -137,23 +167,29 @@ export default function EventDetail({ currentUser: propUser }) {
         setAppliedCoupon(couponInput.trim());
     };
 
+    const handleClearCoupon = () => {
+        setCouponInput("");
+        setAppliedCoupon("");
+    };
+
     // 3. Main Action Handler: Reservation or Waitlist
     const handleAction = async () => {
         if (submittingRef.current || (!isWaitlistMode && !quote)) return;
+        setActionError("");
+        setActionSuccess("");
         if (!currentUser) {
-            alert("Vui lòng đăng nhập để thực hiện đặt vé hoặc tham gia danh sách chờ!");
             navigate("/login", { state: { from: `/event/${eventId}` } });
             return;
         }
 
         const isEmailVerified = currentUser.emailVerified ?? currentUser.isEmailVerified;
         if (isEmailVerified === false) {
-            alert("Tài khoản của bạn chưa xác minh Email. Vui lòng kiểm tra email xác minh trước khi tiếp tục!");
+            setActionError("Tài khoản của bạn chưa xác minh Email. Vui lòng kiểm tra email xác minh trước khi tiếp tục.");
             return;
         }
 
         if (!formFullName.trim() || !formEmail.trim()) {
-            alert("Vui lòng nhập đầy đủ Họ tên và Email người nhận vé!");
+            setActionError("Vui lòng nhập đầy đủ Họ tên và Email người nhận vé.");
             return;
         }
 
@@ -167,7 +203,7 @@ export default function EventDetail({ currentUser: propUser }) {
                     holderName: formFullName.trim(),
                     holderEmail: formEmail.trim()
                 });
-                alert("Bạn đã tham gia danh sách chờ thành công! Chúng tôi sẽ thông báo qua Email khi có vé.");
+                setActionSuccess("Bạn đã tham gia danh sách chờ thành công! Chúng tôi sẽ thông báo qua Email khi có vé.");
             } else {
                 // Call Reservation API: POST /api/ticket-types/:id/reservations
                 const reservation = await eventService.createReservation(selectedTicketId, {
@@ -211,7 +247,7 @@ export default function EventDetail({ currentUser: propUser }) {
             }
         } catch (err) {
             console.error("Thao tác thất bại:", err);
-            alert(err.response?.data?.message || err.message || "Đã xảy ra lỗi trong quá trình xử lý. Vui lòng thử lại!");
+            setActionError(formatQuoteError(err) || "Đã xảy ra lỗi trong quá trình xử lý. Vui lòng thử lại!");
         } finally {
             submittingRef.current = false;
             setSubmitting(false);
@@ -435,7 +471,7 @@ export default function EventDetail({ currentUser: propUser }) {
                             <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 space-y-2">
                                 <div className="flex gap-2">
                                     <input
-                                        className="w-full pl-3 pr-3 py-2 text-xs uppercase font-bold bg-white border border-slate-200 rounded-xl focus:ring-1 focus:ring-indigo-500"
+                                        className={`w-full pl-3 pr-3 py-2 text-xs uppercase font-bold bg-white border rounded-xl focus:ring-1 focus:ring-indigo-500 ${appliedCoupon && quoteError ? 'border-rose-400' : 'border-slate-200'}`}
                                         type="text"
                                         placeholder="MÃ GIẢM GIÁ"
                                         value={couponInput}
@@ -443,12 +479,36 @@ export default function EventDetail({ currentUser: propUser }) {
                                     />
                                     <button
                                         onClick={handleApplyCoupon}
-                                        className="px-4 py-2 rounded-xl bg-[#4353ff] text-white font-semibold text-xs hover:bg-indigo-700 transition"
+                                        className="px-4 py-2 rounded-xl bg-[#4353ff] text-white font-semibold text-xs hover:bg-indigo-700 transition shrink-0"
                                         type="button"
                                     >
                                         Áp dụng
                                     </button>
                                 </div>
+                                {appliedCoupon && quoteError && (
+                                    <div role="alert" className="flex items-center justify-between gap-2 text-xs text-rose-700 font-medium">
+                                        <span>{quoteError}</span>
+                                        <button
+                                            type="button"
+                                            onClick={handleClearCoupon}
+                                            className="shrink-0 underline font-semibold hover:text-rose-900"
+                                        >
+                                            Bỏ mã
+                                        </button>
+                                    </div>
+                                )}
+                                {appliedCoupon && !quoteError && !loadingQuote && quote && (
+                                    <div className="flex items-center justify-between gap-2 text-xs text-emerald-700 font-medium">
+                                        <span>Đã áp dụng mã <strong className="uppercase">{quote.couponCode || appliedCoupon}</strong></span>
+                                        <button
+                                            type="button"
+                                            onClick={handleClearCoupon}
+                                            className="shrink-0 underline font-semibold hover:text-emerald-900"
+                                        >
+                                            Bỏ mã
+                                        </button>
+                                    </div>
+                                )}
                             </div>
 
                             {/* Quantity & Pricing Summary */}
@@ -491,7 +551,7 @@ export default function EventDetail({ currentUser: propUser }) {
                                                     {quote.finalPrice === 0 ? "0đ (Miễn phí)" : `${(quote.finalPrice || 0).toLocaleString("vi-VN")}đ`}
                                                 </div>
                                             </>
-                                        ) : quoteError ? <p role="alert" className="text-xs text-rose-700">{quoteError}</p> : null}
+                                        ) : quoteError && !appliedCoupon ? <p role="alert" className="text-xs text-rose-700">{quoteError}</p> : null}
                                     </div>
                                 </div>
 
@@ -518,7 +578,19 @@ export default function EventDetail({ currentUser: propUser }) {
 
                                 {/* Action Button (Dynamic: Reservation / Free / Waitlist) */}
                                 {selectedTicket && loadingQuote && !isWaitlistMode && <p role="status" className="text-sm text-slate-600">Đang tải báo giá trước khi đặt vé…</p>}
-                                {selectedTicket && quoteError && !isWaitlistMode && <p role="alert" className="text-sm text-rose-700">Chưa thể đặt vé vì không tải được báo giá. Hãy kiểm tra mã giảm giá hoặc tải lại trang.</p>}
+                                {selectedTicket && quoteError && !appliedCoupon && !isWaitlistMode && (
+                                    <p role="alert" className="text-sm text-rose-700">{quoteError}</p>
+                                )}
+                                {actionError && (
+                                    <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+                                        {actionError}
+                                    </div>
+                                )}
+                                {actionSuccess && (
+                                    <div role="status" className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 font-medium">
+                                        {actionSuccess}
+                                    </div>
+                                )}
                                 <button
                                     onClick={handleAction}
                                     disabled={submitting || !selectedTicket || (!isWaitlistMode && (loadingQuote || !quote))}
