@@ -69,6 +69,7 @@ export default function MyTickets() {
     const [transferEmail, setTransferEmail] = useState("");
     const [transferName, setTransferName] = useState("");
     const [isSubmittingTransfer, setIsSubmittingTransfer] = useState(false);
+    const [transferFeedback, setTransferFeedback] = useState(null);
 
     // Fetch & Enrich dữ liệu từ API
     const loadData = async () => {
@@ -164,32 +165,41 @@ export default function MyTickets() {
     // 5. Gọi API Chuyển nhượng vé
     const handleTransferSubmit = async (e) => {
         e.preventDefault();
-        if (!transferEmail || !transferName) {
-            alert("Vui lòng nhập đầy đủ thông tin người nhận.");
+        setTransferFeedback(null);
+        if (!transferEmail.trim() || !transferName.trim()) {
+            setTransferFeedback({ type: "error", message: "Vui lòng nhập đầy đủ thông tin người nhận." });
             return;
         }
 
         setIsSubmittingTransfer(true);
         try {
+            const targetEmail = transferEmail.trim();
+            const targetName = transferName.trim();
             await ticketService.transferTicket(selectedTicketForTransfer.ticketId || selectedTicketForTransfer.id, {
-                toEmail: transferEmail,
-                holderName: transferName
+                toEmail: targetEmail,
+                holderName: targetName
             });
 
             setTickets((prev) =>
                 prev.map((t) =>
                     (t.ticketId || t.id) === (selectedTicketForTransfer.ticketId || selectedTicketForTransfer.id)
-                        ? { ...t, status: "TRANSFERRED", holderName: transferName }
+                        ? { ...t, status: "TRANSFERRED", holderName: targetName }
                         : t
                 )
             );
 
-            alert(`Đã chuyển nhượng vé thành công cho ${transferName} (${transferEmail})!`);
+            setTransferFeedback({
+                type: "success",
+                message: `Đã chuyển nhượng vé #${selectedTicketForTransfer.code} thành công cho ${targetName} (${targetEmail}).`,
+            });
             setSelectedTicketForTransfer(null);
             setTransferEmail("");
             setTransferName("");
         } catch (err) {
-            alert(err.message || "Chuyển nhượng thất bại. Vui lòng kiểm tra lại thông tin.");
+            setTransferFeedback({
+                type: "error",
+                message: err.message || "Chuyển nhượng thất bại. Vui lòng kiểm tra lại thông tin.",
+            });
         } finally {
             setIsSubmittingTransfer(false);
         }
@@ -421,7 +431,10 @@ export default function MyTickets() {
 
                                                     <button
                                                         disabled={ticket.status !== "ISSUED"}
-                                                        onClick={() => setSelectedTicketForTransfer(ticket)}
+                                                        onClick={() => {
+                                                            setTransferFeedback(null);
+                                                            setSelectedTicketForTransfer(ticket);
+                                                        }}
                                                         className={`flex-1 py-1.5 px-2 border rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition ${
                                                             ticket.status !== "ISSUED"
                                                                 ? "bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed"
@@ -483,6 +496,27 @@ export default function MyTickets() {
                                     <h2 className="text-sm font-extrabold text-slate-900">Chuyển nhượng vé</h2>
                                 </div>
                             </div>
+
+                            {transferFeedback && (
+                                <div
+                                    role={transferFeedback.type === "error" ? "alert" : "status"}
+                                    className={`mt-4 p-3 rounded-2xl border text-xs flex items-start justify-between gap-2 ${
+                                        transferFeedback.type === "success"
+                                            ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                                            : "bg-rose-50 border-rose-200 text-rose-800"
+                                    }`}
+                                >
+                                    <span className="font-medium leading-relaxed">{transferFeedback.message}</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => setTransferFeedback(null)}
+                                        aria-label="Đóng thông báo"
+                                        className="shrink-0 font-bold opacity-70 hover:opacity-100"
+                                    >
+                                        ✕
+                                    </button>
+                                </div>
+                            )}
 
                             {selectedTicketForTransfer ? (
                                 <form onSubmit={handleTransferSubmit} className="mt-4 space-y-4">
