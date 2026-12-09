@@ -1,0 +1,1778 @@
+{
+  "version": "2.0",
+  "source": "requirements.json",
+  "features": [
+    {
+      "feature_id": "FEAT-IDN-01",
+      "requirement_id": "FR-IDN-01",
+      "domain": "IDN",
+      "title": "Đăng ký tài khoản USER",
+      "actor": "Khách",
+      "priority": "Must",
+      "outcome": "BO-07",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-IDN-01-01",
+        "AC-IDN-01-02",
+        "AC-IDN-01-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-IDN-02",
+      "requirement_id": "FR-IDN-02",
+      "domain": "IDN",
+      "title": "Đăng nhập",
+      "actor": "User",
+      "priority": "Must",
+      "outcome": "BO-07",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-IDN-02-01",
+        "AC-IDN-02-02",
+        "AC-IDN-02-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-IDN-03",
+      "requirement_id": "FR-IDN-03",
+      "domain": "IDN",
+      "title": "Làm mới phiên",
+      "actor": "User",
+      "priority": "Must",
+      "outcome": "BO-07",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-IDN-03-01",
+        "AC-IDN-03-02",
+        "AC-IDN-03-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-IDN-04",
+      "requirement_id": "FR-IDN-04",
+      "domain": "IDN",
+      "title": "Đăng xuất",
+      "actor": "User",
+      "priority": "Must",
+      "outcome": "BO-07",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-IDN-04-01",
+        "AC-IDN-04-02",
+        "AC-IDN-04-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-IDN-05",
+      "requirement_id": "FR-IDN-05",
+      "domain": "IDN",
+      "title": "Xác minh email",
+      "actor": "User",
+      "priority": "Must",
+      "outcome": "BO-07",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-IDN-05-01",
+        "AC-IDN-05-02",
+        "AC-IDN-05-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-IDN-06",
+      "requirement_id": "FR-IDN-06",
+      "domain": "IDN",
+      "title": "Gửi lại email xác minh",
+      "actor": "User",
+      "priority": "Must",
+      "outcome": "BO-07",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-IDN-06-01",
+        "AC-IDN-06-02",
+        "AC-IDN-06-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-IDN-07",
+      "requirement_id": "FR-IDN-07",
+      "domain": "IDN",
+      "title": "Yêu cầu đặt lại mật khẩu",
+      "actor": "Khách",
+      "priority": "Must",
+      "outcome": "BO-07",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-IDN-07-01",
+        "AC-IDN-07-02",
+        "AC-IDN-07-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-IDN-08",
+      "requirement_id": "FR-IDN-08",
+      "domain": "IDN",
+      "title": "Đặt lại mật khẩu",
+      "actor": "Khách",
+      "priority": "Must",
+      "outcome": "BO-07",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-IDN-08-01",
+        "AC-IDN-08-02",
+        "AC-IDN-08-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-IDN-09",
+      "requirement_id": "FR-IDN-09",
+      "domain": "IDN",
+      "title": "Xem hồ sơ của mình",
+      "actor": "User",
+      "priority": "Must",
+      "outcome": "BO-07",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-IDN-09-01",
+        "AC-IDN-09-02",
+        "AC-IDN-09-03"
+      ],
+      "applicable_layers": [
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-IDN-10",
+      "requirement_id": "FR-IDN-10",
+      "domain": "ADM",
+      "title": "Tra cứu người dùng",
+      "actor": "ADMIN",
+      "priority": "Should",
+      "outcome": "BO-07",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-IDN-10-01",
+        "AC-IDN-10-02",
+        "AC-IDN-10-03"
+      ],
+      "applicable_layers": [
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-IDN-11",
+      "requirement_id": "FR-IDN-11",
+      "domain": "ADM",
+      "title": "Thay đổi role",
+      "actor": "ADMIN",
+      "priority": "Must",
+      "outcome": "BO-07",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-IDN-11-01",
+        "AC-IDN-11-02",
+        "AC-IDN-11-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-IDN-12",
+      "requirement_id": "FR-IDN-12",
+      "domain": "ADM",
+      "title": "Khóa hoặc mở khóa tài khoản",
+      "actor": "ADMIN",
+      "priority": "Must",
+      "outcome": "BO-07",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-IDN-12-01",
+        "AC-IDN-12-02",
+        "AC-IDN-12-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-PAY-09",
+      "requirement_id": "FR-PAY-09",
+      "domain": "ADM",
+      "title": "Tra cứu payment",
+      "actor": "ADMIN",
+      "priority": "Must",
+      "outcome": "BO-06",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-PAY-09-01",
+        "AC-PAY-09-02",
+        "AC-PAY-09-03"
+      ],
+      "applicable_layers": [
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-EVT-01",
+      "requirement_id": "FR-EVT-01",
+      "domain": "EVT",
+      "title": "Tạo sự kiện",
+      "actor": "Organizer/Admin",
+      "priority": "Must",
+      "outcome": "BO-05",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-EVT-01-01",
+        "AC-EVT-01-02",
+        "AC-EVT-01-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-EVT-02",
+      "requirement_id": "FR-EVT-02",
+      "domain": "EVT",
+      "title": "Xuất bản sự kiện nháp",
+      "actor": "Organizer/Admin",
+      "priority": "Must",
+      "outcome": "BO-05",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-EVT-02-01",
+        "AC-EVT-02-02",
+        "AC-EVT-02-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-EVT-03",
+      "requirement_id": "FR-EVT-03",
+      "domain": "EVT",
+      "title": "Hủy sự kiện nháp hoặc đã công bố",
+      "actor": "Organizer/Admin",
+      "priority": "Must",
+      "outcome": "BO-05",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-EVT-03-01",
+        "AC-EVT-03-02",
+        "AC-EVT-03-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-EVT-04",
+      "requirement_id": "FR-EVT-04",
+      "domain": "EVT",
+      "title": "Tìm và xem sự kiện công khai",
+      "actor": "Khách",
+      "priority": "Must",
+      "outcome": "BO-05",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-EVT-04-01",
+        "AC-EVT-04-02",
+        "AC-EVT-04-03"
+      ],
+      "applicable_layers": [
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-EVT-05",
+      "requirement_id": "FR-EVT-05",
+      "domain": "EVT",
+      "title": "Xem danh sách sự kiện quản lý",
+      "actor": "Organizer/Admin",
+      "priority": "Must",
+      "outcome": "BO-07",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-EVT-05-01",
+        "AC-EVT-05-02",
+        "AC-EVT-05-03"
+      ],
+      "applicable_layers": [
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-EVT-06",
+      "requirement_id": "FR-EVT-06",
+      "domain": "EVT",
+      "title": "Chỉnh sửa sự kiện",
+      "actor": "Organizer/Admin",
+      "priority": "Must",
+      "outcome": "BO-05",
+      "origin": "DOCUMENTED_SCOPE_GAP",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-EVT-06-01",
+        "AC-EVT-06-02",
+        "AC-EVT-06-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-EVT-07",
+      "requirement_id": "FR-EVT-07",
+      "domain": "EVT",
+      "title": "Lịch mở bán",
+      "actor": "Organizer/Admin",
+      "priority": "Must",
+      "outcome": "BO-01",
+      "origin": "DOCUMENTED_SCOPE_GAP",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-EVT-07-01",
+        "AC-EVT-07-02",
+        "AC-EVT-07-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-EVT-08",
+      "requirement_id": "FR-EVT-08",
+      "domain": "EVT",
+      "title": "Danh mục và lọc sự kiện",
+      "actor": "Organizer/Admin, Guest",
+      "priority": "Should",
+      "outcome": "BO-05",
+      "origin": "DOCUMENTED_SCOPE_GAP",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-EVT-08-01",
+        "AC-EVT-08-02",
+        "AC-EVT-08-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-EVT-09",
+      "requirement_id": "FR-EVT-09",
+      "domain": "EVT",
+      "title": "Ảnh bìa sự kiện",
+      "actor": "Organizer/Admin",
+      "priority": "Should",
+      "outcome": "BO-05",
+      "origin": "DOCUMENTED_SCOPE_GAP",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-EVT-09-01",
+        "AC-EVT-09-02",
+        "AC-EVT-09-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-EVT-10",
+      "requirement_id": "FR-EVT-10",
+      "domain": "EVT",
+      "title": "Xử lý nghĩa vụ sau hủy sự kiện",
+      "actor": "Hệ thống/Admin",
+      "priority": "Must",
+      "outcome": "BO-02",
+      "origin": "NEW_BA_DECISION",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-EVT-10-01",
+        "AC-EVT-10-02",
+        "AC-EVT-10-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-TYP-01",
+      "requirement_id": "FR-TYP-01",
+      "domain": "TYP",
+      "title": "Tạo loại vé",
+      "actor": "Organizer/Admin",
+      "priority": "Must",
+      "outcome": "BO-01",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-TYP-01-01",
+        "AC-TYP-01-02",
+        "AC-TYP-01-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-TYP-02",
+      "requirement_id": "FR-TYP-02",
+      "domain": "TYP",
+      "title": "Xem loại vé và báo giá",
+      "actor": "Khách",
+      "priority": "Must",
+      "outcome": "BO-01",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-TYP-02-01",
+        "AC-TYP-02-02",
+        "AC-TYP-02-03"
+      ],
+      "applicable_layers": [
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-RES-01",
+      "requirement_id": "FR-RES-01",
+      "domain": "RES",
+      "title": "Đặt chỗ vé",
+      "actor": "Buyer",
+      "priority": "Must",
+      "outcome": "BO-01",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-RES-01-01",
+        "AC-RES-01-02",
+        "AC-RES-01-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-RES-02",
+      "requirement_id": "FR-RES-02",
+      "domain": "RES",
+      "title": "Bảo vệ quota khi đặt đồng thời",
+      "actor": "Buyer",
+      "priority": "Must",
+      "outcome": "BO-01",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-RES-02-01",
+        "AC-RES-02-02",
+        "AC-RES-02-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-RES-03",
+      "requirement_id": "FR-RES-03",
+      "domain": "RES",
+      "title": "Hủy giữ chỗ hết hạn",
+      "actor": "Hệ thống",
+      "priority": "Must",
+      "outcome": "BO-01",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-RES-03-01",
+        "AC-RES-03-02",
+        "AC-RES-03-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-RES-04",
+      "requirement_id": "FR-RES-04",
+      "domain": "RES",
+      "title": "Giới hạn giữ chỗ",
+      "actor": "Buyer",
+      "priority": "Must",
+      "outcome": "BO-01",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-RES-04-01",
+        "AC-RES-04-02",
+        "AC-RES-04-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-RES-05",
+      "requirement_id": "FR-RES-05",
+      "domain": "RES",
+      "title": "Người mua hủy giữ chỗ",
+      "actor": "Buyer",
+      "priority": "Must",
+      "outcome": "BO-01",
+      "origin": "NEW_BA_DECISION",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-RES-05-01",
+        "AC-RES-05-02",
+        "AC-RES-05-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-PAY-01",
+      "requirement_id": "FR-PAY-01",
+      "domain": "PAY",
+      "title": "Tạo payment request",
+      "actor": "Buyer",
+      "priority": "Must",
+      "outcome": "BO-02",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-PAY-01-01",
+        "AC-PAY-01-02",
+        "AC-PAY-01-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-PAY-02",
+      "requirement_id": "FR-PAY-02",
+      "domain": "PAY",
+      "title": "Lặp yêu cầu thanh toán",
+      "actor": "Buyer",
+      "priority": "Must",
+      "outcome": "BO-02",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-PAY-02-01",
+        "AC-PAY-02-02",
+        "AC-PAY-02-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-PAY-03",
+      "requirement_id": "FR-PAY-03",
+      "domain": "PAY",
+      "title": "Xem trạng thái payment",
+      "actor": "Buyer",
+      "priority": "Must",
+      "outcome": "BO-02",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-PAY-03-01",
+        "AC-PAY-03-02",
+        "AC-PAY-03-03"
+      ],
+      "applicable_layers": [
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-PAY-04",
+      "requirement_id": "FR-PAY-04",
+      "domain": "PAY",
+      "title": "Xác nhận IPN",
+      "actor": "VNPay",
+      "priority": "Must",
+      "outcome": "BO-02",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-PAY-04-01",
+        "AC-PAY-04-02",
+        "AC-PAY-04-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-PAY-05",
+      "requirement_id": "FR-PAY-05",
+      "domain": "PAY",
+      "title": "Đồng bộ kết quả từ VNPay",
+      "actor": "Buyer",
+      "priority": "Must",
+      "outcome": "BO-02",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-PAY-05-01",
+        "AC-PAY-05-02",
+        "AC-PAY-05-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-PAY-06",
+      "requirement_id": "FR-PAY-06",
+      "domain": "PAY",
+      "title": "Đối soát payment pending",
+      "actor": "Hệ thống",
+      "priority": "Must",
+      "outcome": "BO-02",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-PAY-06-01",
+        "AC-PAY-06-02",
+        "AC-PAY-06-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-PAY-08",
+      "requirement_id": "FR-PAY-08",
+      "domain": "PAY",
+      "title": "Xử lý đơn miễn phí",
+      "actor": "Hệ thống",
+      "priority": "Must",
+      "outcome": "BO-02",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-PAY-08-01",
+        "AC-PAY-08-02",
+        "AC-PAY-08-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-PAY-10",
+      "requirement_id": "FR-PAY-10",
+      "domain": "PAY",
+      "title": "Thu tiền đến muộn và nghĩa vụ hoàn tiền",
+      "actor": "Hệ thống/Admin",
+      "priority": "Must",
+      "outcome": "BO-02",
+      "origin": "NEW_BA_DECISION",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-PAY-10-01",
+        "AC-PAY-10-02",
+        "AC-PAY-10-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-PAY-07",
+      "requirement_id": "FR-PAY-07",
+      "domain": "RFD",
+      "title": "Hoàn tiền VNPay",
+      "actor": "ADMIN",
+      "priority": "Must",
+      "outcome": "BO-02",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-PAY-07-01",
+        "AC-PAY-07-02",
+        "AC-PAY-07-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-TKT-01",
+      "requirement_id": "FR-TKT-01",
+      "domain": "TKT",
+      "title": "Phát hành vé mua",
+      "actor": "Hệ thống",
+      "priority": "Must",
+      "outcome": "BO-02",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-TKT-01-01",
+        "AC-TKT-01-02",
+        "AC-TKT-01-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-TKT-02",
+      "requirement_id": "FR-TKT-02",
+      "domain": "TKT",
+      "title": "Hủy vé khi thanh toán thất bại",
+      "actor": "Hệ thống",
+      "priority": "Must",
+      "outcome": "BO-01",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-TKT-02-01",
+        "AC-TKT-02-02",
+        "AC-TKT-02-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-TKT-03",
+      "requirement_id": "FR-TKT-03",
+      "domain": "TKT",
+      "title": "Xem vé của mình",
+      "actor": "Buyer",
+      "priority": "Must",
+      "outcome": "BO-02",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-TKT-03-01",
+        "AC-TKT-03-02",
+        "AC-TKT-03-03"
+      ],
+      "applicable_layers": [
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-TKT-04",
+      "requirement_id": "FR-TKT-04",
+      "domain": "TKT",
+      "title": "Gửi lại vé",
+      "actor": "Buyer",
+      "priority": "Should",
+      "outcome": "BO-02",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-TKT-04-01",
+        "AC-TKT-04-02",
+        "AC-TKT-04-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-TKT-05",
+      "requirement_id": "FR-TKT-05",
+      "domain": "TKT",
+      "title": "Chuyển nhượng vé",
+      "actor": "Buyer",
+      "priority": "Should",
+      "outcome": "BO-03",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-TKT-05-01",
+        "AC-TKT-05-02",
+        "AC-TKT-05-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-TKT-06",
+      "requirement_id": "FR-TKT-06",
+      "domain": "TKT",
+      "title": "Vô hiệu hóa vé",
+      "actor": "Organizer/Admin",
+      "priority": "Must",
+      "outcome": "BO-03",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-TKT-06-01",
+        "AC-TKT-06-02",
+        "AC-TKT-06-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-TKT-07",
+      "requirement_id": "FR-TKT-07",
+      "domain": "TKT",
+      "title": "Xem vé sự kiện",
+      "actor": "Organizer/Admin",
+      "priority": "Should",
+      "outcome": "BO-05",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-TKT-07-01",
+        "AC-TKT-07-02",
+        "AC-TKT-07-03"
+      ],
+      "applicable_layers": [
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-TKT-08",
+      "requirement_id": "FR-TKT-08",
+      "domain": "TKT",
+      "title": "Phục hồi phát hành vé bị gián đoạn",
+      "actor": "Hệ thống",
+      "priority": "Must",
+      "outcome": "BO-02",
+      "origin": "NEW_BA_DECISION",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-TKT-08-01",
+        "AC-TKT-08-02",
+        "AC-TKT-08-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-CHK-01",
+      "requirement_id": "FR-CHK-01",
+      "domain": "DEV",
+      "title": "Đăng ký thiết bị",
+      "actor": "Organizer/Admin",
+      "priority": "Must",
+      "outcome": "BO-03",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-CHK-01-01",
+        "AC-CHK-01-02",
+        "AC-CHK-01-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-CHK-02",
+      "requirement_id": "FR-CHK-02",
+      "domain": "DEV",
+      "title": "Xem thiết bị",
+      "actor": "Organizer/Admin",
+      "priority": "Must",
+      "outcome": "BO-07",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-CHK-02-01",
+        "AC-CHK-02-02",
+        "AC-CHK-02-03"
+      ],
+      "applicable_layers": [
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-CHK-03",
+      "requirement_id": "FR-CHK-03",
+      "domain": "DEV",
+      "title": "Thu hồi thiết bị",
+      "actor": "Organizer/Admin",
+      "priority": "Must",
+      "outcome": "BO-03",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-CHK-03-01",
+        "AC-CHK-03-02",
+        "AC-CHK-03-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-CHK-04",
+      "requirement_id": "FR-CHK-04",
+      "domain": "CHK",
+      "title": "Xác thực vé online",
+      "actor": "Staff",
+      "priority": "Must",
+      "outcome": "BO-03",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-CHK-04-01",
+        "AC-CHK-04-02",
+        "AC-CHK-04-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-CHK-05",
+      "requirement_id": "FR-CHK-05",
+      "domain": "CHK",
+      "title": "Chống vượt lượt vào",
+      "actor": "Staff",
+      "priority": "Must",
+      "outcome": "BO-03",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-CHK-05-01",
+        "AC-CHK-05-02",
+        "AC-CHK-05-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-CHK-08",
+      "requirement_id": "FR-CHK-08",
+      "domain": "CHK",
+      "title": "Lưu audit check-in",
+      "actor": "Hệ thống",
+      "priority": "Must",
+      "outcome": "BO-06",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-CHK-08-01",
+        "AC-CHK-08-02",
+        "AC-CHK-08-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-CHK-09",
+      "requirement_id": "FR-CHK-09",
+      "domain": "CHK",
+      "title": "Replay check-in có ràng buộc thiết bị",
+      "actor": "Staff",
+      "priority": "Must",
+      "outcome": "BO-03",
+      "origin": "NEW_BA_DECISION",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-CHK-09-01",
+        "AC-CHK-09-02",
+        "AC-CHK-09-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-CHK-06",
+      "requirement_id": "FR-CHK-06",
+      "domain": "OFF",
+      "title": "Xác thực offline tạm thời",
+      "actor": "Staff",
+      "priority": "Must",
+      "outcome": "BO-04",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-CHK-06-01",
+        "AC-CHK-06-02",
+        "AC-CHK-06-03"
+      ],
+      "applicable_layers": [
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-CHK-07",
+      "requirement_id": "FR-CHK-07",
+      "domain": "OFF",
+      "title": "Đồng bộ hàng đợi",
+      "actor": "Staff",
+      "priority": "Must",
+      "outcome": "BO-04",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-CHK-07-01",
+        "AC-CHK-07-02",
+        "AC-CHK-07-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-CPN-01",
+      "requirement_id": "FR-CPN-01",
+      "domain": "CPN",
+      "title": "Tạo và xem coupon",
+      "actor": "Organizer/Admin",
+      "priority": "Should",
+      "outcome": "BO-08",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-CPN-01-01",
+        "AC-CPN-01-02",
+        "AC-CPN-01-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-CPN-02",
+      "requirement_id": "FR-CPN-02",
+      "domain": "CPN",
+      "title": "Bật/tắt coupon",
+      "actor": "Organizer/Admin",
+      "priority": "Should",
+      "outcome": "BO-08",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-CPN-02-01",
+        "AC-CPN-02-02",
+        "AC-CPN-02-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-CPN-03",
+      "requirement_id": "FR-CPN-03",
+      "domain": "CPN",
+      "title": "Áp dụng coupon và bundle",
+      "actor": "Buyer",
+      "priority": "Should",
+      "outcome": "BO-08",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-CPN-03-01",
+        "AC-CPN-03-02",
+        "AC-CPN-03-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-WLT-01",
+      "requirement_id": "FR-WLT-01",
+      "domain": "WLT",
+      "title": "Tham gia waitlist",
+      "actor": "Buyer",
+      "priority": "Should",
+      "outcome": "BO-08",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-WLT-01-01",
+        "AC-WLT-01-02",
+        "AC-WLT-01-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-WLT-02",
+      "requirement_id": "FR-WLT-02",
+      "domain": "WLT",
+      "title": "Xem và rời waitlist",
+      "actor": "Buyer",
+      "priority": "Should",
+      "outcome": "BO-08",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-WLT-02-01",
+        "AC-WLT-02-02",
+        "AC-WLT-02-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-WLT-03",
+      "requirement_id": "FR-WLT-03",
+      "domain": "WLT",
+      "title": "Cấp offer khi có quota",
+      "actor": "Hệ thống",
+      "priority": "Should",
+      "outcome": "BO-08",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-WLT-03-01",
+        "AC-WLT-03-02",
+        "AC-WLT-03-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-GST-01",
+      "requirement_id": "FR-GST-01",
+      "domain": "GST",
+      "title": "Phát hành vé khách mời",
+      "actor": "Organizer/Admin",
+      "priority": "Should",
+      "outcome": "BO-05",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-GST-01-01",
+        "AC-GST-01-02",
+        "AC-GST-01-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-NTF-01",
+      "requirement_id": "FR-NTF-01",
+      "domain": "NTF",
+      "title": "Gửi email vé và thông báo",
+      "actor": "Hệ thống",
+      "priority": "Must",
+      "outcome": "BO-02",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-NTF-01-01",
+        "AC-NTF-01-02",
+        "AC-NTF-01-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-NTF-02",
+      "requirement_id": "FR-NTF-02",
+      "domain": "NTF",
+      "title": "Thông báo hủy sự kiện",
+      "actor": "Hệ thống/Organizer",
+      "priority": "Must",
+      "outcome": "BO-02",
+      "origin": "NEW_BA_DECISION",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-NTF-02-01",
+        "AC-NTF-02-02",
+        "AC-NTF-02-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-RPT-01",
+      "requirement_id": "FR-RPT-01",
+      "domain": "RPT",
+      "title": "Xem báo cáo sự kiện",
+      "actor": "Organizer/Admin",
+      "priority": "Must",
+      "outcome": "BO-05",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-RPT-01-01",
+        "AC-RPT-01-02",
+        "AC-RPT-01-03"
+      ],
+      "applicable_layers": [
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-RPT-02",
+      "requirement_id": "FR-RPT-02",
+      "domain": "RPT",
+      "title": "Xuất CSV",
+      "actor": "Organizer/Admin",
+      "priority": "Should",
+      "outcome": "BO-06",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-RPT-02-01",
+        "AC-RPT-02-02",
+        "AC-RPT-02-03"
+      ],
+      "applicable_layers": [
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-RPT-03",
+      "requirement_id": "FR-RPT-03",
+      "domain": "RPT",
+      "title": "Theo dõi check-in",
+      "actor": "Organizer/Admin",
+      "priority": "Should",
+      "outcome": "BO-05",
+      "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-RPT-03-01",
+        "AC-RPT-03-02",
+        "AC-RPT-03-03"
+      ],
+      "applicable_layers": [
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-RPT-04",
+      "requirement_id": "FR-RPT-04",
+      "domain": "RPT",
+      "title": "Ghi nhận lượt xem",
+      "actor": "Guest/Buyer",
+      "priority": "Should",
+      "outcome": "BO-05",
+      "origin": "DOCUMENTED_SCOPE_GAP",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-RPT-04-01",
+        "AC-RPT-04-02",
+        "AC-RPT-04-03"
+      ],
+      "applicable_layers": [
+        "DB",
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    },
+    {
+      "feature_id": "FEAT-RPT-05",
+      "requirement_id": "FR-RPT-05",
+      "domain": "RPT",
+      "title": "Phân tích theo khoảng ngày",
+      "actor": "Organizer/Admin",
+      "priority": "Should",
+      "outcome": "BO-05",
+      "origin": "DOCUMENTED_SCOPE_GAP",
+      "approval": "DECIDED_FOR_COURSE_SCOPE",
+      "implementation": "UNKNOWN",
+      "verification": "NOT_RUN",
+      "acceptance_ids": [
+        "AC-RPT-05-01",
+        "AC-RPT-05-02",
+        "AC-RPT-05-03"
+      ],
+      "applicable_layers": [
+        "BE",
+        "API",
+        "WEB",
+        "MOBILE",
+        "QA"
+      ]
+    }
+  ]
+}
