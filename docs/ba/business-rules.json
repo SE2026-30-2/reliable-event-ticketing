@@ -1,0 +1,185 @@
+{
+  "version": "2.0",
+  "rules": [
+    {
+      "id": "BRule-001",
+      "rule": "Chỉ PUBLISHED trong cửa sổ bán, event chưa end; hủy dừng bán; hậu quả theo EVT-10.",
+      "policies": "PD-03,PD-11",
+      "trace": "FR-EVT-03,FR-RES-01"
+    },
+    {
+      "id": "BRule-002",
+      "rule": "issuedCount+reservedCount<=quota; đếm physical ticket, transfer không tăng.",
+      "policies": "PD-01,PD-16",
+      "trace": "FR-RES-02"
+    },
+    {
+      "id": "BRule-003",
+      "rule": "TTL 10 phút; expiresAt exclusive; protected payment không tự release.",
+      "policies": "PD-02",
+      "trace": "FR-RES-03,FR-RES-05"
+    },
+    {
+      "id": "BRule-004",
+      "rule": "Verified email bắt buộc mặc định, ACTIVE; demo exception không dùng release.",
+      "policies": "PD-08",
+      "trace": "FR-RES-01,FR-WLT-01"
+    },
+    {
+      "id": "BRule-005",
+      "rule": "Tiền nguyên cents=1/100 VND; giá chốt ở reserve; server tính.",
+      "policies": "PD-16",
+      "trace": "FR-PAY-01,FR-CPN-03"
+    },
+    {
+      "id": "BRule-006",
+      "rule": "Một payment/reservation; authorize trước replay.",
+      "policies": "PD-13",
+      "trace": "FR-PAY-02"
+    },
+    {
+      "id": "BRule-007",
+      "rule": "Chỉ verified payment mới issue PURCHASE; FREE cũng completed; GUEST/TRANSFER là ngoại lệ hợp lệ.",
+      "policies": "PD-17",
+      "trace": "FR-TKT-01,FR-GST-01"
+    },
+    {
+      "id": "BRule-008",
+      "rule": "VNPay signature+amount+state verified; browser không authoritative.",
+      "policies": "PD-13",
+      "trace": "FR-PAY-04,FR-PAY-05"
+    },
+    {
+      "id": "BRule-009",
+      "rule": "Late collection không fulfillment → REFUND_REQUIRED; chỉ confirmed full refund ghi tiền hoàn.",
+      "policies": "PD-12",
+      "trace": "FR-PAY-07,FR-PAY-10"
+    },
+    {
+      "id": "BRule-010",
+      "rule": "Device key một lần, hash at rest, global chỉ ADMIN.",
+      "policies": "PD-13,PD-15",
+      "trace": "FR-CHK-01,FR-CHK-03"
+    },
+    {
+      "id": "BRule-011",
+      "rule": "maxEntries 1..50, distinct accepted entries <= N; atomic.",
+      "policies": "PD-05,PD-13",
+      "trace": "FR-CHK-05"
+    },
+    {
+      "id": "BRule-012",
+      "rule": "Offline provisional; server commit order, server time; late sync reject.",
+      "policies": "PD-04,PD-05",
+      "trace": "FR-CHK-06,FR-CHK-07"
+    },
+    {
+      "id": "BRule-013",
+      "rule": "Organizer chỉ own event; wrong ownership 404; admin role hiện hành.",
+      "policies": "PD-08",
+      "trace": "FR-EVT-05,FR-TKT-07"
+    },
+    {
+      "id": "BRule-014",
+      "rule": "Transfer old→TRANSFERRED, new ID/QR; max2, cutoff exclusive, unused.",
+      "policies": "PD-06",
+      "trace": "FR-TKT-05"
+    },
+    {
+      "id": "BRule-015",
+      "rule": "Coupon one redemption/reservation; rollback/release đúng một lần.",
+      "policies": "PD-16",
+      "trace": "FR-CPN-03"
+    },
+    {
+      "id": "BRule-016",
+      "rule": "Bundle 1..20; chia net nguyên, dư cho vé đầu.",
+      "policies": "PD-16",
+      "trace": "FR-TYP-01,FR-CPN-03"
+    },
+    {
+      "id": "BRule-017",
+      "rule": "First-fitting waitlist, live cap5, one per type; offer real hold.",
+      "policies": "PD-07",
+      "trace": "FR-WLT-01,FR-WLT-03"
+    },
+    {
+      "id": "BRule-018",
+      "rule": "Guest 1..200 all-or-none, 0 cash, no QR list.",
+      "policies": "PD-16",
+      "trace": "FR-GST-01"
+    },
+    {
+      "id": "BRule-019",
+      "rule": "Audit fresh attempt; exact authenticated replay no new count.",
+      "policies": "PD-13",
+      "trace": "FR-CHK-08,FR-CHK-09"
+    },
+    {
+      "id": "BRule-020",
+      "rule": "Revenue from actual confirmed (simulated/sandbox) payment, CSV safe.",
+      "policies": "PD-12,PD-15",
+      "trace": "FR-RPT-01,FR-RPT-02"
+    },
+    {
+      "id": "BRule-021",
+      "rule": "Cap active reserved 10 physical/account across types; rate10/min/IP.",
+      "policies": "PD-01",
+      "trace": "FR-RES-04"
+    },
+    {
+      "id": "BRule-022",
+      "rule": "Schedule half-open; existing holds survive schedule edit, cancel special.",
+      "policies": "PD-11",
+      "trace": "FR-EVT-07"
+    },
+    {
+      "id": "BRule-023",
+      "rule": "Cancel event classifications durable; no new rights, no fabricated refunds.",
+      "policies": "PD-03",
+      "trace": "FR-EVT-10"
+    },
+    {
+      "id": "BRule-024",
+      "rule": "Refund full reservation; 24h inclusive voluntary; unresolved locks rights; no partial.",
+      "policies": "PD-12",
+      "trace": "FR-PAY-07"
+    },
+    {
+      "id": "BRule-025",
+      "rule": "Access authority current; protect last ADMIN ACTIVE.",
+      "policies": "PD-08",
+      "trace": "FR-IDN-11,FR-IDN-12"
+    },
+    {
+      "id": "BRule-026",
+      "rule": "Replay bound device and canonical request; conflicting UUID no data disclosure.",
+      "policies": "PD-13",
+      "trace": "FR-CHK-09"
+    },
+    {
+      "id": "BRule-027",
+      "rule": "Delivery failure never changes entitlement; retry and visible status.",
+      "policies": "PD-17",
+      "trace": "FR-NTF-01,FR-NTF-02"
+    },
+    {
+      "id": "BRule-028",
+      "rule": "Retention minimizes PII, preserves unresolved payment.",
+      "policies": "PD-15",
+      "trace": "NFR-05,NFR-10,NFR-12"
+    },
+    {
+      "id": "BRule-029",
+      "rule": "Analytics unique per viewId, calendar buckets timezone, no buyer flow dependency.",
+      "policies": "PD-14",
+      "trace": "FR-RPT-04,FR-RPT-05"
+    },
+    {
+      "id": "BRule-030",
+      "rule": "Field validation server mandatory, owner/price not accepted from client.",
+      "policies": "PD-18",
+      "trace": "FR-RES-01,FR-PAY-01"
+    }
+  ]
+}

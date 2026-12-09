@@ -1,0 +1,108 @@
+{
+  "scope": "documentation structural validation only; no application tests",
+  "checks": [
+    {
+      "check": "70 unique FR and Feature IDs",
+      "pass": true
+    },
+    {
+      "check": "16 domains",
+      "pass": true
+    },
+    {
+      "check": "18 unique policy IDs and every FR references valid policy",
+      "pass": true
+    },
+    {
+      "check": "12 unique NFR IDs",
+      "pass": true
+    },
+    {
+      "check": "210 unique AC and TC IDs",
+      "pass": true
+    },
+    {
+      "check": "Every FR maps to BO, story, three nonempty GWT cases",
+      "pass": true
+    },
+    {
+      "check": "Stable suffix chain",
+      "pass": true
+    },
+    {
+      "check": "Only delegated policy decisions; no false implementation/test status",
+      "pass": true
+    },
+    {
+      "check": "Feature projection matches canonical",
+      "pass": true
+    },
+    {
+      "check": "AC JSON projection matches canonical",
+      "pass": true
+    },
+    {
+      "check": "RTM 210 rows with exact FR/AC/TC mapping",
+      "pass": true
+    },
+    {
+      "check": "RTM evidence/status truthfulness",
+      "pass": true
+    },
+    {
+      "check": "All exact canonical acceptance rows in Markdown AC pack",
+      "pass": true
+    },
+    {
+      "check": "All exact canonical behavior and AC rows in FSD",
+      "pass": true
+    },
+    {
+      "check": "All canonical normative behavior in SRS",
+      "pass": true
+    },
+    {
+      "check": "All exact canonical policy decisions in decision log",
+      "pass": true
+    },
+    {
+      "check": "30 unique business rules",
+      "pass": true
+    },
+    {
+      "check": "420 exact FR/layer skeleton rows, all UNKNOWN",
+      "pass": true
+    },
+    {
+      "check": "210 AC and 12 NFR audit template NOT_RUN",
+      "pass": true
+    },
+    {
+      "check": "Layer applicability defined",
+      "pass": true
+    },
+    {
+      "check": "Local Markdown links resolve",
+      "pass": true
+    },
+    {
+      "check": "Gap JSON schema validation",
+      "pass": true
+    },
+    {
+      "check": "Manifest counts match canonical",
+      "pass": true
+    },
+    {
+      "check": "Canonical SHA-256 matches manifest",
+      "pass": true
+    },
+    {
+      "check": "Manifest file count and hashes",
+      "pass": true
+    }
+  ],
+  "passed": 25,
+  "total": 25,
+  "result": "PASS"
+}
