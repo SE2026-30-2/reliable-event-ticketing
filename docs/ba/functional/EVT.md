@@ -1,6 +1,6 @@
 # FSD — Event Management
 
-**BA Baseline v2.0 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -158,7 +158,7 @@
 | --- | --- | --- | --- |
 | AC-EVT-05-01 / TC-EVT-05-01 | A và B mỗi người 2 event | A mở quản lý | chỉ 2 event A. |
 | AC-EVT-05-02 / TC-EVT-05-02 | USER thường | manage events | 403; không trả danh sách. |
-| AC-EVT-05-03 / TC-EVT-05-03 | ADMIN ACTIVE | list quản lý | thấy A và B; A gọi ID B trực tiếp vẫn 404. |
+| AC-EVT-05-03 / TC-EVT-05-03 | ADMIN ACTIVE cùng Organizer A và Organizer B; mỗi Organizer có event riêng | ADMIN list quản lý, sau đó Organizer A gọi resource quản lý event của B | ADMIN thấy cả hai event; request của Organizer A tới event B trả 404. |
 
 ### Cross-layer acceptance obligations
 - **BE**: Thực thi target behavior và policy ở server; xác minh identity/ownership/state, không tin dữ liệu tự khai.
@@ -166,7 +166,6 @@
 - **WEB**: Hiển thị action đúng quyền/trạng thái, input validation, loading/empty/error, không lặp thao tác; AC quan sát được.
 - **MOBILE**: Cùng behavior Web/API; native offline/storage/camera/payment/share phải kiểm tra thật nếu áp dụng.
 - **QA**: Thực thi các TC liên kết, lưu build SHA, fixture, actual, oracle và bằng chứng; chưa chạy.
-
 ## FEAT-EVT-06 — Chỉnh sửa sự kiện
 
 | Thuộc tính | Đặc tả |

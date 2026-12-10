@@ -1,6 +1,6 @@
 # BA-23 — Business state transition specification
 
-**BA Baseline v2.0 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
 
 ## Event
 ```mermaid
@@ -91,3 +91,12 @@ Pending/paid protected offer not released blindly; when paid but canceled, mark 
 
 ## Device and scan
 Device ACTIVE→REVOKED permanently. No reactivation with same key. Local pending queue: `LOCAL_REJECTED` or `PROVISIONAL_QUEUED` → `SYNCING` → `SERVER_ACCEPTED`/`SERVER_REJECTED`/`PROTOCOL_CONFLICT`; network failure returns to QUEUED with same UUID. Terminal local display doesn't alter immutable server record. Same active authenticated device/payload/key returns old result; wrong device or payload conflict no disclosure. Invalid/revoked device attempts have independent audit identity.
+
+Offline admission authority is a separate event/device designation lifecycle: `UNASSIGNED` → `DESIGNATED_ACTIVE` only through an authorized online action and successful pre-provisioning; after safe end or a documented controlled cessation procedure, the prior designation becomes `ENDED`. A replacement may enter `DESIGNATED_ACTIVE` only after that prior end is established. If cessation is unknown, replacement remains online-only. At most one designation is ACTIVE per event.
+
+## Payment operational alert and disposition
+An unresolved payment may create a durable `OPEN` alert at 5 minutes → `ACKNOWLEDGED` by authorized ADMIN → `DISPOSITION_RECORDED` with actor, time and evidence. These operational states do not transition payment to FAILED or REFUNDED. Payment status changes only on verified provider facts; only provider-confirmed full refund permits REFUNDED. Unresolved records remain in the ADMIN queue after 24 hours.
+
+
+## Identity login failure/throttle (BA v2.1.1)
+`ACTIVE` account failure state is serialized per account. Wrong password increments the consecutive count. USER/ORGANIZER and ADMIN with another ACTIVE ADMIN transition to `LOCKED` at five failures. For the final ACTIVE ADMIN, the fifth failure preserves `ACTIVE` and starts `throttledUntil = serverNow + 15 minutes`. Repeated attempts before `throttledUntil` return 429 and compute Retry-After from the original expiry; they never extend it and issue no token. At expiry, before evaluating credentials, atomically clear the throttle and prior window, then start a fresh counter window. Authorized successful password reset clears both. Only threshold-triggered automatic lockout of an ADMIN and other ADMIN-count-reducing transitions take the shared serialization guard; security-failure events are separate from successful admin audit rows.

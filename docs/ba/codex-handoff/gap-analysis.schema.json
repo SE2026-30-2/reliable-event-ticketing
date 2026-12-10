@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "BA v2.0 Gap audit",
+  "title": "BA v2.1 Gap audit",
   "type": "object",
   "required": [
     "baseline_version",
@@ -12,7 +12,7 @@
   ],
   "properties": {
     "baseline_version": {
-      "const": "2.0"
+      "const": "2.1"
     },
     "audited_sha": {
       "type": [

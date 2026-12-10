@@ -1,5 +1,9 @@
 # BA-21 — Baseline v2.0 review register
 
+## Superseding baseline note
+
+This file preserves the historical v2.0 review. BA v2.1 decisions and changes are recorded in [28-v21-Change-History](28-v21-Change-History.md); the v2.0 observations below are not silently rewritten. The v2.1 validator report is current for the revised baseline.
+
 **Review type:** BA author self-review + automated structural validation, not independent stakeholder or code review. 09/12/2026. All 18 policies decided for course scope. No application test executed.
 
 | ID | Finding from v1.2 / review | Resolution | State |

@@ -1,6 +1,6 @@
 # FSD — Guest Management
 
-**BA Baseline v2.0 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -13,7 +13,7 @@
 | Priority / origin | Should / RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES |
 | Precondition | Đúng quyền; tối đa 200 khách; đủ quota toàn bộ |
 | Input | eventId,ticketTypeId,guests[{name,email}]1..200 |
-| Target behavior | Owner/Admin; all-or-none, one ticket/person entry; source GUEST, price0, quota physical, signed QR/email; no QR in response; event DRAFT/PUBLISHED chưa kết thúc, không hủy; tôn trọng waitlist. |
+| Target behavior | Owner/Admin invite 1..200 guests theo all-or-none. >200 hoặc invalid request data trả 400; canceled/otherwise ineligible event, thiếu quota hoặc waitlist priority conflict trả 409. Rejection không tạo ticket, redemption, revenue hoặc quota mutation. Guest giá 0, không QR trong response. |
 | Success postcondition | 201,2 ISSUED GUEST price0, quota giảm2, response no QR. |
 | Failure guarantee | 409, không vé nào, counter không đổi. |
 | Interface audit lead | POST /api/manage/events/{eventId}/guests |
@@ -27,7 +27,10 @@
 | --- | --- | --- | --- |
 | AC-GST-01-01 / TC-GST-01-01 | Quota2, DRAFT, 2 khách hợp lệ | invite | 201,2 ISSUED GUEST price0, quota giảm2, response no QR. |
 | AC-GST-01-02 / TC-GST-01-02 | Quota1, 2 khách | invite | 409, không vé nào, counter không đổi. |
-| AC-GST-01-03 / TC-GST-01-03 | 201 guests hoặc event CANCELLED hoặc quota ưu tiên waitlist | invite | 400/409; không phát hành; doanh thu GUEST=0. |
+| AC-GST-01-03 / TC-GST-01-03 | Số guest >200 | invite | 400; không issue ticket và mọi quota/redemption/revenue state giữ nguyên. |
+| AC-GST-01-04 / TC-GST-01-04 | Event CANCELLED hoặc otherwise ineligible | invite | 409; không mutation. |
+| AC-GST-01-05 / TC-GST-01-05 | Event hợp lệ nhưng eligible waitlist priority conflict | invite | 409; all-or-none, quota/redemption/revenue giữ nguyên. |
+| AC-GST-01-06 / TC-GST-01-06 | Guest count ≤200 nhưng một hay nhiều request fields invalid | invite | 400; không issue ticket và mọi quota/redemption/revenue state giữ nguyên. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.

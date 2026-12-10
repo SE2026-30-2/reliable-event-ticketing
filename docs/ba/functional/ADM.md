@@ -1,6 +1,6 @@
 # FSD — Administration
 
-**BA Baseline v2.0 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -45,7 +45,7 @@
 | Priority / origin | Must / RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES |
 | Precondition | Role thuộc USER/ADMIN/ORGANIZER, danh sách không rỗng |
 | Input | userId,roles[] không rỗng, chỉ USER/ADMIN/ORGANIZER |
-| Target behavior | Thay role có audit actor/target/before/after; không loại ADMIN ACTIVE cuối; token mới phản ánh role; token cũ không cho quyền quản trị đã thu. |
+| Target behavior | Thay role có audit actor/target/before/after; không loại role ADMIN khỏi ADMIN ACTIVE cuối; thay đổi role có hiệu lực cho authorization hiện hành, không chỉ claim JWT; tác vụ quản trị mới bằng JWT cũ sau revoke bị 403. Cạnh tranh cập nhật không thể để lại zero ACTIVE ADMIN. |
 | Success postcondition | roles mới có ORGANIZER; B được tạo event. |
 | Failure guarantee | 403 nếu thiếu role; 400 nếu role lạ; không thay role. |
 | Interface audit lead | PATCH /api/user/admin/users/{id}/roles |
@@ -59,7 +59,9 @@
 | --- | --- | --- | --- |
 | AC-IDN-11-01 / TC-IDN-11-01 | ADMIN cấp ORGANIZER cho B | update và B refresh | roles mới có ORGANIZER; B được tạo event. |
 | AC-IDN-11-02 / TC-IDN-11-02 | USER tự cấp ADMIN hoặc role lạ | PATCH | 403 nếu thiếu role; 400 nếu role lạ; không thay role. |
-| AC-IDN-11-03 / TC-IDN-11-03 | Chỉ còn một ADMIN ACTIVE | thu ADMIN hoặc dùng token cũ sau khi thu role ở tài khoản khác | last admin bị 409; token mất quyền không được ghi/đọc quản trị. |
+| AC-IDN-11-03 / TC-IDN-11-03 | Đây là ADMIN ACTIVE cuối cùng | gỡ role ADMIN | 409; role và audit state không đổi. |
+| AC-IDN-11-04 / TC-IDN-11-04 | B giữ JWT phát hành trước khi ADMIN thu role | B gọi thao tác quản trị mới | 403; không đọc dữ liệu hạn chế hoặc ghi thay đổi quản trị. |
+| AC-IDN-11-05 / TC-IDN-11-05 | Các cập nhật role/status ADMIN đồng thời có thể làm mất ADMIN cuối | chạy đồng thời qua barrier | mọi thao tác được tuần tự hóa/kiểm soát để luôn còn ít nhất một ADMIN ACTIVE; thao tác xung đột bị từ chối 409. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.
@@ -68,7 +70,6 @@
 - **WEB**: Hiển thị action đúng quyền/trạng thái, input validation, loading/empty/error, không lặp thao tác; AC quan sát được.
 - **MOBILE**: Cùng behavior Web/API; native offline/storage/camera/payment/share phải kiểm tra thật nếu áp dụng.
 - **QA**: Thực thi các TC liên kết, lưu build SHA, fixture, actual, oracle và bằng chứng; chưa chạy.
-
 ## FEAT-IDN-12 — Khóa hoặc mở khóa tài khoản
 
 | Thuộc tính | Đặc tả |
@@ -78,7 +79,7 @@
 | Priority / origin | Must / RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES |
 | Precondition | JWT ADMIN, user tồn tại |
 | Input | userId,status ACTIVE/LOCKED |
-| Target behavior | ADMIN khóa/mở; audit; khóa thu hồi refresh và chặn thao tác nhạy cảm, không xóa dữ liệu/vé; bảo vệ ADMIN cuối. |
+| Target behavior | ADMIN khóa/mở; audit; khóa thu hồi refresh và chặn protected writes cùng restricted personal/admin reads bằng access token đã phát hành trước đó; không xóa dữ liệu/vé. Không thể khóa ADMIN ACTIVE cuối. Cạnh tranh thay đổi role/status vẫn bảo toàn ít nhất một ADMIN ACTIVE. |
 | Success postcondition | LOCKED chặn login/refresh; ACTIVE cho login hợp lệ. |
 | Failure guarantee | 403; không đổi trạng thái. |
 | Interface audit lead | PATCH /api/user/admin/users/{id}/status |
@@ -92,7 +93,9 @@
 | --- | --- | --- | --- |
 | AC-IDN-12-01 / TC-IDN-12-01 | ADMIN khóa B ACTIVE rồi mở | PATCH hai lần | LOCKED chặn login/refresh; ACTIVE cho login hợp lệ. |
 | AC-IDN-12-02 / TC-IDN-12-02 | ORGANIZER khóa người khác | PATCH | 403; không đổi trạng thái. |
-| AC-IDN-12-03 / TC-IDN-12-03 | B giữ access token trước khi khóa | thực hiện reserve/management sau lock | từ chối, không phát sinh thay đổi; ADMIN cuối không thể khóa. |
+| AC-IDN-12-03 / TC-IDN-12-03 | B giữ access token phát hành trước khi tài khoản bị khóa | đọc restricted personal/admin data hoặc thực hiện protected write | 403; không có dữ liệu hạn chế hoặc mutation. |
+| AC-IDN-12-04 / TC-IDN-12-04 | Tài khoản mục tiêu là ADMIN ACTIVE cuối | khóa tài khoản | 409; tài khoản vẫn ACTIVE. |
+| AC-IDN-12-05 / TC-IDN-12-05 | Các thao tác lock/role đồng thời có thể làm mất ADMIN ACTIVE cuối | chạy song song qua barrier | ít nhất một ADMIN vẫn ACTIVE; thao tác xung đột bị từ chối 409. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.
@@ -101,7 +104,6 @@
 - **WEB**: Hiển thị action đúng quyền/trạng thái, input validation, loading/empty/error, không lặp thao tác; AC quan sát được.
 - **MOBILE**: Cùng behavior Web/API; native offline/storage/camera/payment/share phải kiểm tra thật nếu áp dụng.
 - **QA**: Thực thi các TC liên kết, lưu build SHA, fixture, actual, oracle và bằng chứng; chưa chạy.
-
 ## FEAT-PAY-09 — Tra cứu payment
 
 | Thuộc tính | Đặc tả |
@@ -111,7 +113,7 @@
 | Priority / origin | Must / RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES |
 | Precondition | Có quyền ADMIN |
 | Input | paymentRequestId hoặc reservationId UUID, ADMIN |
-| Target behavior | Tra mọi provider, read-only; không gọi VNPay; hiển thị reason, timestamps và số tiền; quyền admin hiện hành. |
+| Target behavior | ADMIN hiện hành có thể tra cứu payment mọi provider ở chế độ read-only, gồm unresolved risk/alert/REFUND_REQUIRED và lịch sử disposition/evidence đã ghi; không gọi VNPay chỉ để lookup và không tự ghi nhận settlement. Các action resolution có quyền riêng và lưu audit theo PAY-07/PAY-10. |
 | Success postcondition | trả record đúng, không đổi state. |
 | Failure guarantee | 403; không lộ payment. |
 | Interface audit lead | GET /api/admin/payments/{paymentRequestId}; GET /api/admin/payments/by-reservation/{reservationId} |

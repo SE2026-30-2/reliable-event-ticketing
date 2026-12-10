@@ -1,6 +1,6 @@
 # FSD — Payment
 
-**BA Baseline v2.0 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -13,7 +13,7 @@
 | Priority / origin | Must / RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES |
 | Precondition | Chủ reservation còn hiệu lực |
 | Input | reservationId; forceOutcome chỉ mock dev; bỏ qua amount client |
-| Target behavior | Xác thực owner ACTIVE verified; replay theo PAY-02 trước tạo mới; chỉ hold chưa hết hạn/event không hủy; tính tổng từ snapshot; FREE/MOCK/VNPAY theo cấu hình; VNPay signed URL; không phát hành trước xác nhận. |
+| Target behavior | Tạo payment mới yêu cầu owner ACTIVE và email verified; replay/tra cứu nghĩa vụ payment đã tồn tại không bị chặn chỉ vì chưa verified. Không tạo charge mới ngoài eligible hold/event. Tính amount từ snapshot server. |
 | Success postcondition | 201 PENDING, amount đúng snapshot, txnRef/paymentUrl, vé chưa QR. |
 | Failure guarantee | 404 hoặc 409; không charge. |
 | Interface audit lead | POST /api/payment/requests |
@@ -28,6 +28,8 @@
 | AC-PAY-01-01 / TC-PAY-01-01 | Hold tổng5000000, VNPay mode | create | 201 PENDING, amount đúng snapshot, txnRef/paymentUrl, vé chưa QR. |
 | AC-PAY-01-02 / TC-PAY-01-02 | Buyer B gửi reservation A hoặc hold hết hạn | create | 404 hoặc 409; không charge. |
 | AC-PAY-01-03 / TC-PAY-01-03 | Client gửi amountCents=1; reservation total5000000 | create | amount vẫn5000000; forceOutcome trong VNPay/ngoài demo 400. |
+| AC-PAY-01-04 / TC-PAY-01-04 | Owner ACTIVE chưa xác minh yêu cầu tạo payment mới cho hold chưa có payment | create payment | 403; không tạo payment/charge. |
+| AC-PAY-01-05 / TC-PAY-01-05 | Owner ACTIVE chưa xác minh có payment/obligation đã tồn tại cần truy vấn hoặc giải quyết | truy vấn/tiếp tục resolution hiện hữu | không từ chối chỉ vì email chưa verified; áp dụng authorization, ownership và payment state hiện hành; không tạo charge mới. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.
@@ -36,7 +38,6 @@
 - **WEB**: Hiển thị action đúng quyền/trạng thái, input validation, loading/empty/error, không lặp thao tác; AC quan sát được.
 - **MOBILE**: Cùng behavior Web/API; native offline/storage/camera/payment/share phải kiểm tra thật nếu áp dụng.
 - **QA**: Thực thi các TC liên kết, lưu build SHA, fixture, actual, oracle và bằng chứng; chưa chạy.
-
 ## FEAT-PAY-02 — Lặp yêu cầu thanh toán
 
 | Thuộc tính | Đặc tả |
@@ -46,7 +47,7 @@
 | Priority / origin | Must / RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES |
 | Precondition | Payment request đã có |
 | Input | reservationId cùng owner |
-| Target behavior | Replay trả payment hiện tại; cùng pending VNPay dùng cùng txnRef và link hiệu lực; terminal trả status; authorization trước replay; chỉ một settlement/event logic. |
+| Target behavior | Owner ACTIVE may replay/read a payment already associated with the reservation without email verification; return the same payment state/link when applicable and never create a second charge. Creating a new payment remains subject to FR-PAY-01 verification and eligibility rules. |
 | Success postcondition | cùng paymentRequestId/amount/txnRef; không tạo charge mới. |
 | Failure guarantee | 404; không lộ payment. |
 | Interface audit lead | POST /api/payment/requests |
@@ -61,13 +62,13 @@
 | AC-PAY-02-01 / TC-PAY-02-01 | Payment đã tồn tại cho A | A create lại | cùng paymentRequestId/amount/txnRef; không tạo charge mới. |
 | AC-PAY-02-02 / TC-PAY-02-02 | B biết reservation A có payment | create replay | 404; không lộ payment. |
 | AC-PAY-02-03 / TC-PAY-02-03 | Hai request cùng reservation mới | gửi đồng thời | một payment row và một giao dịch logic; không nhân đôi event settlement. |
+| AC-PAY-02-04 / TC-PAY-02-04 | Owner ACTIVE chưa verified có payment request hiện hữu trên reservation | retry/replay payment request | trả cùng payment state/link hiện hữu; không tạo charge mới và không từ chối chỉ vì chưa verified. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.
 - **BE**: Thực thi target behavior và policy ở server; xác minh identity/ownership/state, không tin dữ liệu tự khai.
 - **API**: Kiểm tra request/response và error semantics trong AC; giữ contract cũ nếu tương thích, delta có version/impact.
 - **QA**: Thực thi các TC liên kết, lưu build SHA, fixture, actual, oracle và bằng chứng; chưa chạy.
-
 ## FEAT-PAY-03 — Xem trạng thái payment
 
 | Thuộc tính | Đặc tả |
@@ -77,7 +78,7 @@
 | Priority / origin | Must / RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES |
 | Precondition | Chủ reservation |
 | Input | reservationId,JWT |
-| Target behavior | Owner tra payment; TO-BE đọc mọi provider FREE/MOCK/VNPAY đã lưu, không phụ thuộc mode hiện tại; hiển thị PENDING/COMPLETED/FAILED/REFUND_REQUIRED/REFUNDED và issuance pending riêng; no provider side effect. |
+| Target behavior | Owner có account ACTIVE được đọc trạng thái payment/issuance/obligation hiện có theo ownership; email verification không chặn xem hoặc resolution của nghĩa vụ đã tồn tại. Không tạo payment/charge mới bằng thao tác tra cứu; ADMIN xem dữ liệu theo current authority. |
 | Success postcondition | trả đúng payment của A, không thay đổi tiền/state. |
 | Failure guarantee | 404; không lộ dữ liệu. |
 | Interface audit lead | GET /api/payment/requests/by-reservation/{reservationId} |
@@ -92,6 +93,7 @@
 | AC-PAY-03-01 / TC-PAY-03-01 | A có MOCK hoặc VNPay payment đã lưu | GET trạng thái | trả đúng payment của A, không thay đổi tiền/state. |
 | AC-PAY-03-02 / TC-PAY-03-02 | B đọc reservation A | GET | 404; không lộ dữ liệu. |
 | AC-PAY-03-03 / TC-PAY-03-03 | Payment COMPLETED nhưng vé chưa ISSUED | mở checkout/result | hiển thị đã trả, đang phát hành; không có nút trả lại lần hai. |
+| AC-PAY-03-04 / TC-PAY-03-04 | Owner ACTIVE chưa xác minh có payment/issuance obligation hiện hữu | GET trạng thái | trả đúng trạng thái sở hữu gồm pending/refund-required; không tạo charge mới và không từ chối chỉ do email chưa verified. |
 
 ### Cross-layer acceptance obligations
 - **BE**: Thực thi target behavior và policy ở server; xác minh identity/ownership/state, không tin dữ liệu tự khai.
@@ -99,7 +101,6 @@
 - **WEB**: Hiển thị action đúng quyền/trạng thái, input validation, loading/empty/error, không lặp thao tác; AC quan sát được.
 - **MOBILE**: Cùng behavior Web/API; native offline/storage/camera/payment/share phải kiểm tra thật nếu áp dụng.
 - **QA**: Thực thi các TC liên kết, lưu build SHA, fixture, actual, oracle và bằng chứng; chưa chạy.
-
 ## FEAT-PAY-04 — Xác nhận IPN
 
 | Thuộc tính | Đặc tả |
@@ -173,7 +174,7 @@
 | Priority / origin | Must / RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES |
 | Precondition | Payment PENDING đủ điều kiện đối soát |
 | Input | pending payments, provider results, clock |
-| Target behavior | Đối soát 60s; PENDING quá90s hoặc hết hạn; nếu provider không rõ giữ trạng thái, alert sau 5 phút; kiểm tra late collection 30 phút đầu sau đóng do expiry và cho ADMIN xử lý ngoại lệ sau đó; không tự biến timeout thành FAILED. |
+| Target behavior | Đối soát eligible pending payment mỗi 60s. Trạng thái unresolved sau 5 phút tạo durable operational alert. Hold được bảo vệ khi collection chưa rõ. Sau expiry, tiếp tục kiểm tra late collection mỗi chu kỳ đối soát 60s trong 30 phút đầu; sau đó khoảng mỗi 60 phút đến 24h cho VNPay risk record chưa rõ. Sau 24h giữ trong ADMIN queue. Verified late callback xử lý mọi thời điểm. Không tự kết luận FAILED/REFUNDED do timeout/SLA. Provider querying capability phải được xác minh khi design/sandbox; không giả định. Alert được ADMIN acknowledge ≤24h; obligation cần resolution action ≤48h từ lúc xác định. |
 | Success postcondition | COMPLETED, phát hành theo TKT-01. |
 | Failure guarantee | PENDING, hold không release chỉ vì timeout. |
 | Interface audit lead | Scheduled reconciliation |
@@ -188,12 +189,15 @@
 | AC-PAY-06-01 / TC-PAY-06-01 | PENDING 91s provider verified success | job | COMPLETED, phát hành theo TKT-01. |
 | AC-PAY-06-02 / TC-PAY-06-02 | Provider timeout/malformed/không xác minh | job | PENDING, hold không release chỉ vì timeout. |
 | AC-PAY-06-03 / TC-PAY-06-03 | PENDING có xác nhận không thu tiền hoặc terminal failure | job | FAILED và cancel hold; nếu sau đó thu tiền verified chuyển PAY-10. |
+| AC-PAY-06-04 / TC-PAY-06-04 | Giao dịch vẫn unresolved 5 phút | reconciliation | tạo durable operational alert; payment/hold không bị đánh dấu FAILED hoặc giải phóng vì timeout. |
+| AC-PAY-06-05 / TC-PAY-06-05 | Expired VNPay risk record unresolved sau phút thứ 30 và trước 24h | scheduler follow-up | thực hiện bounded query khoảng mỗi 60 phút nếu provider interface hỗ trợ; nếu không, giữ trạng thái/alert và không bịa kết quả. |
+| AC-PAY-06-06 / TC-PAY-06-06 | Risk record unresolved sau 24h | scheduled follow-up | giữ unresolved trong ADMIN follow-up queue; không tự đóng record. |
+| AC-PAY-06-07 / TC-PAY-06-07 | Provider gửi late callback đã xác minh sau 30 phút hoặc sau 24h | process callback | xử lý idempotent theo trạng thái thực; nếu collection không thể fulfillment thì tạo đúng một REFUND_REQUIRED obligation. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.
 - **BE**: Thực thi target behavior và policy ở server; xác minh identity/ownership/state, không tin dữ liệu tự khai.
 - **QA**: Thực thi các TC liên kết, lưu build SHA, fixture, actual, oracle và bằng chứng; chưa chạy.
-
 ## FEAT-PAY-08 — Xử lý đơn miễn phí
 
 | Thuộc tính | Đặc tả |
@@ -236,7 +240,7 @@
 | Priority / origin | Must / NEW_BA_DECISION |
 | Precondition | Verified collection sau FAILED/cancelled reservation/event |
 | Input | verified provider collection, closed payment/reservation/event state |
-| Target behavior | Nếu FAILED, canceled hold/event hoặc không còn khả năng fulfillment, ghi REFUND_REQUIRED và amount/reference; admin xử lý full refund, không phát hành; late collection event durable và dedup. |
+| Target behavior | Verified collection không thể fulfillment tạo một durable, deduplicated REFUND_REQUIRED obligation với amount/reference; không issue vé. Callback late đã xác minh luôn được xử lý, kể cả ngoài cửa sổ query 30 phút/24h. Unresolved provider result giữ payment/hold và ADMIN follow-up; chỉ provider xác nhận full refund mới được ghi REFUNDED. ADMIN ghi disposition kèm evidence; acknowledge alert trong 24h và thực hiện action phù hợp trong 48h từ khi xác định refund obligation. |
 | Success postcondition | REFUND_REQUIRED, vé không ISSUED, admin thấy record. |
 | Failure guarantee | 97/04, không đổi state hoặc obligation. |
 | Interface audit lead | Existing IPN/sync/reconciliation; admin lookup |
@@ -251,6 +255,10 @@
 | AC-PAY-10-01 / TC-PAY-10-01 | FAILED payment bị hủy hold, provider verified success đúng tiền | IPN/sync | REFUND_REQUIRED, vé không ISSUED, admin thấy record. |
 | AC-PAY-10-02 / TC-PAY-10-02 | Late callback sai signature/amount | receive | 97/04, không đổi state hoặc obligation. |
 | AC-PAY-10-03 / TC-PAY-10-03 | Callback lặp và reconciliation đồng thời | process | một obligation, no duplicate refund; refund confirmed mới REFUNDED. |
+| AC-PAY-10-04 / TC-PAY-10-04 | Collection được xác minh qua callback sau 30 phút/24h | xử lý callback | ghi trạng thái/obligation phù hợp một lần; không bỏ callback chỉ vì cửa sổ reconciliation đã qua. |
+| AC-PAY-10-05 / TC-PAY-10-05 | Hai late callback verified trùng cùng transaction | process concurrent/replay | chỉ một durable REFUND_REQUIRED obligation; không tạo refund trùng. |
+| AC-PAY-10-06 / TC-PAY-10-06 | Provider query chưa xác định được collection | reconcile và tới hạn operational SLA | giữ unresolved; không tự mark FAILED/REFUNDED/resolved; giữ hold khi collection chưa chắc. |
+| AC-PAY-10-07 / TC-PAY-10-07 | ADMIN được authorize xử lý một unresolved/refund obligation | điều tra và lưu disposition | lưu disposition, actor, thời điểm và evidence/reference; alert acknowledgment ≤24h; action mục tiêu ≤48h từ khi obligation được xác định; SLA không chứng minh bank settlement. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.

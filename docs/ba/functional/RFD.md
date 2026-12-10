@@ -1,6 +1,6 @@
 # FSD — Refund
 
-**BA Baseline v2.0 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -13,7 +13,7 @@
 | Priority / origin | Must / RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES |
 | Precondition | Payment đủ điều kiện, quyền ADMIN |
 | Input | paymentRequestId,reason; ADMIN ACTIVE |
-| Target behavior | Full VNPay refund theo PD-12; tạo hồ sơ idempotent trước gọi provider; chặn transfer/check-in trong refund unresolved; 20s đầu báo chờ, sau query; chỉ confirmed full refund đổi payment và vé/void model nguyên tử; no partial. |
+| Target behavior | ADMIN hiện hành điều tra và thực hiện full refund VNPay theo eligibility/evidence; lưu request idempotent trước provider call, giữ quyền vé khi unresolved; chỉ provider xác nhận full refund mới ghi REFUNDED. Với late-payment obligation, lưu evidence-backed disposition, không dùng SLA làm bằng chứng settlement. |
 | Success postcondition | payment REFUNDED, vé sống REFUNDED, report refunded đúng amount. |
 | Failure guarantee | 403 hoặc 409; không gửi lệnh tiền. |
 | Interface audit lead | POST /api/payment/requests/{paymentRequestId}/refund |

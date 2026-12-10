@@ -1,6 +1,6 @@
 # FSD — Coupon & Bundle
 
-**BA Baseline v2.0 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -79,7 +79,7 @@
 | Priority / origin | Should / RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES |
 | Precondition | Coupon hợp lệ; đủ quota |
 | Input | quantity,bundleSize,unitPriceCents,couponCode |
-| Target behavior | Tính gross=q×unitPrice; discount fixed per unit hoặc floor(gross×percent/100), cap gross; chia net cho ticketCount theo floor và remainder cents vào vé đầu; giữ một redemption/reservation; rollback/release theo rule. |
+| Target behavior | Tính gross/discount/net bằng integer monetary units; cap discount ở gross. Chia net T cho N physical tickets theo stable allocation order là ordinal vé trong reservation (1..N): base=floor(T/N), remainder=T mod N; remainder vé đầu nhận base+1, còn lại base. Tổng allocation bằng T; không floating-point. Coupon giữ một redemption/reservation; eligible hold cancellation restore đúng một lần; refund sau issuance không restore redemption. |
 | Success postcondition | 3334+3334+3333; tổng10001, quota3. |
 | Failure guarantee | 400; không đổi counters. |
 | Interface audit lead | POST /api/ticket-types/{ticketTypeId}/reservations |
@@ -93,7 +93,10 @@
 | --- | --- | --- | --- |
 | AC-CPN-03-01 / TC-CPN-03-01 | Bundle3, quantity1, giá10001 không coupon | reserve | 3334+3334+3333; tổng10001, quota3. |
 | AC-CPN-03-02 / TC-CPN-03-02 | Coupon hết lượt hoặc không đúng type | reserve | 400; không đổi counters. |
-| AC-CPN-03-03 / TC-CPN-03-03 | Coupon max1, 2 buyer đồng thời | reserve | tối đa một redemption; cancel eligible hoàn đúng một lần; refund issued không hoàn redemption. |
+| AC-CPN-03-03 / TC-CPN-03-03 | Coupon maxRedemptions=1, hai buyer cạnh tranh đồng thời | reserve qua barrier | tối đa một redemption thành công; counter không vượt 1. |
+| AC-CPN-03-04 / TC-CPN-03-04 | Hold chưa issue được hủy hợp lệ; lệnh cancel có thể retry | cancel lặp | coupon redemption được restore đúng một lần. |
+| AC-CPN-03-05 / TC-CPN-03-05 | Ticket đã issue rồi được refund | refund | coupon redemption không được restore. |
+| AC-CPN-03-06 / TC-CPN-03-06 | T=10001 monetary units, N=3 physical tickets, stable ticket order | allocate discounted net | giá lần lượt 3334, 3334, 3333; tổng đúng 10001; phép tính integer, không float. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.

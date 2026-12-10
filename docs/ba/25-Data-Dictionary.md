@@ -1,6 +1,6 @@
 # BA-25 — Business data dictionary
 
-**BA Baseline v2.0 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
 
 Logical fields describe meaning and target validation, not physical DB/table naming. Existing schema may represent reservation by related ticket rows; do not add a reservation table simply because this dictionary uses a business entity. Candidate new fields may be represented by audit/obligation records. Amount integer units 1/100 VND; no floating point. Field length limits not directly sourced are delegated BA targets (PD-18), not claims of current DTO validation.
 
@@ -9,11 +9,11 @@ Logical fields describe meaning and target validation, not physical DB/table nam
 | User | id | UUID | required stable | Internal/public safe ID | IDN-01,09 |
 | User | email | email string <=254 | unique normalized lowercase; immutable in release | PII; ownership key | IDN-01,02,09 |
 | User | fullName | string 1..120 | trim, nonblank | PII | IDN-01 |
-| User | password | input string 8..128 | not trimmed, never returned; only secure hash persisted | secret | IDN-01,08 |
+| User | password | input string 8..128 Unicode code points | no trim/case conversion/normalization; Argon2id for new/reset credentials; legacy BCrypt verified and upgraded after successful login; scheme marker explicit; plaintext never stored | secret | IDN-01,02,08 |
 | User | roles | nonempty enum list | USER/ADMIN/ORGANIZER; protect last active admin | authorization | IDN-11 |
 | User | status | enum | ACTIVE/LOCKED; lock/reset transitions | authorization | IDN-12 |
 | User | emailVerified | boolean | false on register, true only verified token | authorization | IDN-05 |
-| User | failedLoginAttempts | integer>=0 | default lock at5, successful login/reset resets | security | IDN-02,08 |
+| User | failedLoginAttempts | integer>=0 | serialized consecutive failure window; threshold five; last ACTIVE ADMIN uses throttle instead of automatic lock; reset/expiry clears window | security | IDN-02,08 |
 | User | createdAt | instant UTC | server assigned | internal | IDN-09 |
 | Session | accessToken / refreshToken | opaque credential | 15min/7d default; rotate refresh, revoke/reset/lock | secret; no logs | IDN-02..04 |
 | Verification | token hash / purpose / expiresAt / usedAt | opaque hash/enum/instant | one-time, purpose-specific; no raw token in DB/logs | secret | IDN-05..08 |
@@ -83,5 +83,14 @@ ERD is business model (not physical joins or DB constraints across services); gl
 - `collectedCents` includes only verified capture (MOCK clearly simulated); `refundedCents` includes provider-confirmed full refunds (no fake refund on VOID); `netRevenueCents=collectedCents−refundedCents`. FREE/GUEST zero; never recalculate paid price from current catalog. Analytics sold tickets counts paid original entitlements at issuance date, not transfer duplicates; collected/refunded buckets use provider-confirmed observation date, document actual provider timestamp used; if provider timestamp is verified use it, otherwise server confirmation timestamp, never client time.
 - `views` = view events deduplicated by event+viewId, not unique individuals or guaranteed genuine visits; no claims of conversion without baseline.
 
+## BA v2.1 operational concepts
+- `offlineAdmissionDesignation`: logical event/device authority record established while online; at most one ACTIVE device per event. This is a business concept, not a prescribed physical schema. Preserve designation history and evidence that prior authority ended before allowing replacement offline.
+- `paymentOperationalAlert`: durable unresolved-payment alert with created/acknowledged timestamps, transaction reference, current owner/team and disposition evidence. Do not expire unresolved financial records because an SLA elapsed.
+- `refundObligationDisposition`: authorized ADMIN actor, timestamp, evidence/reference and selected action. It records an operational decision; it does not itself prove provider settlement or set payment REFUNDED.
+- Bundle ticket allocation uses integer `totalDiscountedAmount`, `physicalTicketCount`, stable allocation order and each ticket's assigned integer amount; allocated values must sum exactly to the total.
+
 ## Retention/privacy
 PD-15 governs. Preserve unresolved obligations and audit required for correct entitlement, avoid irreversible deletes during audit. Backup and restore in disposable synthetic environment; key material handled securely, no raw secrets included in docs or evidence. Retention procedures may be scheduled ops rather than new UI; production compliance outside scope.
+
+
+Identity credential extension (logical): `passwordEncodingScheme` identifies `ARGON2ID` or legacy `BCRYPT`; `passwordHash` stores the complete encoded verifier (column capacity must be inspected before migration). `loginThrottleUntil` is nullable server instant for final-ACTIVE-ADMIN password throttle. These are logical data concepts, not physical column instructions; use additive migration only. An Argon2id account cannot be rolled back to a binary that understands only BCrypt; rollback must retain a compatible reader or require a supported password-reset recovery deployment.

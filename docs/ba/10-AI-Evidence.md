@@ -1,11 +1,11 @@
 # BA-10 — AI-assisted requirements engineering evidence
 
-**BA Baseline v2.0 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
 
 ## Ground → Generate → Challenge → Verify → Baseline
 Ground: Lecture 03 slides 9–24, especially slide16 quality, slide18 traceability, slide20 AI-assisted workflow, slide21 failure modes, slide24 handoff. Source commit cbb099ed650dd603fee5e03a798c63ebaff5377a; business flows, API docs, mobile parity, earlier BA v1.2 archive, previously inspected selected services. No external stakeholder interview claimed.
 
-Actual user instruction excerpt: “bạn hãy đóng vai là Một người BA giỏi để đưa cái các quyết định nghiệp vụ luôn đi không cần tôi review ... bạn sẽ là người quyết định nghiệp vụ”. This delegates course product decisions to the BA role; not a claim of outside authority. Previous v1.2 treated 12 policies as pending and 6 candidates excluded. Current v2.0 includes 18 decided policies, 70 FR, 210 acceptance scenarios. AI generated documents, then reviewed IDs, policy contradictions, source labels and evidence boundaries. Structural verification results in 21-v20-Review.md and validation report. No code changed or tests run.
+Actual user instruction excerpt: “bạn hãy đóng vai là Một người BA giỏi để đưa cái các quyết định nghiệp vụ luôn đi không cần tôi review ... bạn sẽ là người quyết định nghiệp vụ”. This delegates course product decisions to the BA role; not a claim of outside authority. Previous v1.2 treated 12 policies as pending and 6 candidates excluded. BA v2.0 had 18 decided policies and 70 FR. BA v2.1 records approved resolutions for 16 original BATCH-01 findings plus BAQ-018, preserving the original audit evidence and adding independent change history. Structural verification is recorded in the validator report. No application implementation or tests are claimed by the BA revision.
 
 | Initial assumption / issue | Correction / decision | Evidence or future verification |
 | --- | --- | --- |

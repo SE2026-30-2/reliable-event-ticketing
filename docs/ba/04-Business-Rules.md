@@ -1,25 +1,25 @@
 # BA-04 — Business rules and invariants
 
-**BA Baseline v2.0 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
 
 | Rule | Normative rule | Policy | Trace |
 | --- | --- | --- | --- |
 | BRule-001 | Chỉ PUBLISHED trong cửa sổ bán, event chưa end; hủy dừng bán; hậu quả theo EVT-10. | PD-03,PD-11 | FR-EVT-03,FR-RES-01 |
 | BRule-002 | issuedCount+reservedCount<=quota; đếm physical ticket, transfer không tăng. | PD-01,PD-16 | FR-RES-02 |
 | BRule-003 | TTL 10 phút; expiresAt exclusive; protected payment không tự release. | PD-02 | FR-RES-03,FR-RES-05 |
-| BRule-004 | Verified email bắt buộc mặc định, ACTIVE; demo exception không dùng release. | PD-08 | FR-RES-01,FR-WLT-01 |
+| BRule-004 | ACTIVE unverified users may login with email_verified=false; verification gates new reserve, waitlist and payment creation, not recovery or existing payment obligation resolution. | PD-08 | FR-RES-01,FR-WLT-01 |
 | BRule-005 | Tiền nguyên cents=1/100 VND; giá chốt ở reserve; server tính. | PD-16 | FR-PAY-01,FR-CPN-03 |
 | BRule-006 | Một payment/reservation; authorize trước replay. | PD-13 | FR-PAY-02 |
 | BRule-007 | Chỉ verified payment mới issue PURCHASE; FREE cũng completed; GUEST/TRANSFER là ngoại lệ hợp lệ. | PD-17 | FR-TKT-01,FR-GST-01 |
 | BRule-008 | VNPay signature+amount+state verified; browser không authoritative. | PD-13 | FR-PAY-04,FR-PAY-05 |
-| BRule-009 | Late collection không fulfillment → REFUND_REQUIRED; chỉ confirmed full refund ghi tiền hoàn. | PD-12 | FR-PAY-07,FR-PAY-10 |
+| BRule-009 | Verified late collection without fulfillment creates one durable REFUND_REQUIRED obligation; unresolved collection is never auto-failed/refunded; only provider-confirmed full refund records REFUNDED; ADMIN follows durable alert and 24h/48h operational targets. | PD-12 | FR-PAY-07,FR-PAY-10 |
 | BRule-010 | Device key một lần, hash at rest, global chỉ ADMIN. | PD-13,PD-15 | FR-CHK-01,FR-CHK-03 |
 | BRule-011 | maxEntries 1..50, distinct accepted entries <= N; atomic. | PD-05,PD-13 | FR-CHK-05 |
-| BRule-012 | Offline provisional; server commit order, server time; late sync reject. | PD-04,PD-05 | FR-CHK-06,FR-CHK-07 |
+| BRule-012 | Offline admission is PROVISIONAL and server commit order/time is final; only one event-scoped ACTIVE designated device may admit offline; late sync rejects; no global uniqueness guarantee during partition. | PD-04,PD-05 | FR-CHK-06,FR-CHK-07 |
 | BRule-013 | Organizer chỉ own event; wrong ownership 404; admin role hiện hành. | PD-08 | FR-EVT-05,FR-TKT-07 |
 | BRule-014 | Transfer old→TRANSFERRED, new ID/QR; max2, cutoff exclusive, unused. | PD-06 | FR-TKT-05 |
 | BRule-015 | Coupon one redemption/reservation; rollback/release đúng một lần. | PD-16 | FR-CPN-03 |
-| BRule-016 | Bundle 1..20; chia net nguyên, dư cho vé đầu. | PD-16 | FR-TYP-01,FR-CPN-03 |
+| BRule-016 | Bundle 1..20; integer net allocation orders physical tickets by reservation ordinal 1..N, uses base=floor(T/N), remainder=T mod N, gives base+1 to first remainder tickets; sum exactly T; no floating-point. | PD-16 | FR-TYP-01,FR-CPN-03 |
 | BRule-017 | First-fitting waitlist, live cap5, one per type; offer real hold. | PD-07 | FR-WLT-01,FR-WLT-03 |
 | BRule-018 | Guest 1..200 all-or-none, 0 cash, no QR list. | PD-16 | FR-GST-01 |
 | BRule-019 | Audit fresh attempt; exact authenticated replay no new count. | PD-13 | FR-CHK-08,FR-CHK-09 |

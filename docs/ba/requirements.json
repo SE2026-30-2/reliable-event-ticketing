@@ -1,7 +1,7 @@
 {
-  "version": "2.0",
+  "version": "2.1.1",
   "status": "DECIDED_FOR_COURSE_SCOPE",
-  "source_snapshot": "cbb099ed650dd603fee5e03a798c63ebaff5377a",
+  "source_snapshot": "641bdd8592b9f245e797a012e4dbda94439193e2",
   "authority": "User delegated BA decisions; not stakeholder or instructor approval",
   "requirements": [
     {
@@ -19,14 +19,18 @@
       "acceptance_ids": [
         "AC-IDN-01-01",
         "AC-IDN-01-02",
-        "AC-IDN-01-03"
+        "AC-IDN-01-03",
+        "AC-IDN-01-04",
+        "AC-IDN-01-05",
+        "AC-IDN-01-06",
+        "AC-IDN-01-07"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
-      "inputs": "email,password,fullName bắt buộc; không nhận role từ client",
-      "normative_behavior": "Chuẩn hóa email; kiểm tra trùng; tạo USER ACTIVE chưa xác minh; gửi yêu cầu email xác minh; không trả password/hash.",
+      "inputs": "email,password,fullName required; password 8..128 Unicode code points unchanged; trim fullName, then 1..120 code points; client cannot choose role",
+      "normative_behavior": "Normalize email under the existing identity contract; validate password as 8..128 Unicode code points without trim, case conversion or Unicode normalization; trim fullName before validating 1..120 Unicode code points. Server validation is authoritative and precedes account/outbox mutation. Web/Mobile mirror exact password code-point counting and preserve password input. Create one ACTIVE USER with emailVerified=false; never return or persist plaintext password.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -45,7 +49,7 @@
           "id": "AC-IDN-01-01",
           "test_id": "TC-IDN-01-01",
           "kind": "positive",
-          "given": "Email mới a@example.test, mật khẩu 8 ký tự hợp lệ và tên không rỗng",
+          "given": "New email, an 8-code-point ASCII password and a nonblank name",
           "when": "đăng ký",
           "then": "201; một user ACTIVE role USER, emailVerified=false; có yêu cầu xác minh.",
           "result": "NOT_RUN"
@@ -63,9 +67,45 @@
           "id": "AC-IDN-01-03",
           "test_id": "TC-IDN-01-03",
           "kind": "boundary_or_risk",
-          "given": "Email mới, password 7 ký tự hoặc fullName rỗng",
+          "given": "New email with password below 8 or above 128 Unicode code points, or fullName blank/over 120 code points",
           "when": "đăng ký từng dữ liệu",
-          "then": "400; không tạo user; role ADMIN gửi kèm không được cấp.",
+          "then": "400; no user/outbox mutation; supplied ADMIN role is never granted.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-01-04",
+          "test_id": "TC-IDN-01-04",
+          "kind": "positive",
+          "given": "Password is valid ASCII or multibyte Unicode at exactly 8 code points; fullName has 1 code point after trim",
+          "when": "register",
+          "then": "201; exact password is accepted and later verified without transformation.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-01-05",
+          "test_id": "TC-IDN-01-05",
+          "kind": "positive",
+          "given": "Password contains supplementary Unicode characters and has exactly 8 code points",
+          "when": "register then login with the exact string",
+          "then": "Registration and login accept the same 8 code points; UTF-16 surrogate pairs count as one code point each.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-01-06",
+          "test_id": "TC-IDN-01-06",
+          "kind": "boundary_or_risk",
+          "given": "Two passwords differ only by composed versus decomposed Unicode sequence",
+          "when": "register/login with each exact sequence",
+          "then": "The sequences are not normalized or treated as interchangeable; only the exact registered sequence authenticates.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-01-07",
+          "test_id": "TC-IDN-01-07",
+          "kind": "boundary_or_risk",
+          "given": "Password has exactly 128 code points, then a separate value has 129",
+          "when": "register each value",
+          "then": "128 is accepted; 129 returns 400 before user or outbox mutation.",
           "result": "NOT_RUN"
         }
       ],
@@ -82,20 +122,27 @@
       "priority": "Must",
       "outcome": "BO-07",
       "precondition": "Tài khoản hợp lệ",
-      "expected": "200 có Bearer access, refresh; exp mặc định 900s; claim email_verified=true.",
-      "exception": "401, không có token.",
+      "expected": "200; tài khoản ACTIVE nhận access/refresh với role và trạng thái email hiện hành; claim email_verified phản ánh trạng thái thực.",
+      "exception": "401 wrong credentials; 423 locked account; 429 final-ADMIN password throttle with Retry-After; no token is issued by a rejected login.",
       "interface_candidate": "POST /api/user/login",
       "acceptance_ids": [
         "AC-IDN-02-01",
         "AC-IDN-02-02",
-        "AC-IDN-02-03"
+        "AC-IDN-02-03",
+        "AC-IDN-02-04",
+        "AC-IDN-02-05",
+        "AC-IDN-02-06",
+        "AC-IDN-02-07",
+        "AC-IDN-02-08",
+        "AC-IDN-02-09",
+        "AC-IDN-02-10"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "email,password",
-      "normative_behavior": "Xác thực email chuẩn hóa; cấp access/refresh với claim hiện hành; sai mật khẩu ghi thất bại; 5 sai liên tiếp khóa; thành công reset bộ đếm.",
+      "normative_behavior": "Normalize email under the existing identity contract. ACTIVE USER/ORGANIZER and ADMIN accounts accrue consecutive failed password attempts under a deterministic serialized account window. At five failures, USER/ORGANIZER lock; an ADMIN locks only if another ACTIVE ADMIN remains. If the target is the final ACTIVE ADMIN, leave status ACTIVE, set a 15-minute password-login throttle, return 429 with Retry-After, issue no new tokens, and do not revoke existing sessions solely due to those failures. During an active throttle, return the remaining Retry-After and do not extend its original expiry. On expiry, atomically clear the throttle and failed-attempt window before a new eligible attempt; successful password login resets the ordinary failure counter. A successful authorized password reset clears failure and throttle state. Serialize automatic lockout under the same PostgreSQL invariant guard as admin role/status changes. Retain source rate limiting and acknowledge targeted denial-of-service risk.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -131,9 +178,72 @@
           "id": "AC-IDN-02-03",
           "test_id": "TC-IDN-02-03",
           "kind": "boundary_or_risk",
-          "given": "User sai mật khẩu 5 lần liên tiếp",
+          "given": "ACTIVE non-ADMIN account has five consecutive failed password attempts",
           "when": "login đúng mật khẩu sau đó",
-          "then": "423 LOCKED; không cấp token mới.",
+          "then": "423 LOCKED; no new token; its failure state is serialized and persisted.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-02-04",
+          "test_id": "TC-IDN-02-04",
+          "kind": "positive",
+          "given": "ACTIVE USER account with valid unverified email and correct password",
+          "when": "login",
+          "then": "200 access/refresh; claim email_verified=false; may use allowed recovery/profile/logout actions.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-02-05",
+          "test_id": "TC-IDN-02-05",
+          "kind": "boundary_or_risk",
+          "given": "ACTIVE ADMIN target and at least one other ACTIVE ADMIN; five consecutive wrong passwords",
+          "when": "submit the fifth failed password login",
+          "then": "Target becomes LOCKED under the shared ADMIN serialization guard; security event is recorded without credential data; another ACTIVE ADMIN remains.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-02-06",
+          "test_id": "TC-IDN-02-06",
+          "kind": "boundary_or_risk",
+          "given": "Exactly one ACTIVE ADMIN has reached five consecutive wrong passwords",
+          "when": "submit the threshold attempt",
+          "then": "Return 429 with Retry-After; ADMIN remains ACTIVE; no token is issued; existing sessions are not revoked solely for the failures.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-02-07",
+          "test_id": "TC-IDN-02-07",
+          "kind": "boundary_or_risk",
+          "given": "Final ADMIN is within its 15-minute throttle window",
+          "when": "submit another password login before expiry",
+          "then": "Return 429 with remaining Retry-After; expiry is unchanged; no new token and no session revocation.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-02-08",
+          "test_id": "TC-IDN-02-08",
+          "kind": "boundary_or_risk",
+          "given": "Final ADMIN throttle expiry is reached at a known server time",
+          "when": "submit a password login at/after expiry",
+          "then": "Throttle and previous failure window are cleared atomically before evaluation; the next eligible window starts at zero and receives the normal five-attempt threshold.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-02-09",
+          "test_id": "TC-IDN-02-09",
+          "kind": "positive",
+          "given": "Final ACTIVE ADMIN is throttled and presents a valid authorized password-reset token",
+          "when": "complete password reset",
+          "then": "204; throttle and failure state are cleared; existing refresh sessions are revoked as the established reset contract requires; new password login is eligible.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-02-10",
+          "test_id": "TC-IDN-02-10",
+          "kind": "boundary_or_risk",
+          "given": "Automatic ADMIN lockout races with a role/status mutation under separate database transactions",
+          "when": "release both mutations through a barrier",
+          "then": "Shared serialization guard preserves at least one ACTIVE ADMIN; conflicting reduction returns 409 and rolls back its user/audit/session effects.",
           "result": "NOT_RUN"
         }
       ],
@@ -218,20 +328,22 @@
       "priority": "Must",
       "outcome": "BO-07",
       "precondition": "Có refresh token",
-      "expected": "204; client về trạng thái khách, refresh token không dùng được.",
-      "exception": "không cấp token; không tạo phiên mới.",
+      "expected": "204 cho logout với refresh token well-formed active, revoked hoặc expired.",
+      "exception": "400 với input thiếu/sai cấu trúc; lỗi persistence không được xác nhận thu hồi thành công.",
       "interface_candidate": "POST /api/user/logout",
       "acceptance_ids": [
         "AC-IDN-04-01",
         "AC-IDN-04-02",
-        "AC-IDN-04-03"
+        "AC-IDN-04-03",
+        "AC-IDN-04-04",
+        "AC-IDN-04-05"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "refreshToken hiện hành",
-      "normative_behavior": "Thu hồi refresh; client xóa session và dữ liệu nhạy cảm cục bộ; logout không hứa vô hiệu access đã cấp trước exp; retry logout an toàn.",
+      "normative_behavior": "Logout idempotent với refresh token well-formed active/revoked/expired và trả 204, không cấp token. Input thiếu/malformed trả 400. Persistence failure không giả báo server đã revoke. Client xóa session local và phân biệt local logout với server revocation đã xác nhận. Logout thường không cam kết vô hiệu ngay access token đã cấp trước hạn.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -267,9 +379,27 @@
           "id": "AC-IDN-04-03",
           "test_id": "TC-IDN-04-03",
           "kind": "boundary_or_risk",
-          "given": "Gửi logout hai lần cùng token",
-          "when": "thực hiện",
-          "then": "không tạo token mới và không lỗi gây kẹt UI; phiên vẫn kết thúc.",
+          "given": "Refresh token well-formed đã revoked hoặc expired",
+          "when": "gọi logout lặp",
+          "then": "204 idempotent; không cấp token; client đã clear local session.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-04-04",
+          "test_id": "TC-IDN-04-04",
+          "kind": "negative",
+          "given": "Thiếu refreshToken hoặc token sai cấu trúc",
+          "when": "logout",
+          "then": "400; không tuyên bố revoke thành công.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-04-05",
+          "test_id": "TC-IDN-04-05",
+          "kind": "boundary_or_risk",
+          "given": "Kho persistence không xác nhận được việc revoke",
+          "when": "logout",
+          "then": "không trả kết quả thành công giả; client giữ phân biệt local logout và server revocation chưa xác nhận.",
           "result": "NOT_RUN"
         }
       ],
@@ -491,20 +621,24 @@
       "priority": "Must",
       "outcome": "BO-07",
       "precondition": "Token reset hợp lệ",
-      "expected": "204; login password mới thành công; refresh cũ bị từ chối.",
-      "exception": "400; password và trạng thái không đổi.",
+      "expected": "204 khi reset hợp lệ; mật khẩu mới đăng nhập được và refresh token cũ bị revoke.",
+      "exception": "400 cho token hết hạn/đã dùng/không tồn tại hoặc mật khẩu mới không hợp lệ; không đổi credential.",
       "interface_candidate": "POST /api/user/password/reset",
       "acceptance_ids": [
         "AC-IDN-08-01",
         "AC-IDN-08-02",
-        "AC-IDN-08-03"
+        "AC-IDN-08-03",
+        "AC-IDN-08-04",
+        "AC-IDN-08-05",
+        "AC-IDN-08-06",
+        "AC-IDN-08-07"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "token,newPassword 8..128",
-      "normative_behavior": "Token dùng một lần; đổi password, mở khóa, reset failed attempts, thu hồi toàn bộ refresh; không trả secret.",
+      "normative_behavior": "Reset token một lần. Token hợp lệ và password hợp lệ đổi password, mở khóa, reset failed attempts và revoke toàn bộ refresh một cách nhất quán; trả 204. Token expired/consumed/nonexistent hoặc password sai trả 400. Cạnh tranh consume chỉ một request đổi password; replay không đổi password hoặc revoke session mới.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -532,7 +666,7 @@
           "id": "AC-IDN-08-02",
           "test_id": "TC-IDN-08-02",
           "kind": "negative",
-          "given": "Token hết hạn hoặc newPassword 7 ký tự",
+          "given": "Reset token đã hết hạn",
           "when": "reset",
           "then": "400; password và trạng thái không đổi.",
           "result": "NOT_RUN"
@@ -540,10 +674,46 @@
         {
           "id": "AC-IDN-08-03",
           "test_id": "TC-IDN-08-03",
+          "kind": "negative",
+          "given": "Reset token đã được consume",
+          "when": "reset với password khác",
+          "then": "400; password không đổi lần hai; session hợp lệ được thiết lập sau reset đầu không bị revoke bởi replay.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-08-04",
+          "test_id": "TC-IDN-08-04",
+          "kind": "negative",
+          "given": "Reset token không tồn tại",
+          "when": "reset",
+          "then": "400; credential và trạng thái không đổi.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-08-05",
+          "test_id": "TC-IDN-08-05",
           "kind": "boundary_or_risk",
-          "given": "Token đã sử dụng",
-          "when": "reset lần hai với password khác",
-          "then": "không thay đổi password lần thứ hai.",
+          "given": "Hai request đồng thời consume cùng reset token hợp lệ",
+          "when": "reset qua barrier",
+          "then": "đúng một request đổi password và trả 204; request còn lại 400; password/session state nhất quán.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-08-06",
+          "test_id": "TC-IDN-08-06",
+          "kind": "negative",
+          "given": "Reset token hợp lệ nhưng newPassword ngoài giới hạn",
+          "when": "reset",
+          "then": "400; password, token consumption và refresh session state không đổi.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-08-07",
+          "test_id": "TC-IDN-08-07",
+          "kind": "positive",
+          "given": "User có nhiều refresh token/session đang tồn tại và reset token hợp lệ",
+          "when": "reset password",
+          "then": "204; mọi refresh token cũ bị revoke cùng lần đổi password; trạng thái credential/token nhất quán.",
           "result": "NOT_RUN"
         }
       ],
@@ -702,14 +872,16 @@
       "acceptance_ids": [
         "AC-IDN-11-01",
         "AC-IDN-11-02",
-        "AC-IDN-11-03"
+        "AC-IDN-11-03",
+        "AC-IDN-11-04",
+        "AC-IDN-11-05"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "userId,roles[] không rỗng, chỉ USER/ADMIN/ORGANIZER",
-      "normative_behavior": "Thay role có audit actor/target/before/after; không loại ADMIN ACTIVE cuối; token mới phản ánh role; token cũ không cho quyền quản trị đã thu.",
+      "normative_behavior": "Thay role có audit actor/target/before/after; không loại role ADMIN khỏi ADMIN ACTIVE cuối; thay đổi role có hiệu lực cho authorization hiện hành, không chỉ claim JWT; tác vụ quản trị mới bằng JWT cũ sau revoke bị 403. Cạnh tranh cập nhật không thể để lại zero ACTIVE ADMIN.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -744,10 +916,28 @@
         {
           "id": "AC-IDN-11-03",
           "test_id": "TC-IDN-11-03",
+          "kind": "negative",
+          "given": "Đây là ADMIN ACTIVE cuối cùng",
+          "when": "gỡ role ADMIN",
+          "then": "409; role và audit state không đổi.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-11-04",
+          "test_id": "TC-IDN-11-04",
+          "kind": "negative",
+          "given": "B giữ JWT phát hành trước khi ADMIN thu role",
+          "when": "B gọi thao tác quản trị mới",
+          "then": "403; không đọc dữ liệu hạn chế hoặc ghi thay đổi quản trị.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-11-05",
+          "test_id": "TC-IDN-11-05",
           "kind": "boundary_or_risk",
-          "given": "Chỉ còn một ADMIN ACTIVE",
-          "when": "thu ADMIN hoặc dùng token cũ sau khi thu role ở tài khoản khác",
-          "then": "last admin bị 409; token mất quyền không được ghi/đọc quản trị.",
+          "given": "Các cập nhật role/status ADMIN đồng thời có thể làm mất ADMIN cuối",
+          "when": "chạy đồng thời qua barrier",
+          "then": "mọi thao tác được tuần tự hóa/kiểm soát để luôn còn ít nhất một ADMIN ACTIVE; thao tác xung đột bị từ chối 409.",
           "result": "NOT_RUN"
         }
       ],
@@ -770,14 +960,16 @@
       "acceptance_ids": [
         "AC-IDN-12-01",
         "AC-IDN-12-02",
-        "AC-IDN-12-03"
+        "AC-IDN-12-03",
+        "AC-IDN-12-04",
+        "AC-IDN-12-05"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "userId,status ACTIVE/LOCKED",
-      "normative_behavior": "ADMIN khóa/mở; audit; khóa thu hồi refresh và chặn thao tác nhạy cảm, không xóa dữ liệu/vé; bảo vệ ADMIN cuối.",
+      "normative_behavior": "ADMIN khóa/mở; audit; khóa thu hồi refresh và chặn protected writes cùng restricted personal/admin reads bằng access token đã phát hành trước đó; không xóa dữ liệu/vé. Không thể khóa ADMIN ACTIVE cuối. Cạnh tranh thay đổi role/status vẫn bảo toàn ít nhất một ADMIN ACTIVE.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -812,10 +1004,28 @@
         {
           "id": "AC-IDN-12-03",
           "test_id": "TC-IDN-12-03",
+          "kind": "negative",
+          "given": "B giữ access token phát hành trước khi tài khoản bị khóa",
+          "when": "đọc restricted personal/admin data hoặc thực hiện protected write",
+          "then": "403; không có dữ liệu hạn chế hoặc mutation.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-12-04",
+          "test_id": "TC-IDN-12-04",
+          "kind": "negative",
+          "given": "Tài khoản mục tiêu là ADMIN ACTIVE cuối",
+          "when": "khóa tài khoản",
+          "then": "409; tài khoản vẫn ACTIVE.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-IDN-12-05",
+          "test_id": "TC-IDN-12-05",
           "kind": "boundary_or_risk",
-          "given": "B giữ access token trước khi khóa",
-          "when": "thực hiện reserve/management sau lock",
-          "then": "từ chối, không phát sinh thay đổi; ADMIN cuối không thể khóa.",
+          "given": "Các thao tác lock/role đồng thời có thể làm mất ADMIN ACTIVE cuối",
+          "when": "chạy song song qua barrier",
+          "then": "ít nhất một ADMIN vẫn ACTIVE; thao tác xung đột bị từ chối 409.",
           "result": "NOT_RUN"
         }
       ],
@@ -845,7 +1055,7 @@
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "paymentRequestId hoặc reservationId UUID, ADMIN",
-      "normative_behavior": "Tra mọi provider, read-only; không gọi VNPay; hiển thị reason, timestamps và số tiền; quyền admin hiện hành.",
+      "normative_behavior": "ADMIN hiện hành có thể tra cứu payment mọi provider ở chế độ read-only, gồm unresolved risk/alert/REFUND_REQUIRED và lịch sử disposition/evidence đã ghi; không gọi VNPay chỉ để lookup và không tự ghi nhận settlement. Các action resolution có quyền riêng và lưu audit theo PAY-07/PAY-10.",
       "applicable_layers": [
         "BE",
         "API",
@@ -1225,9 +1435,9 @@
           "id": "AC-EVT-05-03",
           "test_id": "TC-EVT-05-03",
           "kind": "boundary_or_risk",
-          "given": "ADMIN ACTIVE",
-          "when": "list quản lý",
-          "then": "thấy A và B; A gọi ID B trực tiếp vẫn 404.",
+          "given": "ADMIN ACTIVE cùng Organizer A và Organizer B; mỗi Organizer có event riêng",
+          "when": "ADMIN list quản lý, sau đó Organizer A gọi resource quản lý event của B",
+          "then": "ADMIN thấy cả hai event; request của Organizer A tới event B trả 404.",
           "result": "NOT_RUN"
         }
       ],
@@ -1602,7 +1812,7 @@
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "eventId,name,priceCents,quota,validFrom,validUntil,maxEntries=1,bundleSize=1",
-      "normative_behavior": "Owner/Admin, event không hủy/kết thúc; price integer>=0, quota>=1, validFrom<validUntil, window trong thời gian event (cho phép bằng start/end); maxEntries 1..50,bundleSize 1..20; bundleSize<=quota; cấu hình đã bán không sửa trong release.",
+      "normative_behavior": "Owner/Admin tạo loại vé với các giới hạn integer đã định. Giá và phân bổ bundle dùng integer monetary units; discounted total được chia cho physical ticket theo stable order, base=floor(T/N), remainder=T mod N, vé đầu remainder nhận base+1. Không floating-point; tổng ticket allocations bằng discounted total.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -1732,14 +1942,23 @@
       "acceptance_ids": [
         "AC-RES-01-01",
         "AC-RES-01-02",
-        "AC-RES-01-03"
+        "AC-RES-01-03",
+        "AC-RES-01-04",
+        "AC-RES-01-05",
+        "AC-RES-01-06",
+        "AC-RES-01-07",
+        "AC-RES-01-08",
+        "AC-RES-01-09",
+        "AC-RES-01-10",
+        "AC-RES-01-11",
+        "AC-RES-01-12"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "ticketTypeId,quantity,holderName,holderEmail,couponCode tùy chọn",
-      "normative_behavior": "Kiểm tra JWT ACTIVE verified, event bán được, cap, quota, waitlist, coupon; owner=sub không tin body; tạo reservation UUID, ticketCount=qty×bundle; chốt giá; tăng reserved/coupon cùng giao dịch; trả expiresAt, tickets RESERVED không QR.",
+      "normative_behavior": "Áp dụng precedence cho request có cấu trúc hợp lệ: JWT 401; account không ACTIVE/authorized 403; email chưa verified 403; resource missing/out-of-scope 404; event ngoài sales state/window 409; account cap 429; thiếu quota vật lý 409; waitlist priority conflict 409; coupon sai 400. Transport validation và rate limit riêng. Request bị từ chối không mutation. Owner luôn là authenticated subject; ownerEmail từ client bị bỏ qua.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -1771,18 +1990,99 @@
           "id": "AC-RES-01-02",
           "test_id": "TC-RES-01-02",
           "kind": "negative",
-          "given": "Email chưa verified hoặc event ngoài lịch",
-          "when": "reserve riêng",
-          "then": "403 hoặc 409; không đổi quota.",
+          "given": "Buyer ACTIVE chưa xác minh; event cũng ngoài sales window",
+          "when": "reserve",
+          "then": "403 theo precedence; không tạo reservation/ticket/redemption và không mutation inventory.",
           "result": "NOT_RUN"
         },
         {
           "id": "AC-RES-01-03",
           "test_id": "TC-RES-01-03",
-          "kind": "boundary_or_risk",
-          "given": "Bundle2, quota còn1 hoặc invalid coupon",
+          "kind": "negative",
+          "given": "Buyer eligible nhưng physical quota không đủ",
           "when": "reserve",
-          "then": "409 hoặc 400; không tạo vé/coupon redemption; body ownerEmail B không đổi owner.",
+          "then": "409; inventory và reservation không đổi.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-RES-01-04",
+          "test_id": "TC-RES-01-04",
+          "kind": "negative",
+          "given": "Request hợp lệ về cấu trúc nhưng thiếu hoặc JWT không hợp lệ",
+          "when": "reserve",
+          "then": "401 trước khi kiểm tra business state; không mutation.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-RES-01-05",
+          "test_id": "TC-RES-01-05",
+          "kind": "negative",
+          "given": "JWT hợp lệ nhưng account hiện không ACTIVE/authorized",
+          "when": "reserve",
+          "then": "403 trước email/event checks; không mutation.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-RES-01-06",
+          "test_id": "TC-RES-01-06",
+          "kind": "negative",
+          "given": "Buyer verified; event resource không tồn tại hoặc ngoài visibility/ownership scope",
+          "when": "reserve",
+          "then": "404; không mutation.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-RES-01-07",
+          "test_id": "TC-RES-01-07",
+          "kind": "negative",
+          "given": "Buyer eligible; active reservation cap đã đạt",
+          "when": "reserve",
+          "then": "429 trước quota check; không mutation.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-RES-01-08",
+          "test_id": "TC-RES-01-08",
+          "kind": "negative",
+          "given": "Buyer eligible; physical ticket quota thiếu",
+          "when": "reserve",
+          "then": "409; inventory và reservation không đổi.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-RES-01-09",
+          "test_id": "TC-RES-01-09",
+          "kind": "negative",
+          "given": "Buyer eligible; waitlist priority đang có quyền ưu tiên quota",
+          "when": "reserve",
+          "then": "409; inventory và waitlist state không đổi.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-RES-01-10",
+          "test_id": "TC-RES-01-10",
+          "kind": "negative",
+          "given": "Buyer eligible; coupon invalid",
+          "when": "reserve",
+          "then": "400; redemption, inventory và reservation không đổi.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-RES-01-11",
+          "test_id": "TC-RES-01-11",
+          "kind": "positive",
+          "given": "Request eligible; body có ownerEmail khác email của authenticated buyer",
+          "when": "reserve",
+          "then": "201 nếu các điều kiện khác đạt; owner lấy từ authenticated identity, không lấy ownerEmail.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-RES-01-12",
+          "test_id": "TC-RES-01-12",
+          "kind": "negative",
+          "given": "Buyer ACTIVE đã xác minh; event đang ngoài sales window",
+          "when": "reserve",
+          "then": "409; không đổi quota.",
           "result": "NOT_RUN"
         }
       ],
@@ -1872,14 +2172,15 @@
       "acceptance_ids": [
         "AC-RES-03-01",
         "AC-RES-03-02",
-        "AC-RES-03-03"
+        "AC-RES-03-03",
+        "AC-RES-03-04"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "server clock, reservation/payment state",
-      "normative_behavior": "Tại expiresAt trở đi, nếu không có payment bảo vệ thì CANCELLED và release đúng một lần; PENDING/COMPLETED giữ; job retry an toàn; waitlist được xét.",
+      "normative_behavior": "Tại expiresAt trở đi, nếu không có payment bảo vệ thì CANCELLED và release đúng một lần. PENDING, COMPLETED hoặc provider-uncertain payment giữ hold; provider uncertainty không tự giải phóng hold. Job retry an toàn; waitlist chỉ được xét sau eligible release.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -1917,6 +2218,15 @@
           "given": "Job chạy 2 lần cùng hold",
           "when": "expiry",
           "then": "release quota/coupon đúng một lần; không negative count.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-RES-03-04",
+          "test_id": "TC-RES-03-04",
+          "kind": "boundary_or_risk",
+          "given": "Payment result unresolved/provider timeout tại reservation expiry",
+          "when": "expiry job",
+          "then": "hold vẫn được bảo vệ; không cancel/release quota/coupon cho tới khi có verified eligible terminal result.",
           "result": "NOT_RUN"
         }
       ],
@@ -2010,7 +2320,7 @@
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "inputs": "reservationId,owner JWT; cancel action",
-      "normative_behavior": "Owner hủy khi chưa payment hoặc verified FAILED; atomically lock/decision với payment creation; release quota/coupon, mark tickets CANCELLED; retry idempotent; UI chỉ hiện action eligible.",
+      "normative_behavior": "Authenticated ACTIVE owner may cancel an existing eligible hold without email verification; cancellation is only allowed when no payment exists or a verified FAILED payment exists. Atomically resolve against concurrent payment creation, release quota/coupon once and mark tickets CANCELLED.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -2052,12 +2362,22 @@
           "when": "barrier",
           "then": "nếu payment thắng giữ hold; nếu cancel thắng không tạo payment; không mất tiền/quota.",
           "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-RES-05-04",
+          "test_id": "TC-RES-05-04",
+          "kind": "positive",
+          "given": "Owner ACTIVE chưa verified có hold eligible chưa có payment",
+          "when": "cancel hold",
+          "then": "CANCELLED; release quota/coupon exactly once; email verification does not block resolving this eligible existing hold.",
+          "result": "NOT_RUN"
         }
       ],
       "acceptance_ids": [
         "AC-RES-05-01",
         "AC-RES-05-02",
-        "AC-RES-05-03"
+        "AC-RES-05-03",
+        "AC-RES-05-04"
       ],
       "source_path_candidate": "backend/ticketing-platform/src/main/java/com/ticketing/catalog/application/service/CancelReservationApplicationService.java",
       "existing_test_candidate": "UNMAPPED",
@@ -2078,14 +2398,16 @@
       "acceptance_ids": [
         "AC-PAY-01-01",
         "AC-PAY-01-02",
-        "AC-PAY-01-03"
+        "AC-PAY-01-03",
+        "AC-PAY-01-04",
+        "AC-PAY-01-05"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "reservationId; forceOutcome chỉ mock dev; bỏ qua amount client",
-      "normative_behavior": "Xác thực owner ACTIVE verified; replay theo PAY-02 trước tạo mới; chỉ hold chưa hết hạn/event không hủy; tính tổng từ snapshot; FREE/MOCK/VNPAY theo cấu hình; VNPay signed URL; không phát hành trước xác nhận.",
+      "normative_behavior": "Tạo payment mới yêu cầu owner ACTIVE và email verified; replay/tra cứu nghĩa vụ payment đã tồn tại không bị chặn chỉ vì chưa verified. Không tạo charge mới ngoài eligible hold/event. Tính amount từ snapshot server.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -2129,6 +2451,24 @@
           "when": "create",
           "then": "amount vẫn5000000; forceOutcome trong VNPay/ngoài demo 400.",
           "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-PAY-01-04",
+          "test_id": "TC-PAY-01-04",
+          "kind": "negative",
+          "given": "Owner ACTIVE chưa xác minh yêu cầu tạo payment mới cho hold chưa có payment",
+          "when": "create payment",
+          "then": "403; không tạo payment/charge.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-PAY-01-05",
+          "test_id": "TC-PAY-01-05",
+          "kind": "positive",
+          "given": "Owner ACTIVE chưa xác minh có payment/obligation đã tồn tại cần truy vấn hoặc giải quyết",
+          "when": "truy vấn/tiếp tục resolution hiện hữu",
+          "then": "không từ chối chỉ vì email chưa verified; áp dụng authorization, ownership và payment state hiện hành; không tạo charge mới.",
+          "result": "NOT_RUN"
         }
       ],
       "source_path_candidate": "backend/ticketing-platform/src/main/java/com/ticketing/payment/application/service/CreatePaymentRequestApplicationService.java",
@@ -2150,14 +2490,15 @@
       "acceptance_ids": [
         "AC-PAY-02-01",
         "AC-PAY-02-02",
-        "AC-PAY-02-03"
+        "AC-PAY-02-03",
+        "AC-PAY-02-04"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "reservationId cùng owner",
-      "normative_behavior": "Replay trả payment hiện tại; cùng pending VNPay dùng cùng txnRef và link hiệu lực; terminal trả status; authorization trước replay; chỉ một settlement/event logic.",
+      "normative_behavior": "Owner ACTIVE may replay/read a payment already associated with the reservation without email verification; return the same payment state/link when applicable and never create a second charge. Creating a new payment remains subject to FR-PAY-01 verification and eligibility rules.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -2195,6 +2536,15 @@
           "when": "gửi đồng thời",
           "then": "một payment row và một giao dịch logic; không nhân đôi event settlement.",
           "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-PAY-02-04",
+          "test_id": "TC-PAY-02-04",
+          "kind": "positive",
+          "given": "Owner ACTIVE chưa verified có payment request hiện hữu trên reservation",
+          "when": "retry/replay payment request",
+          "then": "trả cùng payment state/link hiện hữu; không tạo charge mới và không từ chối chỉ vì chưa verified.",
+          "result": "NOT_RUN"
         }
       ],
       "source_path_candidate": "backend/ticketing-platform/src/main/java/com/ticketing/payment/application/service/CreatePaymentRequestApplicationService.java",
@@ -2216,14 +2566,15 @@
       "acceptance_ids": [
         "AC-PAY-03-01",
         "AC-PAY-03-02",
-        "AC-PAY-03-03"
+        "AC-PAY-03-03",
+        "AC-PAY-03-04"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "reservationId,JWT",
-      "normative_behavior": "Owner tra payment; TO-BE đọc mọi provider FREE/MOCK/VNPAY đã lưu, không phụ thuộc mode hiện tại; hiển thị PENDING/COMPLETED/FAILED/REFUND_REQUIRED/REFUNDED và issuance pending riêng; no provider side effect.",
+      "normative_behavior": "Owner có account ACTIVE được đọc trạng thái payment/issuance/obligation hiện có theo ownership; email verification không chặn xem hoặc resolution của nghĩa vụ đã tồn tại. Không tạo payment/charge mới bằng thao tác tra cứu; ADMIN xem dữ liệu theo current authority.",
       "applicable_layers": [
         "BE",
         "API",
@@ -2262,6 +2613,15 @@
           "given": "Payment COMPLETED nhưng vé chưa ISSUED",
           "when": "mở checkout/result",
           "then": "hiển thị đã trả, đang phát hành; không có nút trả lại lần hai.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-PAY-03-04",
+          "test_id": "TC-PAY-03-04",
+          "kind": "positive",
+          "given": "Owner ACTIVE chưa xác minh có payment/issuance obligation hiện hữu",
+          "when": "GET trạng thái",
+          "then": "trả đúng trạng thái sở hữu gồm pending/refund-required; không tạo charge mới và không từ chối chỉ do email chưa verified.",
           "result": "NOT_RUN"
         }
       ],
@@ -2420,14 +2780,18 @@
       "acceptance_ids": [
         "AC-PAY-06-01",
         "AC-PAY-06-02",
-        "AC-PAY-06-03"
+        "AC-PAY-06-03",
+        "AC-PAY-06-04",
+        "AC-PAY-06-05",
+        "AC-PAY-06-06",
+        "AC-PAY-06-07"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "pending payments, provider results, clock",
-      "normative_behavior": "Đối soát 60s; PENDING quá90s hoặc hết hạn; nếu provider không rõ giữ trạng thái, alert sau 5 phút; kiểm tra late collection 30 phút đầu sau đóng do expiry và cho ADMIN xử lý ngoại lệ sau đó; không tự biến timeout thành FAILED.",
+      "normative_behavior": "Đối soát eligible pending payment mỗi 60s. Trạng thái unresolved sau 5 phút tạo durable operational alert. Hold được bảo vệ khi collection chưa rõ. Sau expiry, tiếp tục kiểm tra late collection mỗi chu kỳ đối soát 60s trong 30 phút đầu; sau đó khoảng mỗi 60 phút đến 24h cho VNPay risk record chưa rõ. Sau 24h giữ trong ADMIN queue. Verified late callback xử lý mọi thời điểm. Không tự kết luận FAILED/REFUNDED do timeout/SLA. Provider querying capability phải được xác minh khi design/sandbox; không giả định. Alert được ADMIN acknowledge ≤24h; obligation cần resolution action ≤48h từ lúc xác định.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -2466,6 +2830,42 @@
           "given": "PENDING có xác nhận không thu tiền hoặc terminal failure",
           "when": "job",
           "then": "FAILED và cancel hold; nếu sau đó thu tiền verified chuyển PAY-10.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-PAY-06-04",
+          "test_id": "TC-PAY-06-04",
+          "kind": "boundary_or_risk",
+          "given": "Giao dịch vẫn unresolved 5 phút",
+          "when": "reconciliation",
+          "then": "tạo durable operational alert; payment/hold không bị đánh dấu FAILED hoặc giải phóng vì timeout.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-PAY-06-05",
+          "test_id": "TC-PAY-06-05",
+          "kind": "boundary_or_risk",
+          "given": "Expired VNPay risk record unresolved sau phút thứ 30 và trước 24h",
+          "when": "scheduler follow-up",
+          "then": "thực hiện bounded query khoảng mỗi 60 phút nếu provider interface hỗ trợ; nếu không, giữ trạng thái/alert và không bịa kết quả.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-PAY-06-06",
+          "test_id": "TC-PAY-06-06",
+          "kind": "boundary_or_risk",
+          "given": "Risk record unresolved sau 24h",
+          "when": "scheduled follow-up",
+          "then": "giữ unresolved trong ADMIN follow-up queue; không tự đóng record.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-PAY-06-07",
+          "test_id": "TC-PAY-06-07",
+          "kind": "positive",
+          "given": "Provider gửi late callback đã xác minh sau 30 phút hoặc sau 24h",
+          "when": "process callback",
+          "then": "xử lý idempotent theo trạng thái thực; nếu collection không thể fulfillment thì tạo đúng một REFUND_REQUIRED obligation.",
           "result": "NOT_RUN"
         }
       ],
@@ -2559,7 +2959,7 @@
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "inputs": "verified provider collection, closed payment/reservation/event state",
-      "normative_behavior": "Nếu FAILED, canceled hold/event hoặc không còn khả năng fulfillment, ghi REFUND_REQUIRED và amount/reference; admin xử lý full refund, không phát hành; late collection event durable và dedup.",
+      "normative_behavior": "Verified collection không thể fulfillment tạo một durable, deduplicated REFUND_REQUIRED obligation với amount/reference; không issue vé. Callback late đã xác minh luôn được xử lý, kể cả ngoài cửa sổ query 30 phút/24h. Unresolved provider result giữ payment/hold và ADMIN follow-up; chỉ provider xác nhận full refund mới được ghi REFUNDED. ADMIN ghi disposition kèm evidence; acknowledge alert trong 24h và thực hiện action phù hợp trong 48h từ khi xác định refund obligation.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -2601,12 +3001,52 @@
           "when": "process",
           "then": "một obligation, no duplicate refund; refund confirmed mới REFUNDED.",
           "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-PAY-10-04",
+          "test_id": "TC-PAY-10-04",
+          "kind": "positive",
+          "given": "Collection được xác minh qua callback sau 30 phút/24h",
+          "when": "xử lý callback",
+          "then": "ghi trạng thái/obligation phù hợp một lần; không bỏ callback chỉ vì cửa sổ reconciliation đã qua.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-PAY-10-05",
+          "test_id": "TC-PAY-10-05",
+          "kind": "boundary_or_risk",
+          "given": "Hai late callback verified trùng cùng transaction",
+          "when": "process concurrent/replay",
+          "then": "chỉ một durable REFUND_REQUIRED obligation; không tạo refund trùng.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-PAY-10-06",
+          "test_id": "TC-PAY-10-06",
+          "kind": "boundary_or_risk",
+          "given": "Provider query chưa xác định được collection",
+          "when": "reconcile và tới hạn operational SLA",
+          "then": "giữ unresolved; không tự mark FAILED/REFUNDED/resolved; giữ hold khi collection chưa chắc.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-PAY-10-07",
+          "test_id": "TC-PAY-10-07",
+          "kind": "positive",
+          "given": "ADMIN được authorize xử lý một unresolved/refund obligation",
+          "when": "điều tra và lưu disposition",
+          "then": "lưu disposition, actor, thời điểm và evidence/reference; alert acknowledgment ≤24h; action mục tiêu ≤48h từ khi obligation được xác định; SLA không chứng minh bank settlement.",
+          "result": "NOT_RUN"
         }
       ],
       "acceptance_ids": [
         "AC-PAY-10-01",
         "AC-PAY-10-02",
-        "AC-PAY-10-03"
+        "AC-PAY-10-03",
+        "AC-PAY-10-04",
+        "AC-PAY-10-05",
+        "AC-PAY-10-06",
+        "AC-PAY-10-07"
       ],
       "source_path_candidate": "backend/ticketing-platform/src/main/java/com/ticketing/payment/application/service/OnlinePaymentApplicationService.java",
       "existing_test_candidate": "UNMAPPED",
@@ -2634,7 +3074,7 @@
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "paymentRequestId,reason; ADMIN ACTIVE",
-      "normative_behavior": "Full VNPay refund theo PD-12; tạo hồ sơ idempotent trước gọi provider; chặn transfer/check-in trong refund unresolved; 20s đầu báo chờ, sau query; chỉ confirmed full refund đổi payment và vé/void model nguyên tử; no partial.",
+      "normative_behavior": "ADMIN hiện hành điều tra và thực hiện full refund VNPay theo eligibility/evidence; lưu request idempotent trước provider call, giữ quyền vé khi unresolved; chỉ provider xác nhận full refund mới ghi REFUNDED. Với late-payment obligation, lưu evidence-backed disposition, không dùng SLA làm bằng chứng settlement.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -2897,7 +3337,8 @@
       "acceptance_ids": [
         "AC-TKT-04-01",
         "AC-TKT-04-02",
-        "AC-TKT-04-03"
+        "AC-TKT-04-03",
+        "AC-TKT-04-04"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
@@ -2944,6 +3385,15 @@
           "given": "Lần thứ6 trong60s/IP",
           "when": "resend",
           "then": "429; không sinh request email mới.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-TKT-04-04",
+          "test_id": "TC-TKT-04-04",
+          "kind": "positive",
+          "given": "ADMIN được authorize; vé ISSUED và eligible; holderEmail đã persisted",
+          "when": "request resend không truyền destination tùy ý",
+          "then": "202; tạo async delivery request duy nhất theo policy/rate limit tới persisted holderEmail.",
           "result": "NOT_RUN"
         }
       ],
@@ -3241,14 +3691,18 @@
       "acceptance_ids": [
         "AC-CHK-01-01",
         "AC-CHK-01-02",
-        "AC-CHK-01-03"
+        "AC-CHK-01-03",
+        "AC-CHK-01-04",
+        "AC-CHK-01-05",
+        "AC-CHK-01-06",
+        "AC-CHK-01-07"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "label,eventId optional ADMIN only",
-      "normative_behavior": "Owner event/Admin cấp device ACTIVE và key high entropy một lần; store hash; organizer bắt buộc event; key không log; display/copy once.",
+      "normative_behavior": "Organizer đăng ký device cho owned event; thiếu eventId trả 403; event của Organizer khác trả 404. ADMIN được đăng ký global device không có eventId. Chỉ một event-scoped ACTIVE device được chỉ định offline admission mỗi event; designation chỉ khi authorized và online. Key raw chỉ trả một lần; lưu hash; list không lộ raw key/hash.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -3276,9 +3730,9 @@
           "id": "AC-CHK-01-02",
           "test_id": "TC-CHK-01-02",
           "kind": "negative",
-          "given": "Organizer thiếu eventId hoặc dùng event B",
+          "given": "Organizer đăng ký nhưng thiếu eventId",
           "when": "register",
-          "then": "403/404; không tạo device.",
+          "then": "403; không tạo device.",
           "result": "NOT_RUN"
         },
         {
@@ -3288,6 +3742,42 @@
           "given": "ADMIN tạo global device",
           "when": "register rồi GET list",
           "then": "global eventId null; key không xuất hiện lại.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-CHK-01-04",
+          "test_id": "TC-CHK-01-04",
+          "kind": "negative",
+          "given": "Organizer A tham chiếu event thuộc Organizer B",
+          "when": "register",
+          "then": "404; không tạo device.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-CHK-01-05",
+          "test_id": "TC-CHK-01-05",
+          "kind": "positive",
+          "given": "ADMIN đăng ký thiết bị global không eventId",
+          "when": "register",
+          "then": "201; scope global; key chỉ hiển thị một lần.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-CHK-01-06",
+          "test_id": "TC-CHK-01-06",
+          "kind": "boundary_or_risk",
+          "given": "Event đã có ACTIVE offline-designated device",
+          "when": "Organizer/Admin thử designation device thứ hai",
+          "then": "409; event vẫn chỉ có tối đa một ACTIVE offline authority.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-CHK-01-07",
+          "test_id": "TC-CHK-01-07",
+          "kind": "positive",
+          "given": "Organizer/Admin đang online và device thuộc event được authorize, chưa có offline authority ACTIVE",
+          "when": "register và designate device",
+          "then": "device được designation duy nhất cho event; identity/key/cache cần thiết được provision trước khi cho phép offline admission.",
           "result": "NOT_RUN"
         }
       ],
@@ -3310,7 +3800,8 @@
       "acceptance_ids": [
         "AC-CHK-02-01",
         "AC-CHK-02-02",
-        "AC-CHK-02-03"
+        "AC-CHK-02-03",
+        "AC-CHK-02-04"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
@@ -3344,9 +3835,9 @@
           "id": "AC-CHK-02-02",
           "test_id": "TC-CHK-02-02",
           "kind": "negative",
-          "given": "Organizer bỏ eventId hoặc event B",
+          "given": "Organizer list devices nhưng thiếu eventId",
           "when": "list",
-          "then": "403/404; không lộ devices.",
+          "then": "403; không lộ dữ liệu device.",
           "result": "NOT_RUN"
         },
         {
@@ -3356,6 +3847,15 @@
           "given": "ADMIN list global/all",
           "when": "GET",
           "then": "thiết bị global và scoped, không có raw key/hash.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-CHK-02-04",
+          "test_id": "TC-CHK-02-04",
+          "kind": "negative",
+          "given": "Organizer A list device của event thuộc Organizer B",
+          "when": "list",
+          "then": "404; không lộ dữ liệu device.",
           "result": "NOT_RUN"
         }
       ],
@@ -3719,14 +4219,18 @@
       "acceptance_ids": [
         "AC-CHK-06-01",
         "AC-CHK-06-02",
-        "AC-CHK-06-03"
+        "AC-CHK-06-03",
+        "AC-CHK-06-04",
+        "AC-CHK-06-05",
+        "AC-CHK-06-06",
+        "AC-CHK-06-07"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "cache public key, device/event context, qrPayload, local clock",
-      "normative_behavior": "Offline local verify signature/window/known revocation and local entries; queue durable trước hiển thị provisional; nếu cache thiếu/unknown key/cancel known thì không provisional pass; staff warning về risk.",
+      "normative_behavior": "Offline provisional admission chỉ được dùng bởi duy nhất event-scoped ACTIVE device đã được Organizer/Admin chỉ định khi online. Device identity, designation, verification key và cache cần thiết phải được chuẩn bị trước khi mất mạng; device không thể tự chỉ định offline. Non-designated device chỉ admission online. Thiếu/sai key/cache, known cancellation/revocation hoặc thiếu designation thì không provisional. Không handover offline không an toàn; replacement chỉ được designation sau khi authority cũ đã kết thúc an toàn hoặc cessation được xác lập theo controlled documented procedure. Nếu chưa xác nhận authority cũ kết thúc, replacement online-only. Mọi local outcome PROVISIONAL; server adjudication cuối cùng. Không bảo đảm uniqueness vật lý toàn cục khi partition.",
       "applicable_layers": [
         "WEB",
         "MOBILE",
@@ -3760,9 +4264,45 @@
           "id": "AC-CHK-06-03",
           "test_id": "TC-CHK-06-03",
           "kind": "boundary_or_risk",
-          "given": "Hai thiết bị offline cùng QR, đóng/mở app",
-          "when": "scan và restart",
-          "then": "mỗi queue còn giữ; có thể cả hai provisional, không claim global uniqueness.",
+          "given": "Defensive fixture chứa queue từ legacy device conflict",
+          "when": "restart và server adjudication",
+          "then": "queue không mất; kết quả local vẫn PROVISIONAL; test không cho phép vận hành nhiều offline authority.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-CHK-06-04",
+          "test_id": "TC-CHK-06-04",
+          "kind": "negative",
+          "given": "Một device khác không được designation cho event",
+          "when": "scan khi offline",
+          "then": "không cấp PROVISIONAL; yêu cầu online.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-CHK-06-05",
+          "test_id": "TC-CHK-06-05",
+          "kind": "negative",
+          "given": "Device offline không có designation đã chuẩn bị",
+          "when": "thử self-designate rồi scan",
+          "then": "self-designation thất bại; không cấp PROVISIONAL.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-CHK-06-06",
+          "test_id": "TC-CHK-06-06",
+          "kind": "boundary_or_risk",
+          "given": "Authority cũ chưa được xác nhận đã kết thúc an toàn",
+          "when": "thử enable offline cho replacement device",
+          "then": "replacement chỉ online; không tạo second offline authority.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-CHK-06-07",
+          "test_id": "TC-CHK-06-07",
+          "kind": "negative",
+          "given": "Thiết bị designated có key/cache sai hoặc đã biết event cancellation/device revocation",
+          "when": "scan khi offline",
+          "then": "không cấp PROVISIONAL; yêu cầu online hoặc quy trình thủ công không làm giả ACCEPTED.",
           "result": "NOT_RUN"
         }
       ],
@@ -3785,14 +4325,16 @@
       "acceptance_ids": [
         "AC-CHK-07-01",
         "AC-CHK-07-02",
-        "AC-CHK-07-03"
+        "AC-CHK-07-03",
+        "AC-CHK-07-04",
+        "AC-CHK-07-05"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "queue items 1..500, original UUID/timestamp, X-Device-Key",
-      "normative_behavior": "Batch giữ thứ tự, outcome mỗi item; sync khi online; retry mục chưa ACK với UUID cũ; server adjudication by commit; hiển thị local→server conflict, không xóa trước ACK; >500 chia batch.",
+      "normative_behavior": "Batch giữ thứ tự và UUID; server adjudication quyết định kết quả. Hai queued scan cùng vé single-entry sync trong valid window cho một ACCEPTED và một DUPLICATE theo server order. Sync tại hoặc sau validUntil trả EXPIRED_WINDOW dù local scan time sớm hơn. Giữ queue đến ACK; exact UUID retry an toàn. Cross-device conflict chỉ là defensive test, không cho phép nhiều designated offline devices.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -3830,9 +4372,27 @@
           "id": "AC-CHK-07-03",
           "test_id": "TC-CHK-07-03",
           "kind": "boundary_or_risk",
-          "given": "Hai máy cùng offline scan vé N1, sync lần lượt; thêm case sync sau validUntil",
+          "given": "Hai queued scan cùng single-entry ticket được sync trong valid window",
+          "when": "sync theo thứ tự server nhận",
+          "then": "một ACCEPTED và một DUPLICATE; retry UUID giữ nguyên result.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-CHK-07-04",
+          "test_id": "TC-CHK-07-04",
+          "kind": "negative",
+          "given": "Local scan trước validUntil nhưng server nhận tại hoặc sau validUntil",
           "when": "sync",
-          "then": "1 ACCEPTED/1 DUPLICATE; late EXPIRED_WINDOW, queue giữ record kết quả.",
+          "then": "EXPIRED_WINDOW; giữ acknowledged result và không đổi timestamp.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-CHK-07-05",
+          "test_id": "TC-CHK-07-05",
+          "kind": "boundary_or_risk",
+          "given": "Defensive fixture có hai queue/device cũ mâu thuẫn",
+          "when": "server adjudicate",
+          "then": "server trả kết quả theo thứ tự commit; test này không định nghĩa cho phép vận hành đồng thời nhiều offline device.",
           "result": "NOT_RUN"
         }
       ],
@@ -3992,14 +4552,17 @@
       "acceptance_ids": [
         "AC-CPN-03-01",
         "AC-CPN-03-02",
-        "AC-CPN-03-03"
+        "AC-CPN-03-03",
+        "AC-CPN-03-04",
+        "AC-CPN-03-05",
+        "AC-CPN-03-06"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "quantity,bundleSize,unitPriceCents,couponCode",
-      "normative_behavior": "Tính gross=q×unitPrice; discount fixed per unit hoặc floor(gross×percent/100), cap gross; chia net cho ticketCount theo floor và remainder cents vào vé đầu; giữ một redemption/reservation; rollback/release theo rule.",
+      "normative_behavior": "Tính gross/discount/net bằng integer monetary units; cap discount ở gross. Chia net T cho N physical tickets theo stable allocation order là ordinal vé trong reservation (1..N): base=floor(T/N), remainder=T mod N; remainder vé đầu nhận base+1, còn lại base. Tổng allocation bằng T; không floating-point. Coupon giữ một redemption/reservation; eligible hold cancellation restore đúng một lần; refund sau issuance không restore redemption.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -4036,9 +4599,36 @@
           "id": "AC-CPN-03-03",
           "test_id": "TC-CPN-03-03",
           "kind": "boundary_or_risk",
-          "given": "Coupon max1, 2 buyer đồng thời",
-          "when": "reserve",
-          "then": "tối đa một redemption; cancel eligible hoàn đúng một lần; refund issued không hoàn redemption.",
+          "given": "Coupon maxRedemptions=1, hai buyer cạnh tranh đồng thời",
+          "when": "reserve qua barrier",
+          "then": "tối đa một redemption thành công; counter không vượt 1.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-CPN-03-04",
+          "test_id": "TC-CPN-03-04",
+          "kind": "boundary_or_risk",
+          "given": "Hold chưa issue được hủy hợp lệ; lệnh cancel có thể retry",
+          "when": "cancel lặp",
+          "then": "coupon redemption được restore đúng một lần.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-CPN-03-05",
+          "test_id": "TC-CPN-03-05",
+          "kind": "boundary_or_risk",
+          "given": "Ticket đã issue rồi được refund",
+          "when": "refund",
+          "then": "coupon redemption không được restore.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-CPN-03-06",
+          "test_id": "TC-CPN-03-06",
+          "kind": "positive",
+          "given": "T=10001 monetary units, N=3 physical tickets, stable ticket order",
+          "when": "allocate discounted net",
+          "then": "giá lần lượt 3334, 3334, 3333; tổng đúng 10001; phép tính integer, không float.",
           "result": "NOT_RUN"
         }
       ],
@@ -4061,14 +4651,15 @@
       "acceptance_ids": [
         "AC-WLT-01-01",
         "AC-WLT-01-02",
-        "AC-WLT-01-03"
+        "AC-WLT-01-03",
+        "AC-WLT-01-04"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "ticketTypeId,quantity1..10,holderName,holderEmail",
-      "normative_behavior": "Buyer ACTIVE verified, đang mở bán và quota không đủ; một live entry/type, max5 toàn owner, cap vật lý một offer<=10; entry WAITING; không giữ quota khi WAITING.",
+      "normative_behavior": "Join waitlist yêu cầu account ACTIVE và email verified; một entry sống/owner/type và cap áp dụng theo PD-07. Không được tạo entry nếu identity chưa đủ điều kiện.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -4110,6 +4701,15 @@
           "when": "join",
           "then": "409 nếu live cap5; 400 nếu physical quantity>10; không thêm.",
           "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-WLT-01-04",
+          "test_id": "TC-WLT-01-04",
+          "kind": "negative",
+          "given": "Account ACTIVE nhưng email chưa verified",
+          "when": "join waitlist",
+          "then": "403; không tạo entry, hold hoặc thay đổi thứ tự waitlist.",
+          "result": "NOT_RUN"
         }
       ],
       "source_path_candidate": "backend/ticketing-platform/src/main/java/com/ticketing/catalog/application/service/WaitlistApplicationService.java",
@@ -4131,14 +4731,17 @@
       "acceptance_ids": [
         "AC-WLT-02-01",
         "AC-WLT-02-02",
-        "AC-WLT-02-03"
+        "AC-WLT-02-03",
+        "AC-WLT-02-04",
+        "AC-WLT-02-05",
+        "AC-WLT-02-06"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "entryId,JWT hoặc GET my list",
-      "normative_behavior": "Chỉ owner list/decline; WAITING→CANCELLED; OFFERED chưa protected payment cancel reservation/release; CONVERTED không cancel qua waitlist; PENDING/COMPLETED conflict.",
+      "normative_behavior": "Owner có thể cancel entry WAITING thành CANCELLED mà không tạo hoặc release reservation không tồn tại. OFFERED chỉ decline khi không có payment protected; PENDING/COMPLETED không release hold. CONVERTED không cancel qua waitlist endpoint và trả 409. Wrong owner trả 404.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -4178,6 +4781,33 @@
           "given": "Owner decline OFFERED có payment PENDING",
           "when": "DELETE",
           "then": "409; hold/payment vẫn được đối soát.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-WLT-02-04",
+          "test_id": "TC-WLT-02-04",
+          "kind": "positive",
+          "given": "Owner có entry WAITING",
+          "when": "cancel qua waitlist endpoint",
+          "then": "CANCELLED; không tạo/release reservation và không mutation quota.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-WLT-02-05",
+          "test_id": "TC-WLT-02-05",
+          "kind": "negative",
+          "given": "Entry đã CONVERTED",
+          "when": "cancel qua waitlist endpoint",
+          "then": "409; reservation/ticket hiện hữu không đổi.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-WLT-02-06",
+          "test_id": "TC-WLT-02-06",
+          "kind": "positive",
+          "given": "Owner ACTIVE chưa verified có entry WAITING của mình",
+          "when": "cancel waitlist entry",
+          "then": "CANCELLED; email verification không chặn giải quyết entry hiện hữu; không mutation quota.",
           "result": "NOT_RUN"
         }
       ],
@@ -4268,14 +4898,17 @@
       "acceptance_ids": [
         "AC-GST-01-01",
         "AC-GST-01-02",
-        "AC-GST-01-03"
+        "AC-GST-01-03",
+        "AC-GST-01-04",
+        "AC-GST-01-05",
+        "AC-GST-01-06"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "eventId,ticketTypeId,guests[{name,email}]1..200",
-      "normative_behavior": "Owner/Admin; all-or-none, one ticket/person entry; source GUEST, price0, quota physical, signed QR/email; no QR in response; event DRAFT/PUBLISHED chưa kết thúc, không hủy; tôn trọng waitlist.",
+      "normative_behavior": "Owner/Admin invite 1..200 guests theo all-or-none. >200 hoặc invalid request data trả 400; canceled/otherwise ineligible event, thiếu quota hoặc waitlist priority conflict trả 409. Rejection không tạo ticket, redemption, revenue hoặc quota mutation. Guest giá 0, không QR trong response.",
       "applicable_layers": [
         "DB",
         "BE",
@@ -4312,10 +4945,37 @@
         {
           "id": "AC-GST-01-03",
           "test_id": "TC-GST-01-03",
-          "kind": "boundary_or_risk",
-          "given": "201 guests hoặc event CANCELLED hoặc quota ưu tiên waitlist",
+          "kind": "negative",
+          "given": "Số guest >200",
           "when": "invite",
-          "then": "400/409; không phát hành; doanh thu GUEST=0.",
+          "then": "400; không issue ticket và mọi quota/redemption/revenue state giữ nguyên.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-GST-01-04",
+          "test_id": "TC-GST-01-04",
+          "kind": "negative",
+          "given": "Event CANCELLED hoặc otherwise ineligible",
+          "when": "invite",
+          "then": "409; không mutation.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-GST-01-05",
+          "test_id": "TC-GST-01-05",
+          "kind": "negative",
+          "given": "Event hợp lệ nhưng eligible waitlist priority conflict",
+          "when": "invite",
+          "then": "409; all-or-none, quota/redemption/revenue giữ nguyên.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-GST-01-06",
+          "test_id": "TC-GST-01-06",
+          "kind": "negative",
+          "given": "Guest count ≤200 nhưng một hay nhiều request fields invalid",
+          "when": "invite",
+          "then": "400; không issue ticket và mọi quota/redemption/revenue state giữ nguyên.",
           "result": "NOT_RUN"
         }
       ],
@@ -4472,14 +5132,15 @@
       "acceptance_ids": [
         "AC-RPT-01-01",
         "AC-RPT-01-02",
-        "AC-RPT-01-03"
+        "AC-RPT-01-03",
+        "AC-RPT-01-04"
       ],
       "approval": "DECIDED_FOR_COURSE_SCOPE",
       "implementation": "UNKNOWN",
       "verification": "NOT_RUN",
       "origin": "RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES",
       "inputs": "eventId,JWT",
-      "normative_behavior": "Owner/Admin report quota/issued/reserved/remaining, guest/refund/void/current eligible/checkedIn unique, revenue từ payment captured/refunded confirmed; count lịch sử quota khác current ISSUED; no QR.",
+      "normative_behavior": "Owner/Admin report quota/issued/reserved/remaining, guest/refund/void/current eligible/checkedIn unique, verified captured/refunded money, và unresolved/refund-required obligation riêng. Unresolved obligation không được tính là refunded hoặc giảm collected history. Count lịch sử quota khác current ISSUED; no QR.",
       "applicable_layers": [
         "BE",
         "API",
@@ -4519,6 +5180,15 @@
           "given": "Payment REFUND_REQUIRED/timeout chưa confirmed",
           "when": "report",
           "then": "không cộng refunded; không suy giá hiện tại thành doanh thu.",
+          "result": "NOT_RUN"
+        },
+        {
+          "id": "AC-RPT-01-04",
+          "test_id": "TC-RPT-01-04",
+          "kind": "boundary_or_risk",
+          "given": "Payment unresolved hoặc REFUND_REQUIRED chưa có provider-confirmed refund",
+          "when": "view report",
+          "then": "hiển thị obligation/status riêng; refundedCents không tăng cho obligation chưa confirmed; captured history không bị viết lại.",
           "result": "NOT_RUN"
         }
       ],
@@ -4934,7 +5604,7 @@
     {
       "id": "PD-04",
       "topic": "Offline check-in",
-      "decision": "Online là quyết định cuối cùng. Offline chỉ lưu và hiển thị PROVISIONAL, không dùng chữ ACCEPTED chính thức. Chỉ cho phép quy trình vào tạm tại một cổng/thiết bị được organizer chỉ định, với key/cache đã chuẩn bị; nếu không đủ điều kiện thì yêu cầu online/đối chiếu thủ công không sửa audit. Không bảo đảm ngăn trùng vật lý giữa nhiều thiết bị mất mạng.",
+      "decision": "Online là quyết định cuối cùng. Mỗi event có tối đa một event-scoped ACTIVE device được chỉ định làm authority admission provisional offline. Organizer/Admin designation khi đang online; device identity, key/cache và dữ liệu verify phải chuẩn bị trước network loss; device không tự designate offline. Device khác chỉ admission online. Không handover offline không an toàn; replacement chỉ hoạt động offline sau khi authority trước đã kết thúc an toàn hoặc cessation được xác lập theo controlled documented procedure; nếu chưa xác nhận thì replacement online-only. Thiếu/sai key/cache, known cancellation/revocation hoặc thiếu designation thì không provisional. Local result luôn PROVISIONAL; server adjudication cuối; không cam kết uniqueness vật lý toàn cục khi partition.",
       "rationale": "Giữ offline-first nhưng giới hạn quyền vận hành.",
       "trace": "CHK-06,CHK-07,CHK-08"
     },
@@ -4962,8 +5632,8 @@
     {
       "id": "PD-08",
       "topic": "Identity",
-      "decision": "Email xác minh bắt buộc khi reserve/waitlist/pay mới; sử dụng email chuẩn hóa chữ thường, trim. Tài khoản ACTIVE mới thực hiện thao tác được bảo vệ. Token access mặc định 15 phút, refresh 7 ngày, rotation; reset/lock thu hồi refresh. Thay đổi role/email verified phản ánh ở token mới; không hứa thu hồi tức thời token đã cấp. Với khóa tài khoản/thu role, mọi thao tác ghi nhạy cảm và đọc quản trị phải kiểm tra quyền hiện hành (fail closed khi không xác minh được), không chỉ UI/JWT cũ. Không cho hạ role/khóa ADMIN ACTIVE cuối cùng. Chỉ tắt email verification trong dev/demo cô lập, không áp dụng cho nghiệm thu.",
-      "rationale": "Bảo vệ dữ liệu, xác định rõ delta so với JWT snapshot; tránh mất quản trị.",
+      "decision": "ACTIVE unverified accounts may log in with email_verified=false; verification gates new reserve, waitlist enrollment and new payment creation, not recovery or existing payment obligation resolution. Protected operations check current account status, role and ownership. USER/ORGANIZER lock after five consecutive failed password attempts. An ADMIN locks automatically at that threshold only when another ACTIVE ADMIN remains. The final ACTIVE ADMIN remains ACTIVE and receives a fixed 15-minute password-login throttle: return 429 with Retry-After, issue no token, do not extend an active throttle, and do not revoke existing sessions solely due to attacker-triggered failures. On expiry, clear the throttle and failure window before the next eligible attempt. Successful authorized password reset clears failure and throttle state. Administrative lock/role removal of the last ACTIVE ADMIN returns 409. Automatic lockout and every other mutation that can reduce ACTIVE ADMIN count use the shared database serialization guard. Retain request-source rate limiting; final-admin targeted denial-of-service risk remains.",
+      "rationale": "Bảo vệ dữ liệu, xác định rõ delta so với JWT snapshot; tránh mất quản trị. Controlled change CR-IDN-001/002, BA v2.1.1.",
       "trace": "IDN-01,IDN-02,IDN-03,IDN-04,IDN-05,IDN-08,IDN-11,IDN-12,RES-01,PAY-01"
     },
     {
@@ -4990,7 +5660,7 @@
     {
       "id": "PD-12",
       "topic": "Refund và tài chính",
-      "decision": "Hoàn toàn phần VNPay theo reservation, ADMIN thực hiện, lý do bắt buộc; không thu phí nền tảng, không partial refund. Yêu cầu tự nguyện khi event chưa hủy: trước startsAt ít nhất 24h (now <= startsAt−24h), tất cả vé sống chưa có ACCEPTED, payment COMPLETED. Nếu event CANCELLED hoặc REFUND_REQUIRED do thu muộn/không cung cấp vé: được xử lý bất kể cutoff; không tự hoàn cho MOCK/FREE/GUEST vì không thu tiền thật. Trong trạng thái đang refund chưa rõ, khóa chuyển nhượng/check-in vé liên quan; chỉ ghi REFUNDED khi provider xác nhận đúng toàn bộ số tiền. VOID là thu hồi quyền, không chứng minh hoàn tiền; không cho sửa trạng thái REFUNDED thủ công trên vé có payment VNPay chưa xác nhận. UI hiển thị pending/needs attention riêng; 20s trước khi hỏi lại; không gửi refund lặp mù. Báo cáo chỉ dùng tiền xác nhận. Không tăng quota vì void/refund vé đã phát hành (quota tiêu thụ lịch sử), riêng hold chưa phát hành được giải phóng đúng một lần.",
+      "decision": "Giữ full VNPay refund, ADMIN workflow, evidence/reason, provider-confirmed full refund trước REFUNDED; không giả tiền MOCK/FREE/GUEST. Khi collection unresolved, giữ protected hold/record; SLA không tự đổi trạng thái. BAQ-009 operational targets: alert acknowledge ≤24h; appropriate resolution action ≤48h từ lúc xác định obligation. Đây là mục tiêu vận hành đồ án, không bảo đảm thời gian settlement ngân hàng.",
       "rationale": "TO-BE: chính sách hoàn tiền đồ án, không phải cam kết merchant thực tế; cần sandbox.",
       "trace": "PAY-07,PAY-10,TKT-06,RPT-01"
     },
@@ -5018,22 +5688,22 @@
     {
       "id": "PD-16",
       "topic": "Giá, coupon, guest",
-      "decision": "Tiền nguyên 1/100 VND, không float; giá không âm; quote chỉ tham khảo trước reserve, không giữ quota. Reserve chốt giá/coupon; 1 redemption/reservation, hủy hold đủ điều kiện hoàn lại đúng một lần; refund sau issuance không hoàn redemption. Percent 1..100, fixed cents trên đơn vị, discount không vượt gross. Coupon code uppercase 3..40 A-Z0-9_-; unique event. Gói 1..20 vé, quota/cap đếm từng vé. Guest 1..200, all-or-none, giá 0, quota lịch sử, cho DRAFT hoặc PUBLISHED chưa kết thúc; không vượt ưu tiên waitlist đang hợp lệ.",
+      "decision": "Tiền dùng integer monetary units, không floating-point. Với discounted total T và N physical tickets, stable order là ordinal vé trong reservation (1..N): base=floor(T/N), remainder=T mod N; remainder vé đầu theo thứ tự đó nhận base+1, còn lại base; allocation sum=T. Coupon redemption, bundle, guest và quota giữ các quy tắc dưới đây.",
       "rationale": "Giữ chính sách tài liệu; chốt rounding và sự ưu tiên.",
       "trace": "TYP-01,TYP-02,RES-01,CPN-01,CPN-02,CPN-03,GST-01"
     },
     {
       "id": "PD-17",
       "topic": "Phục hồi và thông báo",
-      "decision": "Payment/issuance bất đồng bộ: không coi callback trình duyệt là thành công. Nếu COMPLETED chưa có ISSUED, hiển thị “đã thanh toán, đang phát hành”; job/consumer phục hồi idempotent. Sau 30s chưa xong cho refresh, sau 5 phút hiện cần hỗ trợ kèm reservationId; không bắt thanh toán lại. Email lỗi không rollback quyền; initial attempt và tối đa 3 retry sau 1/5/15 phút cho lỗi transient, lưu trạng thái, cho resend có rate limit. Cancellation thông báo người giữ vé/owner bị ảnh hưởng, dedup theo event+recipient+loại thông báo.",
+      "decision": "Payment/issuance bất đồng bộ: không coi callback trình duyệt thành công. Giữ retry và notification policy. Late provider callback đã xác minh phải xử lý bất kể cửa sổ reconciliation; unresolved transaction có durable alert/follow-up; không tự kết luận FAILED/REFUNDED khi SLA elapsed. Chi tiết cadence và ADMIN disposition theo PD-12/PAY-06/PAY-10.",
       "rationale": "Giữ reliability và thêm mục tiêu UX/retry rõ.",
       "trace": "TKT-01,TKT-08,NTF-01,NTF-02,PAY-03"
     },
     {
       "id": "PD-18",
       "topic": "Validation và vận hành",
-      "decision": "Validation chung: trim tên, không rỗng; email hợp lệ <=254 ký tự; password 8..128 (không trim); fullName/holderName/label 1..120; event name 1..160, venue <=200, description <=4000, reason 1..500; UUID đúng dạng; timestamps ISO-8601 có offset, lưu UTC. Giới hạn số phải là integer trong range, không ép chuỗi/float âm. Trường không gửi khi PATCH giữ nguyên; không ghi ownership/price từ client. Validation server bắt buộc, UI trợ giúp. Không log secrets.",
-      "rationale": "Đặt chuẩn TO-BE cho field chưa được docs định lượng, không khẳng định DTO hiện có giống.",
+      "decision": "Validation: email is trimmed/normalized according to the existing identity contract and <=254 characters. Password length is 8..128 Unicode code points, counted without trimming, case conversion or Unicode normalization. Full name is trimmed first, then must contain 1..120 Unicode code points. Other existing field constraints remain: holderName/label 1..120, event name 1..160, venue <=200, description <=4000, reason 1..500; UUID valid; timestamps ISO-8601 with offset and stored UTC. Numeric limits are integers within range; PATCH omission preserves the field; ownership/price are server-owned. Server validation is authoritative; Web and Mobile mirror password code-point counting and preserve exact input. Reject invalid input before prohibited state mutation. Never log secrets.",
+      "rationale": "Đặt chuẩn TO-BE cho field chưa được docs định lượng, không khẳng định DTO hiện có giống. Controlled change CR-IDN-001/002, BA v2.1.1.",
       "trace": "ALL"
     }
   ],
@@ -5044,6 +5714,14 @@
     "For malformed batch return 400 before processing; valid item business rejections use outcome, replay misuse returns per-item protocol conflict {idempotencyKey, errorCode: IDEMPOTENCY_CONFLICT, status:409} in the same ordered array. If infrastructure fails, clients retry only unacknowledged UUIDs. Single misuse 409 without disclosure.",
     "Initial notification attempt plus at most three transient retries (1, 5, 15 minutes after previous failed attempt). Unresolved after retry remains visible; no assertion of exactly-once SMTP.",
     "Cancellation stops new purchases and online entry; existing paid-issued entitlement retains monetary history and creates an admin refund obligation, unfulfilled verified capture becomes REFUND_REQUIRED; unresolved capture/hold preserved until verified terminal outcome.",
-    "Physical quota is historical consumed entitlement; transfer does not add, refund/void after issue does not release. Report live eligible count and accepted entries separately."
+    "Physical quota is historical consumed entitlement; transfer does not add, refund/void after issue does not release. Report live eligible count and accepted entries separately.",
+    "BA v2.1 reservation precedence for structurally valid requests: invalid JWT 401; inactive/unauthorized account 403; unverified email 403; missing/out-of-scope resource 404; ineligible sales state/window 409; active cap 429; physical quota 409; waitlist priority conflict 409; invalid coupon 400. Transport validation and rate limiting are separate.",
+    "BA v2.1 logout accepts well-formed active/revoked/expired refresh tokens idempotently with 204; missing/malformed input 400; persistence uncertainty cannot be reported as confirmed server revocation.",
+    "BA v2.1 late payment operations retain unresolved holds/records; normal reconciliation every 60s, alert at 5m, fast late checks for 30m after closure then bounded approximately hourly checks through 24h when supported; ADMIN queue after 24h. Verified callbacks are processed at any time. Provider capability must be confirmed in architecture/sandbox work.",
+    "BA v2.1 offline admission permits one ACTIVE designated event device only; designation is online and pre-provisioned; replacement requires documented confirmation of prior authority cessation; server adjudication is final and no global uniqueness guarantee is made during partition.",
+    "BA v2.1 bundle rounding uses integer units with base=floor(T/N), remainder=T mod N, assigns base+1 to the first remainder tickets in stable order, and requires sum=T.",
+    "BA v2.1 bundle rounding uses integer units ordered by reservation ticket ordinal 1..N with base=floor(T/N), remainder=T mod N, assigns base+1 to first remainder tickets, and requires sum=T.",
+    "BA v2.1.1 CR-IDN-001: ordinary USER/ORGANIZER lock after five consecutive wrong passwords; ADMIN auto-lock only with another ACTIVE ADMIN; final ACTIVE ADMIN remains ACTIVE and enters a fixed 15-minute password-login throttle returning 429 Retry-After. No throttle extension, token issuance, or session revocation solely due to attacker failures. Expiry resets the failure window deterministically; authorized password reset clears throttle and failures. All admin-count-reducing mutations share one PostgreSQL serialization guard. Retain request-source rate limiting and document targeted DoS risk.",
+    "BA v2.1.1 CR-IDN-002: password 8..128 Unicode code points, with no trim/case conversion/normalization; fullName is trimmed first then validated at 1..120 code points; existing normalized email contract and maximum 254 remain. Server validation is authoritative; Web/Mobile mirror password counting. Invalid input causes no prohibited mutation."
   ]
 }

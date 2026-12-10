@@ -1,6 +1,6 @@
 # BA-19 — Scope corrections and intentional TO-BE deltas
 
-**BA Baseline v2.0 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
 
 This is the BA review of v1.2, not Codex implementation audit. Existing API and docs are AS-IS evidence; target changes below must be compared against code, not automatically called missing.
 

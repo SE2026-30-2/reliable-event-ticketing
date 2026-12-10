@@ -1,6 +1,6 @@
 # BA-02 — Product Requirements Document
 
-**BA Baseline v2.0 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
 
 ## Product vision
 Một hệ thống giúp người mua sở hữu vé đúng quyền, organizer quản lý được nguồn cung và doanh thu, nhân viên cổng xác thực được vé ngay cả khi kết nối gián đoạn, đồng thời không che giấu trạng thái chưa chắc chắn.
@@ -22,6 +22,9 @@ Một hệ thống giúp người mua sở hữu vé đúng quyền, organizer q
 | Receive | View ticket QR | Chỉ issued eligible, email bổ trợ | Paid-not-issued retry/recovery, resend; TKT-01/03/04/08 |
 | Attend | Present QR | Server outcome chính thức | Provisional offline, sync conflict; CHK-04..09 |
 | Exceptions | Transfer/refund/cancel | Quyền và tiền không mâu thuẫn | TKT-05/06, EVT-10, PAY-07/10 |
+
+## BA v2.1.1 operating decisions
+ACTIVE users may sign in before email verification so they can recover access, resend verification and resolve existing payment obligations. Verification is required before creating a new reservation, waitlist entry or payment. Reservation rejection precedence is fixed in the SRS and decision table. Payment uncertainty remains visible and durable through the defined ADMIN follow-up. Offline provisional admission has one online-designated device per event. Bundle totals use integer arithmetic and stable remainder allocation.
 
 ## MVP and full-release
 MVP Must được đánh dấu trong catalog/backlog; Should vẫn in scope full release. Ưu tiên risk-first: quota/payment/QR/authorization trước polish. Không mở rộng seat-map, public resale hay social login. Web/mobile parity theo capability không pixel parity.

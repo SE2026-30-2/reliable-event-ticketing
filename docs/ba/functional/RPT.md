@@ -1,6 +1,6 @@
 # FSD — Reporting & Analytics
 
-**BA Baseline v2.0 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -13,7 +13,7 @@
 | Priority / origin | Must / RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES |
 | Precondition | Đúng quyền |
 | Input | eventId,JWT |
-| Target behavior | Owner/Admin report quota/issued/reserved/remaining, guest/refund/void/current eligible/checkedIn unique, revenue từ payment captured/refunded confirmed; count lịch sử quota khác current ISSUED; no QR. |
+| Target behavior | Owner/Admin report quota/issued/reserved/remaining, guest/refund/void/current eligible/checkedIn unique, verified captured/refunded money, và unresolved/refund-required obligation riêng. Unresolved obligation không được tính là refunded hoặc giảm collected history. Count lịch sử quota khác current ISSUED; no QR. |
 | Success postcondition | collected5000000, refunded5000000, net0; guest không tăng tiền. |
 | Failure guarantee | 404; không lộ dữ liệu. |
 | Interface audit lead | GET /api/manage/events/{eventId}/report |
@@ -28,6 +28,7 @@
 | AC-RPT-01-01 / TC-RPT-01-01 | Một paid 5000000, một FREE, một GUEST, paid refunded confirmed | report | collected5000000, refunded5000000, net0; guest không tăng tiền. |
 | AC-RPT-01-02 / TC-RPT-01-02 | B đọc report A | GET | 404; không lộ dữ liệu. |
 | AC-RPT-01-03 / TC-RPT-01-03 | Payment REFUND_REQUIRED/timeout chưa confirmed | report | không cộng refunded; không suy giá hiện tại thành doanh thu. |
+| AC-RPT-01-04 / TC-RPT-01-04 | Payment unresolved hoặc REFUND_REQUIRED chưa có provider-confirmed refund | view report | hiển thị obligation/status riêng; refundedCents không tăng cho obligation chưa confirmed; captured history không bị viết lại. |
 
 ### Cross-layer acceptance obligations
 - **BE**: Thực thi target behavior và policy ở server; xác minh identity/ownership/state, không tin dữ liệu tự khai.
@@ -35,7 +36,6 @@
 - **WEB**: Hiển thị action đúng quyền/trạng thái, input validation, loading/empty/error, không lặp thao tác; AC quan sát được.
 - **MOBILE**: Cùng behavior Web/API; native offline/storage/camera/payment/share phải kiểm tra thật nếu áp dụng.
 - **QA**: Thực thi các TC liên kết, lưu build SHA, fixture, actual, oracle và bằng chứng; chưa chạy.
-
 ## FEAT-RPT-02 — Xuất CSV
 
 | Thuộc tính | Đặc tả |

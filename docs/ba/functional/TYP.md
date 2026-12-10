@@ -1,6 +1,6 @@
 # FSD — Ticket Type & Inventory
 
-**BA Baseline v2.0 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -13,7 +13,7 @@
 | Priority / origin | Must / RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES |
 | Precondition | Sự kiện thuộc quyền quản lý; quota >=1 |
 | Input | eventId,name,priceCents,quota,validFrom,validUntil,maxEntries=1,bundleSize=1 |
-| Target behavior | Owner/Admin, event không hủy/kết thúc; price integer>=0, quota>=1, validFrom<validUntil, window trong thời gian event (cho phép bằng start/end); maxEntries 1..50,bundleSize 1..20; bundleSize<=quota; cấu hình đã bán không sửa trong release. |
+| Target behavior | Owner/Admin tạo loại vé với các giới hạn integer đã định. Giá và phân bổ bundle dùng integer monetary units; discounted total được chia cho physical ticket theo stable order, base=floor(T/N), remainder=T mod N, vé đầu remainder nhận base+1. Không floating-point; tổng ticket allocations bằng discounted total. |
 | Success postcondition | 201; issued/reserved=0, remaining10. |
 | Failure guarantee | 400; không tạo type. |
 | Interface audit lead | POST /api/event/{eventId}/ticket-types |
@@ -36,7 +36,6 @@
 - **WEB**: Hiển thị action đúng quyền/trạng thái, input validation, loading/empty/error, không lặp thao tác; AC quan sát được.
 - **MOBILE**: Cùng behavior Web/API; native offline/storage/camera/payment/share phải kiểm tra thật nếu áp dụng.
 - **QA**: Thực thi các TC liên kết, lưu build SHA, fixture, actual, oracle và bằng chứng; chưa chạy.
-
 ## FEAT-TYP-02 — Xem loại vé và báo giá
 
 | Thuộc tính | Đặc tả |

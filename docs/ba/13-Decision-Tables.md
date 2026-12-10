@@ -1,22 +1,25 @@
 # BA-13 — Business decision tables
 
-**BA Baseline v2.0 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
 
-Read tables top-down within each action. Validate request format first; authorization before reading/replaying protected resources; all failed mutations must leave invariant unchanged. Business outcomes for check-in use structured 200, protocol misuse uses conflict.
+Read tables top-down within each action. Transport-level parsing/shape validation and transport rate limits are handled separately. For structurally valid reserve requests, apply the business precedence below exactly. Authorization precedes protected resource reads; all rejected mutations leave every invariant unchanged. Business outcomes for check-in use structured 200, protocol misuse uses conflict.
 
 ## Reserve or promote (FR-RES-01..05, WLT-03, GST-01)
 | Condition | Decision | Effect |
 | --- | --- | --- |
-| No/invalid JWT | 401 | No mutation |
-| Insufficient role/locked/unverified per policy | 403 | No mutation |
-| Unknown or not visible resource | 404 | No disclosure |
-| Event not sale eligible | 409 | No hold; guest exception DRAFT allowed |
-| quantity/bundle or fields invalid | 400 | No hold |
-| Account activeReserved+N>10 or request rate exceeded | 429 | No hold; direct reserve rate only |
-| Quota insufficient | 409 | Suggest waitlist if applicable |
-| Eligible waiting entry would fit quota | 409 direct/guest | Prioritize first fitting; promotion checks cap |
-| Coupon invalid/exhausted | 400 | No redemption |
+| Structurally malformed transport input | 400 | Reject before business processing; no mutation |
+| Invalid or absent JWT | 401 | No protected resource read or mutation |
+| Account not currently ACTIVE/authorized | 403 | No mutation |
+| Account email unverified | 403 | This check precedes resource/window checks |
+| Resource missing or unavailable under visibility/ownership rules | 404 | No disclosure |
+| Event outside eligible sales state/window | 409 | No hold; unverified account already received 403 |
+| Active reservation cap exceeded | 429 | No hold |
+| Physical quota insufficient | 409 | No inventory change |
+| Eligible waitlist priority conflict | 409 | No direct/guest quota claim |
+| Invalid coupon | 400 | No redemption |
 | All pass | 201 RESERVED or ISSUED GUEST | Atomic quota, snapshot, one redemption when applicable |
+
+The ordered checks apply to otherwise structurally valid reserve requests. Invalid JWT wins over every business condition; an unverified account outside the sales window receives 403. HTTP transport rate limiting remains a separate gate. `ownerEmail` supplied by a client is ignored; owner is the authenticated subject.
 
 ## Payment create / settlement
 | Condition | Decision | Effect |
@@ -31,6 +34,9 @@ Read tables top-down within each action. Validate request format first; authoriz
 | Verified terminal no collection | FAILED | Release eligible hold |
 | Timeout/unverified provider | PENDING/unchanged | Reconcile; no premature release |
 | Verified collection, no fulfillment | REFUND_REQUIRED | Track obligation; no new issue |
+| Verified late callback after any query window | Process callback | Deduplicate; verified facts are not discarded by elapsed time |
+| Provider result unresolved | Keep unresolved | Protect hold/record; never auto-fail or auto-refund on SLA |
+| Unresolved 5m / follow-up >24h | Durable alert / ADMIN queue | Ack target 24h; resolution-action target 48h from identified obligation |
 | Persistence failure | 5xx | No success acknowledgment; rollback/retry |
 
 ## Refund / void
@@ -61,6 +67,8 @@ Read tables top-down within each action. Validate request format first; authoriz
 | Ticket void/refunded/transferred or refund unresolved | 200 TICKET_VOIDED | Audit, no entry |
 | All entries used | 200 DUPLICATE | Audit, no entry |
 | Eligible | 200 ACCEPTED | Allocate next entry number atomically |
+
+Offline provisional admission requires one ACTIVE event-designated device prepared while online. A replacement remains online-only until the previous authority is safely ended or cessation is established through the documented controlled procedure. Defensive conflicting queue tests do not authorize multiple offline devices.
 
 ## Transfer
 Wrong owner→404; not ISSUED, already used, event canceled, refund unresolved, same recipient, count>=2 or now>=cutoff→409; malformed email→400. All pass → atomic replacement, old QR rejected, new QR only recipient's account/delivery, same entitlement/quota. Race with check-in/void/refund must never create both new and invalidated rights.

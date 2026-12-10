@@ -1,6 +1,6 @@
 # BA-14 — Business process maps
 
-**BA Baseline v2.0 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
 
 These are Mermaid swimlane-like flowcharts (BPMN-inspired), not executable BPMN 2.0 XML. Gateways express business decisions. For precise guards, see decision/state tables.
 
@@ -102,10 +102,16 @@ flowchart TD
 ```
 
 ## BP-06 — Identity lifecycle
-Register → verify token → ACTIVE verified → login/refresh rotate → logout. Failed login 5→LOCKED; verified password reset unlocks and revokes refresh; ADMIN lock/unlock/role updates are audited and last-active-admin protected. Current role/lock authority is checked at protected operations.
+Register → ACTIVE unverified → login with `email_verified=false` → resend/verify → verified account. Unverified users can browse public events/profile and logout; new reserve, waitlist enrollment and payment creation require verification. Existing payment obligation recovery/resolution remains available subject to current status, role and ownership. Failed login 5→LOCKED; password reset is one-time and atomically updates credentials/token state; ADMIN lock/unlock/role updates are audited and last-active-admin protected. Current role/lock authority is checked at protected operations.
 
 ## BP-07 — Reporting
 Authorized event scope → read inventory/financial/entry data → derive totals and calendar buckets → render dashboards → export safe CSV. Analytics failures independent from checkout/report. No raw QR/secret export; actual money confirmed only.
 
 ## BP-08 — Event cancellation
 Stop selling/admission first → create durable obligations and notification requests → release unpaid hold only → reconcile pending → record late capture/fulfillment failure → admin refund confirmed full → revoke rights and update reporting → keep evidence. Do not automatically call external refund in bulk. Staff offline may have stale information, organizer must stop provisional admission when cancellation known.
+
+## BP-09 — Unresolved payment follow-up
+Reconcile eligible pending payments every 60 seconds → create durable alert at 5 minutes if unresolved → protect the hold while collection is uncertain → check late collection frequently for 30 minutes after expiry closure → perform bounded approximately hourly follow-up through 24 hours only where the verified provider interface supports it → move unresolved risk records into the ADMIN queue after 24 hours. Process verified callbacks at any time. ADMIN acknowledges alerts within 24 hours and takes an evidence-backed resolution action within 48 hours of identifying a refund obligation. Elapsed time never fabricates FAILED, REFUNDED or resolution.
+
+## BP-10 — Offline authority preparation
+Authorized Organizer/ADMIN designates one event device while online → provision identity/key/cache → use PROVISIONAL only on that device during network loss → sync by UUID → server adjudicates. A replacement stays online-only until the previous authority safely ends or documented controlled procedure establishes cessation.

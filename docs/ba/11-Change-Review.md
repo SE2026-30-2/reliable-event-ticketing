@@ -1,9 +1,20 @@
 # BA-11 — Requirements change management and risk register
 
-**BA Baseline v2.0 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
 
 ## Decision governance
-18 policy decisions are closed for this course baseline by delegated BA. No per-policy approval from user required. Future change must use CR; Codex cannot reinterpret requirement to match defective implementation. New external obligations/production financial or legal policies are out of scope and require actual responsible person. Do not invent historical approvals.
+18 policy decisions are closed for this course baseline by delegated BA. CR-IDN-001 and CR-IDN-002 are approved for BA v2.1.1 under the user's controlled-change authorization; implementation, stakeholder acceptance and UAT remain unverified. Future changes use the CR process; do not reinterpret requirements to match defective implementation. New external obligations/production financial or legal policies remain out of scope and require the responsible person.
+
+## Approved changes in BA v2.1.1
+
+| CR | Affected policy/rules | Scope | Decision |
+| --- | --- | --- | --- |
+| CR-IDN-001 | PD-08, BRule-025; FR-IDN-02, FR-IDN-11, FR-IDN-12 | Failed-password lockout, final ACTIVE ADMIN availability, transaction serialization and security event semantics | USER/ORGANIZER lock after five consecutive failures; ADMIN locks only if another ACTIVE ADMIN remains; final ADMIN instead receives fixed 15-minute 429 Retry-After password throttle. No extension, new tokens, or attacker-triggered session revocation. Expiry/reset clear failure state deterministically. All ADMIN-count-reducing mutations share the same PostgreSQL guard. Retain request-source limiting and document residual targeted DoS risk. |
+| CR-IDN-002 | PD-18, BRule-030; FR-IDN-01, FR-IDN-08 | Password/full-name/email validation and Web/Mobile parity | Password is 8..128 exact Unicode code points, without trim/case conversion/normalization. Trim fullName then count 1..120 code points. Preserve normalized email contract and max 254. Server is authoritative; invalid inputs cause no prohibited mutation. |
+
+Ten stable AC/TC pairs were added; all existing FR and AC IDs remain unchanged.
+See [BA v2.1.1 change history](28-v21-Change-History.md) and the canonical
+requirements for exact cases.
 
 ## Change request template
 CR-ID; date; requester; current requirement/version; problem/evidence; proposed change; affected policy/FR/AC/NFR; impact on DB/API/BE/Web/Mobile/test; alternatives; business risk and migration; BA decision + authority; implementation PR; verification evidence; new version. Maintain stable IDs, mark superseded rather than silently renumbering; regenerate projections and validate.

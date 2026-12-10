@@ -1,6 +1,6 @@
 # FSD — Device Management
 
-**BA Baseline v2.0 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -13,7 +13,7 @@
 | Priority / origin | Must / RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES |
 | Precondition | Organizer gắn với sự kiện của mình; ADMIN có thể toàn cục |
 | Input | label,eventId optional ADMIN only |
-| Target behavior | Owner event/Admin cấp device ACTIVE và key high entropy một lần; store hash; organizer bắt buộc event; key không log; display/copy once. |
+| Target behavior | Organizer đăng ký device cho owned event; thiếu eventId trả 403; event của Organizer khác trả 404. ADMIN được đăng ký global device không có eventId. Chỉ một event-scoped ACTIVE device được chỉ định offline admission mỗi event; designation chỉ khi authorized và online. Key raw chỉ trả một lần; lưu hash; list không lộ raw key/hash. |
 | Success postcondition | 201, key một lần, device scope A. |
 | Failure guarantee | 403/404; không tạo device. |
 | Interface audit lead | POST /api/checkin/devices |
@@ -26,8 +26,12 @@
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-CHK-01-01 / TC-CHK-01-01 | A quản lý event A | register device | 201, key một lần, device scope A. |
-| AC-CHK-01-02 / TC-CHK-01-02 | Organizer thiếu eventId hoặc dùng event B | register | 403/404; không tạo device. |
+| AC-CHK-01-02 / TC-CHK-01-02 | Organizer đăng ký nhưng thiếu eventId | register | 403; không tạo device. |
 | AC-CHK-01-03 / TC-CHK-01-03 | ADMIN tạo global device | register rồi GET list | global eventId null; key không xuất hiện lại. |
+| AC-CHK-01-04 / TC-CHK-01-04 | Organizer A tham chiếu event thuộc Organizer B | register | 404; không tạo device. |
+| AC-CHK-01-05 / TC-CHK-01-05 | ADMIN đăng ký thiết bị global không eventId | register | 201; scope global; key chỉ hiển thị một lần. |
+| AC-CHK-01-06 / TC-CHK-01-06 | Event đã có ACTIVE offline-designated device | Organizer/Admin thử designation device thứ hai | 409; event vẫn chỉ có tối đa một ACTIVE offline authority. |
+| AC-CHK-01-07 / TC-CHK-01-07 | Organizer/Admin đang online và device thuộc event được authorize, chưa có offline authority ACTIVE | register và designate device | device được designation duy nhất cho event; identity/key/cache cần thiết được provision trước khi cho phép offline admission. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.
@@ -36,7 +40,6 @@
 - **WEB**: Hiển thị action đúng quyền/trạng thái, input validation, loading/empty/error, không lặp thao tác; AC quan sát được.
 - **MOBILE**: Cùng behavior Web/API; native offline/storage/camera/payment/share phải kiểm tra thật nếu áp dụng.
 - **QA**: Thực thi các TC liên kết, lưu build SHA, fixture, actual, oracle và bằng chứng; chưa chạy.
-
 ## FEAT-CHK-02 — Xem thiết bị
 
 | Thuộc tính | Đặc tả |
@@ -59,8 +62,9 @@
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-CHK-02-01 / TC-CHK-02-01 | A có2 devices | list event A | 2 records không có key/hash. |
-| AC-CHK-02-02 / TC-CHK-02-02 | Organizer bỏ eventId hoặc event B | list | 403/404; không lộ devices. |
+| AC-CHK-02-02 / TC-CHK-02-02 | Organizer list devices nhưng thiếu eventId | list | 403; không lộ dữ liệu device. |
 | AC-CHK-02-03 / TC-CHK-02-03 | ADMIN list global/all | GET | thiết bị global và scoped, không có raw key/hash. |
+| AC-CHK-02-04 / TC-CHK-02-04 | Organizer A list device của event thuộc Organizer B | list | 404; không lộ dữ liệu device. |
 
 ### Cross-layer acceptance obligations
 - **BE**: Thực thi target behavior và policy ở server; xác minh identity/ownership/state, không tin dữ liệu tự khai.
@@ -68,7 +72,6 @@
 - **WEB**: Hiển thị action đúng quyền/trạng thái, input validation, loading/empty/error, không lặp thao tác; AC quan sát được.
 - **MOBILE**: Cùng behavior Web/API; native offline/storage/camera/payment/share phải kiểm tra thật nếu áp dụng.
 - **QA**: Thực thi các TC liên kết, lưu build SHA, fixture, actual, oracle và bằng chứng; chưa chạy.
-
 ## FEAT-CHK-03 — Thu hồi thiết bị
 
 | Thuộc tính | Đặc tả |

@@ -1,6 +1,6 @@
 # BA-27 — Contract delta and compatibility review
 
-**TO-BE decisions for course baseline v2.0; no implementation status assigned.**
+**TO-BE decisions for course baseline v2.1; no implementation status assigned.**
 
 GET /api/event?q=&category=&page=&size= và GET /api/manage/events?page=&size= là target paged contract khi page hoặc size được gửi: {content,page,size,totalElements,totalPages}; page mặc định 0, size mặc định 20/max100; filter trước page; stable sort. Để không phá client cũ, khi không truyền page/size vẫn chấp nhận dạng list legacy (public tối đa 100 theo API docs); cả Web/Mobile target gọi paged contract. POST /api/event/{eventId}/views nhận {viewId: UUID} cho target, response 200 empty; ghi dedup event+viewId; client cũ không có viewId chỉ có thể được giữ trong giai đoạn chuyển đổi có ghi nhận, không được đánh dấu đáp ứng dedup. Upload multipart field file trả url do server sinh (relative URL /api/event-images/{id} hợp lệ); URL nhập ngoài phải HTTPS. Phân trang và viewId là intentional contract deltas, cần update cả hai clients và contract tests.
 
@@ -22,3 +22,9 @@ GET /api/event?q=&category=&page=&size= và GET /api/manage/events?page=&size= l
 | Delivery/recovery | no duplicate logical issue, visible pending, retry state | preserve existing internal event contracts where possible, migrate only if necessary |
 
 Do not force a specific schema/architecture in BA. Codex audits actual delta, plans versioned changes and migration/backward compatibility before implementation.
+
+
+## BA v2.1.1 controlled identity deltas
+- Login can return 429 with `Retry-After` for the final ACTIVE ADMIN password throttle; previous client assumptions treating all fifth failures as 423 must be revised. Ordinary lock remains 423.
+- Password and newPassword length means 8..128 Unicode code points, preserving the exact input. FullName is trimmed then counted at 1..120 code points. Email contract is unchanged.
+- No route, request field name, response DTO or database schema is changed by this BA revision. Proposed internal authority route remains a design item.

@@ -1,6 +1,6 @@
 # BA-05 — Use case specifications
 
-**BA Baseline v2.0 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
 
 ## Use case overview
 ```mermaid
@@ -66,7 +66,7 @@ Actor: Staff. Preconditions: Cache ready; designated gate. Trigger: actor starts
 
 **Main flow:** Network lost → local verify → durable queue → provisional display → reconnect → batch → reconcile ACKs and conflict.
 
-**Extensions:** No cache no provisional pass; network interrupted retry same UUID; after window reject; multi-device duplicate risk visible.
+**Extensions:** No cache or non-designated device means no provisional admission; network interrupted retry same UUID; sync at/after validUntil rejects; defensive conflicting-queue tests do not authorize multiple offline devices.
 
 **Postcondition:** only the eligible terminal result commits; for unresolved cases durable intermediate state remains, and for rejection no prohibited mutation. See individual FSD acceptance for exact state.
 
@@ -88,9 +88,9 @@ Trace: TKT-03,05,CHK-05,NTF-01.
 
 Actor: Admin/System. Preconditions: Payment record and verified evidence. Trigger: actor starts relevant action / scheduled job for system actor.
 
-**Main flow:** Lookup → classify PENDING/late success/eligible refund → persist refund request → provider call → query if ambiguous → confirm → update rights/report.
+**Main flow:** Lookup → classify PENDING/late success/eligible refund → durable alert at 5 minutes → bounded follow-up/ADMIN queue → persist refund request or evidence-backed disposition → provider call/query where supported → confirm only on provider evidence → update rights/report.
 
-**Extensions:** Timeout not failure; no blind refund retry; invalid auth denied; voluntary cutoff; canceled event exception; no money for FREE/MOCK.
+**Extensions:** Timeout/SLA is not terminal; no blind refund retry; query capability must be verified; invalid auth denied; voluntary cutoff; canceled event exception; no money for FREE/MOCK.
 
 **Postcondition:** only the eligible terminal result commits; for unresolved cases durable intermediate state remains, and for rejection no prohibited mutation. See individual FSD acceptance for exact state.
 
@@ -98,11 +98,13 @@ Trace: PAY-03..07,09,10,TKT-06,EVT-10,RPT-01.
 
 ## UC-07 — Danh sách chờ
 
-Actor: Buyer/System. Preconditions: Verified buyer; not enough quota; sale open. Trigger: actor starts relevant action / scheduled job for system actor.
+Actor: Buyer/System. Preconditions: ACTIVE verified buyer; not enough quota; sale open. Trigger: actor starts relevant action / scheduled job for system actor.
 
 **Main flow:** Join WAITING → job chooses earliest fitting and account cap → real offer hold → notification → pay or decline/expire → terminal state.
 
 **Extensions:** Cap exceeded, duplicate entry; large entry retains place; pending payment protected; event cancel stops offers.
+
+ACTIVE unverified users may login and recover verification, but cannot create a new waitlist entry. A successful waiting-entry cancellation ends WAITING without creating/releasing a reservation; CONVERTED cannot be canceled through this use case.
 
 **Postcondition:** only the eligible terminal result commits; for unresolved cases durable intermediate state remains, and for rejection no prohibited mutation. See individual FSD acceptance for exact state.
 

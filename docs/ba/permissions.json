@@ -1,5 +1,5 @@
 {
-  "version": "2.0",
+  "version": "2.1",
   "source": "12-Role-Permission.md",
   "permissions": [
     {
@@ -23,11 +23,11 @@
     {
       "action": "Own profile/refresh/logout",
       "guest": "No (refresh token separately)",
-      "user": "Own",
-      "organizer": "Own",
+      "user": "Own; ACTIVE unverified included",
+      "organizer": "Own; ACTIVE unverified included",
       "admin": "Own",
       "device": "No",
-      "trace": "IDN-03,04,09"
+      "trace": "IDN-02,03,04,09"
     },
     {
       "action": "Admin list/role/lock",
@@ -39,13 +39,13 @@
       "trace": "IDN-10..12"
     },
     {
-      "action": "Reserve/pay/waitlist/cancel hold",
+      "action": "Reserve/create new payment/waitlist",
       "guest": "No",
       "user": "Verified own",
       "organizer": "Verified own",
       "admin": "Verified own",
       "device": "No",
-      "trace": "RES-01..05,PAY-01..03,WLT-01..02"
+      "trace": "RES-01..05,PAY-01,WLT-01..03"
     },
     {
       "action": "Create event / upload image",
@@ -70,7 +70,7 @@
       "guest": "No",
       "user": "Own",
       "organizer": "Own as buyer",
-      "admin": "All detail/resend explicitly",
+      "admin": "All eligible resend to persisted holderEmail",
       "device": "No",
       "trace": "TKT-03,04"
     },
@@ -102,13 +102,13 @@
       "trace": "PAY-07,09,10"
     },
     {
-      "action": "Create/list/revoke device",
+      "action": "Create/list/revoke/designate device",
       "guest": "No",
       "user": "No",
-      "organizer": "Own event; no global",
-      "admin": "All/global",
+      "organizer": "Own event; one offline authority, designate online",
+      "admin": "All/global; designate online",
       "device": "No",
-      "trace": "CHK-01..03"
+      "trace": "CHK-01..03,06"
     },
     {
       "action": "Submit scans",
@@ -127,6 +127,24 @@
       "admin": "All",
       "device": "No",
       "trace": "RPT-01..03,05"
+    },
+    {
+      "action": "Read or resolve existing payment obligation",
+      "guest": "No",
+      "user": "Own; ACTIVE account",
+      "organizer": "Own; ACTIVE account",
+      "admin": "All within current authority",
+      "device": "No",
+      "trace": "PAY-03,06,07,09,10"
+    },
+    {
+      "action": "Cancel existing hold or waitlist entry",
+      "guest": "No",
+      "user": "Own eligible resource; ACTIVE account",
+      "organizer": "Own eligible resource; ACTIVE account",
+      "admin": "Only where explicitly granted",
+      "device": "No",
+      "trace": "RES-05,WLT-02"
     }
   ]
 }

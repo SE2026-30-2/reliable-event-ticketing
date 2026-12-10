@@ -1,5 +1,5 @@
 {
-  "version": "2.0",
+  "version": "2.1.1",
   "rules": [
     {
       "id": "BRule-001",
@@ -21,7 +21,7 @@
     },
     {
       "id": "BRule-004",
-      "rule": "Verified email bắt buộc mặc định, ACTIVE; demo exception không dùng release.",
+      "rule": "ACTIVE unverified users may login with email_verified=false; verification gates new reserve, waitlist and payment creation, not recovery or existing payment obligation resolution.",
       "policies": "PD-08",
       "trace": "FR-RES-01,FR-WLT-01"
     },
@@ -51,7 +51,7 @@
     },
     {
       "id": "BRule-009",
-      "rule": "Late collection không fulfillment → REFUND_REQUIRED; chỉ confirmed full refund ghi tiền hoàn.",
+      "rule": "Verified late collection without fulfillment creates one durable REFUND_REQUIRED obligation; unresolved collection is never auto-failed/refunded; only provider-confirmed full refund records REFUNDED; ADMIN follows durable alert and 24h/48h operational targets.",
       "policies": "PD-12",
       "trace": "FR-PAY-07,FR-PAY-10"
     },
@@ -69,7 +69,7 @@
     },
     {
       "id": "BRule-012",
-      "rule": "Offline provisional; server commit order, server time; late sync reject.",
+      "rule": "Offline admission is PROVISIONAL and server commit order/time is final; only one event-scoped ACTIVE designated device may admit offline; late sync rejects; no global uniqueness guarantee during partition.",
       "policies": "PD-04,PD-05",
       "trace": "FR-CHK-06,FR-CHK-07"
     },
@@ -93,7 +93,7 @@
     },
     {
       "id": "BRule-016",
-      "rule": "Bundle 1..20; chia net nguyên, dư cho vé đầu.",
+      "rule": "Bundle 1..20; integer net allocation orders physical tickets by reservation ordinal 1..N, uses base=floor(T/N), remainder=T mod N, gives base+1 to first remainder tickets; sum exactly T; no floating-point.",
       "policies": "PD-16",
       "trace": "FR-TYP-01,FR-CPN-03"
     },
@@ -147,7 +147,7 @@
     },
     {
       "id": "BRule-025",
-      "rule": "Access authority current; protect last ADMIN ACTIVE.",
+      "rule": "Current authority is required; preserve the last ACTIVE ADMIN. Ordinary accounts lock after five consecutive wrong passwords; ADMIN automatic lockout is allowed only when another ACTIVE ADMIN remains. Final ADMIN remains ACTIVE under a fixed 15-minute password-login throttle; automatic lockout and all other ADMIN-count-reducing mutations use one shared PostgreSQL serialization guard.",
       "policies": "PD-08",
       "trace": "FR-IDN-11,FR-IDN-12"
     },
@@ -177,7 +177,7 @@
     },
     {
       "id": "BRule-030",
-      "rule": "Field validation server mandatory, owner/price not accepted from client.",
+      "rule": "Server validation is mandatory and precedes prohibited mutations. Password length is 8..128 Unicode code points without trim/case conversion/normalization; fullName is trimmed then validated at 1..120 code points; email retains normalized <=254 contract. Web/Mobile mirror password code-point counting. Owner/price are server-owned.",
       "policies": "PD-18",
       "trace": "FR-RES-01,FR-PAY-01"
     }
