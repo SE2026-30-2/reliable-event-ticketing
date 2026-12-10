@@ -4,14 +4,62 @@
     "version": "2.1.1",
     "canonical_requirements_sha256": "19f3ad2a90a410e93a017c5a9b1d27df50119d44ac776da35e530f23b6a5e401"
   },
-  "scope": "GROUP-A through GROUP-C / WP-01 through WP-08; design artifact, not implementation authorization",
-  "execution_status": "NOT_STARTED",
+  "scope": "GROUP-A through GROUP-C / WP-01 through WP-08; Web-first implementation scope; Mobile excluded; WP-08B deferred to BATCH-05",
+  "execution_status": "IN_PROGRESS",
+  "technical_verification_checkpoint": {
+    "captured_at": "2026-12-10T14:41:29+07:00",
+    "identity_migrations": {
+      "V4": "APPLIED_ON_WP01_DATABASE",
+      "V5": "APPLIED_ON_WP01_DATABASE",
+      "main_identity_service": "V4_AND_V5_APPLIED_SUCCESSFULLY",
+      "main_admin_preserved": true,
+      "existing_users_preserved": 10,
+      "flyway_validation": "PASS",
+      "source_liveness": "PASS"
+    },
+    "live_smoke": {
+      "registration": "PASS",
+      "argon2_hash_prefix": "PASS",
+      "unicode_max_rejection": "PASS",
+      "login": "PASS",
+      "refresh_replay_rejection": "PASS"
+    },
+    "live_authority": {
+      "valid_admin_manage_events": "200",
+      "admin_payment_missing_reservation": "404_EXPECTED_NO_FIXTURE",
+      "stale_role_jwt": "403",
+      "locked_old_jwt": "403",
+      "authority_unavailable_protected": "503",
+      "authority_unavailable_public": "200"
+    },
+    "postgresql_technical": {
+      "refresh_replay": "ONE_WINNER",
+      "email_verification_replay": "ONE_WINNER",
+      "password_reset_replay": "ONE_WINNER",
+      "failed_login_concurrent_attempts": "FINAL_COUNT_2",
+      "audit_role_mutation_rollback": "PASS_NO_AUDIT_NO_ROLE",
+      "last_active_admin_concurrency": "FINAL_ACTIVE_ADMIN_COUNT_1"
+    },
+    "live_lockout": {
+      "ordinary_fifth_attempt": "423",
+      "final_admin_fifth_attempt": "429",
+      "first_final_admin_retry_after": 900,
+      "repeated_final_admin_retry_after": [899, 899],
+      "throttle_no_extension": "PASS"
+    },
+    "remaining_verification": [
+      "Additional independent PostgreSQL Testcontainers/JUnit concurrency suites",
+      "Comprehensive Web logout and session E2E",
+      "WP-08A live valid reservation fixture",
+      "Comprehensive final Web acceptance"
+    ]
+  },
   "tasks": [
     {
       "task_id": "B02-WP01-T01",
       "work_package": "WP-01",
       "title": "Confirm current-authority operation scope and internal contract",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-10",
         "FR-IDN-11",
@@ -50,7 +98,7 @@
       "task_id": "B02-WP01-T02",
       "work_package": "WP-01",
       "title": "Add Identity current-authority resolution for authenticated protected requests",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-10",
         "FR-IDN-11",
@@ -85,7 +133,7 @@
       "task_id": "B02-WP01-T03",
       "work_package": "WP-01",
       "title": "Add protected Identity authority endpoint for Ticketing",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-11",
         "FR-IDN-12",
@@ -123,7 +171,7 @@
       "task_id": "B02-WP01-T04",
       "work_package": "WP-01",
       "title": "Enforce live authority in Ticketing protected request authorization",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-12",
         "FR-PAY-09"
@@ -157,7 +205,7 @@
       "task_id": "B02-WP01-T05",
       "work_package": "WP-01",
       "title": "Add PostgreSQL-backed cross-service stale-authority regression coverage",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-11",
         "FR-IDN-12",
@@ -196,7 +244,7 @@
       "task_id": "B02-WP02-T01",
       "work_package": "WP-02",
       "title": "Add additive Identity administrative audit schema",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-11",
         "FR-IDN-12"
@@ -211,6 +259,8 @@
       ],
       "source_evidence": [
         "backend/identity-service/src/main/resources/db/migration/V1__init.sql",
+        "backend/identity-service/src/main/resources/db/migration/V4__batch02_identity_integrity.sql",
+        "backend/identity-service/src/main/resources/db/migration/V5__batch02_security_events.sql",
         "backend/identity-service/src/main/java/com/ticketing/identity/application/service/AdminUserApplicationService.java"
       ],
       "planned_test_ids": [
@@ -228,7 +278,7 @@
       "task_id": "B02-WP02-T02",
       "work_package": "WP-02",
       "title": "Serialize role/status changes and enforce the last ACTIVE ADMIN invariant",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-11",
         "FR-IDN-12"
@@ -267,7 +317,7 @@
       "task_id": "B02-WP02-T03",
       "work_package": "WP-02",
       "title": "Persist administrative audit atomically with role/status changes",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-11",
         "FR-IDN-12"
@@ -303,7 +353,7 @@
       "task_id": "B02-WP02-T04",
       "work_package": "WP-02",
       "title": "Apply approved lockout policy under the shared last-ACTIVE-ADMIN invariant",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-02",
         "FR-IDN-11",
@@ -349,7 +399,7 @@
       "task_id": "B02-WP02-T05",
       "work_package": "WP-02",
       "title": "Prove admin invariant, audit durability, and rollback on PostgreSQL",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-11",
         "FR-IDN-12"
@@ -393,7 +443,7 @@
       "task_id": "B02-WP03-T01",
       "work_package": "WP-03",
       "title": "Add atomic token consume repository operations and common lock ordering",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-03",
         "FR-IDN-05",
@@ -432,7 +482,7 @@
       "task_id": "B02-WP03-T02",
       "work_package": "WP-03",
       "title": "Make refresh, verification, and reset state changes atomic",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-03",
         "FR-IDN-05",
@@ -495,7 +545,7 @@
       "task_id": "B02-WP03-T03",
       "work_package": "WP-03",
       "title": "Add PostgreSQL token race, rollback, and client single-flight coverage",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-03",
         "FR-IDN-05",
@@ -539,7 +589,7 @@
       "task_id": "B02-WP04-T01",
       "work_package": "WP-04",
       "title": "Implement approved final-ACTIVE-ADMIN throttle policy",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-02",
         "FR-IDN-11",
@@ -587,7 +637,7 @@
       "task_id": "B02-WP04-T02",
       "work_package": "WP-04",
       "title": "Serialize failed attempts, successful reset, threshold status, and required session revocation",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-02"
       ],
@@ -641,7 +691,7 @@
       "task_id": "B02-WP04-T03",
       "work_package": "WP-04",
       "title": "Prove login attempt concurrency on PostgreSQL",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-02"
       ],
@@ -674,7 +724,7 @@
       "task_id": "B02-WP05-T01",
       "work_package": "WP-05",
       "title": "Enforce normalized registration, forgot-password, and reset validation contracts",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-01",
         "FR-IDN-07",
@@ -719,7 +769,7 @@
       "task_id": "B02-WP05-T02",
       "work_package": "WP-05",
       "title": "Implement versioned password encoding with legacy BCrypt verification",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-01",
         "FR-IDN-02",
@@ -757,7 +807,7 @@
       "task_id": "B02-WP05-T03",
       "work_package": "WP-05",
       "title": "Align Web and Mobile field constraints with PD-18",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-01",
         "FR-IDN-07",
@@ -797,7 +847,7 @@
       "task_id": "B02-WP06-T01",
       "work_package": "WP-06",
       "title": "Add exact self-profile projection and deterministic ADMIN pagination",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-09",
         "FR-IDN-10"
@@ -836,7 +886,7 @@
       "task_id": "B02-WP07-T01",
       "work_package": "WP-07",
       "title": "Implement accurate Web and Mobile logout result and cleanup behavior",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-IDN-04"
       ],
@@ -876,7 +926,7 @@
       "task_id": "B02-WP08A-T01",
       "work_package": "WP-08",
       "title": "Verify current ADMIN authority and existing read-only payment lookup",
-      "status": "NOT_STARTED",
+      "status": "COMPLETED",
       "requirement_ids": [
         "FR-PAY-09"
       ],
@@ -923,7 +973,7 @@
         "prepare PostgreSQL 16 and client test environments"
       ],
       "definition_of_done": [],
-      "status": "NOT_STARTED"
+      "status": "COMPLETED"
     },
     {
       "group_id": "IMPLEMENTATION-01",
@@ -940,7 +990,7 @@
       "definition_of_done": [
         "automated API/security/fault-injection tests executed"
       ],
-      "status": "NOT_STARTED"
+      "status": "IN_PROGRESS"
     },
     {
       "group_id": "IMPLEMENTATION-02",
@@ -957,7 +1007,7 @@
       "definition_of_done": [
         "PostgreSQL concurrency and rollback tests executed"
       ],
-      "status": "NOT_STARTED"
+      "status": "IN_PROGRESS"
     },
     {
       "group_id": "IMPLEMENTATION-03",
@@ -974,7 +1024,7 @@
       "definition_of_done": [
         "API, controlled-clock and PostgreSQL concurrency tests executed"
       ],
-      "status": "NOT_STARTED"
+      "status": "IN_PROGRESS"
     },
     {
       "group_id": "IMPLEMENTATION-04",
@@ -991,7 +1041,7 @@
       "definition_of_done": [
         "encoder, migration, Unicode, API and client validation tests executed"
       ],
-      "status": "NOT_STARTED"
+      "status": "COMPLETED"
     },
     {
       "group_id": "IMPLEMENTATION-05",
@@ -1009,7 +1059,7 @@
       "definition_of_done": [
         "Web/Mobile and API tests executed"
       ],
-      "status": "NOT_STARTED"
+      "status": "IN_PROGRESS"
     },
     {
       "group_id": "IMPLEMENTATION-06",
@@ -1025,7 +1075,7 @@
       "definition_of_done": [
         "cross-service API and no-provider-call tests executed"
       ],
-      "status": "NOT_STARTED"
+      "status": "IN_PROGRESS"
     },
     {
       "group_id": "IMPLEMENTATION-07",

@@ -38,8 +38,9 @@ cases are added. The QA trace contains 60 scoped AC rows (the original 50 plus
 - Resolved Identity dependency tree: Spring Boot 3.3.10 / Spring Security
   6.3.8. Recommended target: Boot 4.2.0 with the Boot-managed Security 7.2.0
   line, subject to major-version compatibility review.
-- No application source, Flyway migration, application test, runtime
-  configuration, or dependency was changed. No application tests were run.
+- BATCH-02 source implementation and V4/V5 Flyway migrations have been applied
+  in the isolated and main Identity databases. Identity, Ticketing and Web
+  source verification has been executed.
 - Deployment dependencies remain: TLS and route isolation, provisioned and
   rotatable service credential, measured authority latency/capacity,
   PostgreSQL 16 concurrency verification, Argon2id throughput/concurrency and

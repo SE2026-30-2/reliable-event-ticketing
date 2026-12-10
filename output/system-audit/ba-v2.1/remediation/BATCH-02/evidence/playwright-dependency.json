@@ -1,0 +1,945 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config",
+      "playwright.batch02.config.mjs",
+      "batch02-password-compat",
+      "batch02-auth",
+      "batch02-api-matrix",
+      "--reporter=json,line"
+    ],
+    "configFile": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\playwright.batch02.config.mjs",
+    "rootDir": "D:/Dev/project/reliable-event-ticketing/frontend/tests",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/Dev/project/reliable-event-ticketing/frontend/tmp/batch02-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/Dev/project/reliable-event-ticketing/frontend/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/batch02-.*\\.live\\.spec\\.mjs/"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tmp\\batch02-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests",
+        "snapshotDir": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 60000,
+        "use": {
+          "baseURL": "http://localhost:5173",
+          "headless": true,
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "channel": "msedge",
+          "screenshot": "only-on-failure"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ],
+      [
+        "line"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.64.1",
+    "workers": 1,
+    "webServer": {
+      "command": "npm run dev -- --host localhost --port 5173 --strictPort",
+      "url": "http://localhost:5173",
+      "reuseExistingServer": true
+    }
+  },
+  "suites": [
+    {
+      "title": "batch02-api-matrix.live.spec.mjs",
+      "file": "batch02-api-matrix.live.spec.mjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-IDN-04-03/04: logout is idempotent for a revoked well-formed token and 400 for missing/malformed input",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 385,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T14:12:43.342Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-86adb396775d65a361f1",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 21,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-07-02/03: unknown email is indistinguishable from a known one; malformed email is 400; no account or token is created",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 551,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T14:12:43.907Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-8d979ff244cb628eab35",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 33,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-09-02/03: /me needs a valid JWT and ignores alternate identity input",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 256,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T14:12:44.468Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-b6f3dbec564356a0d451",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 45,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-10-03 / 11-02 / 12-02: admin lookup ID validation, no self-escalation, unknown role, ORGANIZER cannot lock",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 971,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T14:12:44.734Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-92e2877d75163f280c6c",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 55,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-11-01: granting ORGANIZER takes effect on refresh (new JWT roles) and the user can create an event",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 433,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T14:12:45.712Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-0f2bc38b8888b90d6bb2",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 71,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-08-06 / PASSWORD-03: long passwords differing only after UTF-8 byte 72 are distinct (no prefix truncation)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 278,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T14:12:46.153Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-7748b05fdb0b1d6b219f",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 82,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-AUTH-01: the internal authority endpoint rejects a user JWT alone and a service credential alone",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 154,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T14:12:46.439Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-6d74fdf5160151626604",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 92,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-CLIENT-01: concurrent protected calls with an expired access token trigger exactly one refresh (coalesced)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1639,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T14:12:46.600Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-cdcacfcec39ba9264368",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 100,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-01-01 / 01-06: registration normalizes (lower-case) the email, creates an ACTIVE unverified USER; NFC and NFD passwords are not interchangeable",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 358,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T14:12:48.658Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-4d6f809ce595a13169be",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 117,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-03-02: an expired refresh token is rejected with 401 and issues nothing",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 615,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T14:12:49.026Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-75550c39de52499f56e0",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 129,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-08-01: a LOCKED account with a valid reset token can reset; the new password logs in and the old refresh token is rejected",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11658,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T14:12:49.649Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-cd0cab0eca60acd973ad",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 138,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "batch02-auth.live.spec.mjs",
+      "file": "batch02-auth.live.spec.mjs",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "WEB-01 Authentication",
+          "file": "batch02-auth.live.spec.mjs",
+          "line": 18,
+          "column": 6,
+          "specs": [
+            {
+              "title": "AC-IDN-01-03/07: browser enforces 8..128 code points and agrees with the backend",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1458,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T14:13:03.253Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a82e472319a50735a8c-977754cf6fc4051b9fb1",
+              "file": "batch02-auth.live.spec.mjs",
+              "line": 19,
+              "column": 3
+            },
+            {
+              "title": "AC-IDN-01-04/05/07: 8 supplementary code points and exactly 128 code points are accepted and log in unchanged",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1644,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T14:13:04.721Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a82e472319a50735a8c-b7f56f07253bb6ae479d",
+              "file": "batch02-auth.live.spec.mjs",
+              "line": 36,
+              "column": 3
+            },
+            {
+              "title": "AC-IDN-01-02/01-03: duplicate email (case-insensitive) is reported, name boundary 120/121",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1467,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T14:13:06.373Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a82e472319a50735a8c-d5265e33c9a9eb0a07c5",
+              "file": "batch02-auth.live.spec.mjs",
+              "line": 48,
+              "column": 3
+            },
+            {
+              "title": "AC-IDN-02-01/02/03/04: login outcomes in the browser for verified, unverified, wrong password and LOCKED",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1621,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T14:13:07.848Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a82e472319a50735a8c-26bdd84a80675248ed02",
+              "file": "batch02-auth.live.spec.mjs",
+              "line": 60,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "WEB-02 Email verification",
+          "file": "batch02-auth.live.spec.mjs",
+          "line": 76,
+          "column": 6,
+          "specs": [
+            {
+              "title": "register -> captured mail -> verify link -> replay rejected -> status true after refresh",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3068,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T14:13:09.476Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a82e472319a50735a8c-b4b5736e229b0fd456d2",
+              "file": "batch02-auth.live.spec.mjs",
+              "line": 77,
+              "column": 3
+            },
+            {
+              "title": "AC-IDN-05-02: invalid and expired tokens are rejected without changing state",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8188,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T14:13:12.559Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a82e472319a50735a8c-61348aac31a706362806",
+              "file": "batch02-auth.live.spec.mjs",
+              "line": 98,
+              "column": 3
+            },
+            {
+              "title": "AC-IDN-06-01/02: resend from profile produces a fresh message; anonymous resend is 401",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7177,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T14:13:20.764Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a82e472319a50735a8c-1b7872e188ffdfed8439",
+              "file": "batch02-auth.live.spec.mjs",
+              "line": 111,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "WEB-03 Password recovery",
+          "file": "batch02-auth.live.spec.mjs",
+          "line": 124,
+          "column": 6,
+          "specs": [
+            {
+              "title": "forgot -> mail -> reset: bounds, replay, old password rejected, prior sessions revoked, new session survives replay",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 13103,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T14:13:27.953Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a82e472319a50735a8c-44e51ff7a688045c2e2b",
+              "file": "batch02-auth.live.spec.mjs",
+              "line": 125,
+              "column": 3
+            },
+            {
+              "title": "AC-IDN-08-02/04: expired and unknown reset tokens are rejected in the browser",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8009,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T14:13:41.074Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a82e472319a50735a8c-f92409ff2705f6a5feb5",
+              "file": "batch02-auth.live.spec.mjs",
+              "line": 162,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "batch02-password-compat.live.spec.mjs",
+      "file": "batch02-password-compat.live.spec.mjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "existing Argon2id hashes of the Standard Dataset still verify (every ACTIVE credential group, 15 accounts)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4340,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T14:13:50.294Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f80e2e2323479df379ca-9e784fbb52753c681f0c",
+          "file": "batch02-password-compat.live.spec.mjs",
+          "line": 12,
+          "column": 1
+        },
+        {
+          "title": "new hashes are Argon2id; 8 and 128 code points accepted, 7 and 129 rejected; Unicode password round-trips",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 523,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T14:13:54.646Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f80e2e2323479df379ca-0058803f1d3243dbd468",
+          "file": "batch02-password-compat.live.spec.mjs",
+          "line": 25,
+          "column": 1
+        },
+        {
+          "title": "legacy BCrypt hash still logs in; a successful login migrates it to Argon2id and a later reset still works",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12104,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T14:13:55.179Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f80e2e2323479df379ca-1462f3816530ea7e8b87",
+          "file": "batch02-password-compat.live.spec.mjs",
+          "line": 37,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-10T14:12:42.491Z",
+    "duration": 85600.38,
+    "expected": 23,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

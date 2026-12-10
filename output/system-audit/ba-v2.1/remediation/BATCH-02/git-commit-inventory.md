@@ -1,0 +1,217 @@
+# BATCH-02 proposed commit inventory (NOT staged, NOT committed)
+
+Generated from `git status --short -uall` on 2026-12-10. Nothing was staged, committed, pushed, reset, stashed, cleaned, rebased or merged.
+
+Unrelated Project Owner changes: none could be identified — every modified/untracked path belongs to BATCH-02 work. `.env`, `output/dev-mail/`, `output/local-runtime/`, `frontend/tmp`, `frontend/test-results`, node_modules and target/ remain ignored.
+
+## G1: docs(ba): finalize web-first batch-02 baseline
+- Purpose: BA v2.1.1 manifest/scope/change-history updates and the v2.1.1 role-permission matrix/verification. Canonical requirements SHA-256 unchanged (19f3ad2a…e401).
+- Dependencies: None (documentation only). Commit first so later commits reference an approved baseline.
+- Verification: BA validator 26/26 PASS (evidence/ba-validation-report-closeout.json).
+- Secret-safety: scanned (7 secret-like .env values, JWT patterns, PEM bodies) — no hits.
+- Files (6):
+  - `M` docs/ba/11-Change-Review.md
+  - `M` docs/ba/17-Product-Scope.md
+  - `M` docs/ba/28-v21-Change-History.md
+  - `M` docs/ba/manifest.json
+  - `??` docs/ROLE-PERMISSION-MATRIX-v2.1.1.md
+  - `??` docs/ROLE-PERMISSION-VERIFICATION-v2.1.1.md
+
+## G2: feat(identity): complete account security and administration
+- Purpose: Identity service: Argon2id, lockout/throttle with security events, refresh rotation, admin user/role/status API with audit, AdminUserResponse (createdAt), current-authority endpoint, migrations V4/V5, plus the shared config that introduces INTERNAL_AUTHORITY_SHARED_SECRET (.env.example placeholder, docker-compose.yml) and the API contract doc.
+- Dependencies: Must precede G3 (Ticketing calls /internal/v1/authority/check; compose/.env.example variables are shared). pom.xml adds org.bouncycastle:bcprov-jdk18on 1.78.1 (needed for Argon2id) — AGENTS.md requires approval for new dependencies: Tech Lead to confirm. Flyway V4/V5 are new forward-only files (no applied migration edited).
+- Verification: Identity `clean verify` 38 tests, 0 failures; isolated-PostgreSQL regression 16/16; docker compose config OK.
+- Secret-safety: scanned (7 secret-like .env values, JWT patterns, PEM bodies) — no hits.
+- Files (41):
+  - `M` .env.example
+  - `M` backend/identity-service/pom.xml
+  - `M` backend/identity-service/src/main/java/com/ticketing/identity/IdentityServiceApplication.java
+  - `M` backend/identity-service/src/main/java/com/ticketing/identity/application/port/UserRepositoryPort.java
+  - `M` backend/identity-service/src/main/java/com/ticketing/identity/application/service/AccountLockoutRecorder.java
+  - `M` backend/identity-service/src/main/java/com/ticketing/identity/application/service/AdminUserApplicationService.java
+  - `M` backend/identity-service/src/main/java/com/ticketing/identity/application/service/UserApplicationService.java
+  - `M` backend/identity-service/src/main/java/com/ticketing/identity/config/SecurityConfig.java
+  - `M` backend/identity-service/src/main/java/com/ticketing/identity/domain/model/User.java
+  - `M` backend/identity-service/src/main/java/com/ticketing/identity/infrastructure/persistence/SpringDataRefreshTokenJpaRepository.java
+  - `M` backend/identity-service/src/main/java/com/ticketing/identity/infrastructure/persistence/SpringDataUserJpaRepository.java
+  - `M` backend/identity-service/src/main/java/com/ticketing/identity/infrastructure/persistence/SpringDataUserTokenJpaRepository.java
+  - `M` backend/identity-service/src/main/java/com/ticketing/identity/infrastructure/persistence/UserEntity.java
+  - `M` backend/identity-service/src/main/java/com/ticketing/identity/infrastructure/persistence/UserRepositoryAdapter.java
+  - `M` backend/identity-service/src/main/java/com/ticketing/identity/web/AdminUserController.java
+  - `M` backend/identity-service/src/main/java/com/ticketing/identity/web/dto/RegisterRequest.java
+  - `M` backend/identity-service/src/main/java/com/ticketing/identity/web/dto/ResetPasswordRequest.java
+  - `M` backend/identity-service/src/main/java/com/ticketing/identity/web/dto/UserResponse.java
+  - `M` backend/identity-service/src/main/java/com/ticketing/identity/web/error/GlobalExceptionHandler.java
+  - `M` backend/identity-service/src/main/resources/application.properties
+  - `M` backend/identity-service/src/test/java/com/ticketing/identity/application/service/AccountLockoutRecorderTest.java
+  - `M` backend/identity-service/src/test/java/com/ticketing/identity/application/service/UserApplicationServiceTest.java
+  - `M` docker-compose.yml
+  - `M` docs/api/identily-service.md
+  - `??` backend/identity-service/src/main/java/com/ticketing/identity/application/service/ValidationPolicy.java
+  - `??` backend/identity-service/src/main/java/com/ticketing/identity/config/CurrentIdentityAuthorityFilter.java
+  - `??` backend/identity-service/src/main/java/com/ticketing/identity/domain/exception/ConflictException.java
+  - `??` backend/identity-service/src/main/java/com/ticketing/identity/domain/exception/InvalidRefreshTokenException.java
+  - `??` backend/identity-service/src/main/java/com/ticketing/identity/domain/exception/InvalidRequestException.java
+  - `??` backend/identity-service/src/main/java/com/ticketing/identity/domain/exception/TooManyRequestsException.java
+  - `??` backend/identity-service/src/main/java/com/ticketing/identity/web/CurrentAuthorityController.java
+  - `??` backend/identity-service/src/main/java/com/ticketing/identity/web/dto/AdminUserResponse.java
+  - `??` backend/identity-service/src/main/java/com/ticketing/identity/web/dto/CurrentAuthorityResponse.java
+  - `??` backend/identity-service/src/main/resources/db/migration/V4_identity_integrity.sql
+  - `??` backend/identity-service/src/main/resources/db/migration/V5_security_events.sql
+  - `??` backend/identity-service/src/test/java/com/ticketing/identity/application/service/AdminUserApplicationServiceTest.java
+  - `??` backend/identity-service/src/test/java/com/ticketing/identity/config/CurrentIdentityAuthorityFilterTest.java
+  - `??` backend/identity-service/src/test/java/com/ticketing/identity/config/PasswordEncoderTest.java
+  - `??` backend/identity-service/src/test/java/com/ticketing/identity/web/CurrentAuthorityControllerTest.java
+  - `??` backend/identity-service/src/test/java/com/ticketing/identity/web/CurrentAuthorityEndpointSecurityTest.java
+  - `??` backend/identity-service/src/test/java/com/ticketing/identity/web/dto/UserResponseProjectionTest.java
+
+## G3: fix(ticketing): enforce current authority and payment verification
+- Purpose: Ticketing: CurrentAuthorityFilter/Client (fail-closed 403/503, uncached), email-verification gate on NEW payment initiation (GAP-PAY-002; recovery of an existing payment and callbacks untouched), stale-authority and payment-gate tests.
+- Dependencies: Depends on G2 (authority endpoint + shared secret). No schema/route/DTO change.
+- Verification: Ticketing `clean verify` 224 tests, 0 failures; live payment gate 3/3; stale-authority live 18/18.
+- Secret-safety: scanned (7 secret-like .env values, JWT patterns, PEM bodies) — no hits.
+- Files (29):
+  - `M` backend/ticketing-platform/src/main/java/com/ticketing/catalog/web/EventController.java
+  - `M` backend/ticketing-platform/src/main/java/com/ticketing/catalog/web/TicketController.java
+  - `M` backend/ticketing-platform/src/main/java/com/ticketing/catalog/web/TicketTypeController.java
+  - `M` backend/ticketing-platform/src/main/java/com/ticketing/catalog/web/WaitlistController.java
+  - `M` backend/ticketing-platform/src/main/java/com/ticketing/payment/application/port/CreatePaymentRequestCommand.java
+  - `M` backend/ticketing-platform/src/main/java/com/ticketing/payment/application/service/CreatePaymentRequestApplicationService.java
+  - `M` backend/ticketing-platform/src/main/java/com/ticketing/payment/web/PaymentController.java
+  - `M` backend/ticketing-platform/src/main/java/com/ticketing/shared/config/SecurityConfig.java
+  - `M` backend/ticketing-platform/src/main/java/com/ticketing/shared/web/AuthenticatedUser.java
+  - `M` backend/ticketing-platform/src/main/java/com/ticketing/shared/web/ManagementAccess.java
+  - `M` backend/ticketing-platform/src/main/java/com/ticketing/shared/web/error/GlobalExceptionHandler.java
+  - `M` backend/ticketing-platform/src/main/resources/application.properties
+  - `M` backend/ticketing-platform/src/test/java/com/ticketing/catalog/web/BuyerEndpointsSecurityTest.java
+  - `M` backend/ticketing-platform/src/test/java/com/ticketing/catalog/web/EventExtrasSecurityTest.java
+  - `M` backend/ticketing-platform/src/test/java/com/ticketing/catalog/web/ManagementEndpointsSecurityTest.java
+  - `M` backend/ticketing-platform/src/test/java/com/ticketing/payment/application/service/CreatePaymentRequestApplicationServiceTest.java
+  - `M` backend/ticketing-platform/src/test/java/com/ticketing/payment/web/AdminPaymentControllerTest.java
+  - `??` backend/ticketing-platform/src/main/java/com/ticketing/payment/domain/exception/PaymentEmailNotVerifiedException.java
+  - `??` backend/ticketing-platform/src/main/java/com/ticketing/shared/security/CurrentAuthority.java
+  - `??` backend/ticketing-platform/src/main/java/com/ticketing/shared/security/CurrentAuthorityClient.java
+  - `??` backend/ticketing-platform/src/main/java/com/ticketing/shared/security/CurrentAuthorityClientConfig.java
+  - `??` backend/ticketing-platform/src/main/java/com/ticketing/shared/security/CurrentAuthorityFilter.java
+  - `??` backend/ticketing-platform/src/test/java/com/ticketing/catalog/web/CatalogWriteStaleAuthorityTest.java
+  - `??` backend/ticketing-platform/src/test/java/com/ticketing/payment/web/CurrentAuthoritySecurityTest.java
+  - `??` backend/ticketing-platform/src/test/java/com/ticketing/payment/web/PaymentInitiationVerificationTest.java
+  - `??` backend/ticketing-platform/src/test/java/com/ticketing/shared/security/CurrentAuthorityClientBoundedFailureTest.java
+  - `??` backend/ticketing-platform/src/test/java/com/ticketing/shared/security/CurrentAuthorityClientTest.java
+  - `??` backend/ticketing-platform/src/test/java/com/ticketing/shared/security/CurrentAuthorityFilterTest.java
+  - `??` backend/ticketing-platform/src/test/java/com/ticketing/shared/security/CurrentAuthorityTestConfiguration.java
+
+## G4: feat(web): complete identity and administration workflows
+- Purpose: React Web: auth/session handling (refresh coalescing, logout), verification/reset/forgot flows, profile, admin users ("Tham gia" column, dd/MM/yyyy Asia/Ho_Chi_Minh), payment lookup, error mapping; accountDate utility + unit test; package.json test:unit script.
+- Dependencies: Depends on the G2 contract (AdminUserResponse.createdAt). No new frontend dependency.
+- Verification: Lint clean, unit 13/13, build OK; clean-copy `npm ci` + lint + unit + build all exit 0; live Web specs pass.
+- Secret-safety: scanned (7 secret-like .env values, JWT patterns, PEM bodies) — no hits.
+- Files (16):
+  - `M` frontend/package.json
+  - `M` frontend/src/components/layout/Header.jsx
+  - `M` frontend/src/pages/AdminUsersPage/AdminUsers.jsx
+  - `M` frontend/src/pages/CheckoutPage/Checkout.jsx
+  - `M` frontend/src/pages/ForgotPasswordPage/ForgotPassword.jsx
+  - `M` frontend/src/pages/ForgotPasswordPage/ResetPassword.jsx
+  - `M` frontend/src/pages/ForgotPasswordPage/VerifyEmail.jsx
+  - `M` frontend/src/pages/LoginPage/Login.jsx
+  - `M` frontend/src/pages/ProfilePage/Profile.jsx
+  - `M` frontend/src/pages/RegisterPage/Register.jsx
+  - `M` frontend/src/services/adminUserService.js
+  - `M` frontend/src/services/axiosClient.js
+  - `M` frontend/src/services/userService.js
+  - `??` frontend/src/utils/accountDate.js
+  - `??` frontend/src/utils/identityErrors.js
+  - `??` frontend/tests/accountDate.test.mjs
+
+## G5: test(qa): add reproducible batch-02 regression tooling
+- Purpose: Playwright live specs/helpers/config (RUN_LIVE_TESTS gated), isolated-PostgreSQL launcher (identity_qa_* allowlist, port 8097 only), start-local/seed scripts, standard-dataset roster/fixtures, narrowly scoped .gitignore exceptions.
+- Dependencies: Needs G2–G4 to be meaningful. output/standard-dataset (roster/fixtures hold dev e-mails/IDs, no credentials; scan clean): Tech Lead may prefer to keep it local.
+- Verification: Playwright live: 71 unique tests passed (68 final run + 3 createdAt; 2 superseded assertions re-run); screenshot capture 7/7.
+- Secret-safety: scanned (7 secret-like .env values, JWT patterns, PEM bodies) — no hits.
+- Files (20):
+  - `M` .gitignore
+  - `M` frontend/.gitignore
+  - `??` backend/identity-service/scripts/SeedPasswordHasher.java
+  - `??` backend/identity-service/scripts/seed-standard-dataset.ps1
+  - `??` backend/identity-service/scripts/standard-dataset-roster.json
+  - `??` backend/ticketing-platform/scripts/dev-mail-capture.mjs
+  - `??` frontend/playwright.batch02.config.mjs
+  - `??` frontend/tests/batch02-api-matrix.live.spec.mjs
+  - `??` frontend/tests/batch02-auth.live.spec.mjs
+  - `??` frontend/tests/batch02-created-at.live.spec.mjs
+  - `??` frontend/tests/batch02-password-compat.live.spec.mjs
+  - `??` frontend/tests/batch02-payment-gate.live.spec.mjs
+  - `??` frontend/tests/batch02-pg-isolated.live.spec.mjs
+  - `??` frontend/tests/batch02-screenshot-stable.live.spec.mjs
+  - `??` frontend/tests/batch02-screenshots.live.spec.mjs
+  - `??` frontend/tests/batch02-session-admin.live.spec.mjs
+  - `??` frontend/tests/batch02-web08.live.spec.mjs
+  - `??` frontend/tests/helpers/batch02Live.mjs
+  - `??` scripts/qa-isolated-identity.ps1
+  - `??` scripts/start-local.ps1
+
+## G6: docs(qa): record batch-02 verification and acceptance evidence
+- Purpose: Execution matrices (TC/AC/FR/reverse), build_matrix.py, Playwright JSON reports, BA validator reports, stale-authority live evidence, checkpoint/handoff documents, screenshots (PNG + manifest + gallery), design-task updates.
+- Dependencies: Last commit. Evidence is sanitized (no tokens, passwords, mail files or traces).
+- Verification: 76 TC PASS / 1 DEFERRED; 59 AC PASS / 1 PARTIAL; secret scan 0 hits.
+- Secret-safety: scanned (7 secret-like .env values, JWT patterns, PEM bodies) — no hits.
+- Files (50):
+  - `M` docs/design/batch-02/12-Consistency-Review.md
+  - `M` docs/design/batch-02/implementation-tasks.json
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/acceptance-record.md
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/audit-artifact-corrections.md
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/ac-execution-matrix.csv
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/ba-validation-report-closeout.json
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/ba-validation-report-full-jsonschema.json
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/build_matrix.py
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/execution-summary.json
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/fr-execution-summary.csv
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/playwright-closeout.json
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/playwright-dependency.json
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/playwright-final.json
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/reverse-traceability.csv
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-01-login-desktop.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-02-register-desktop.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-03-verify-email-success-desktop.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-04-forgot-password-desktop.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-05-reset-password-desktop.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-06-profile-user-desktop.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-07-profile-admin-desktop.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-08-profile-multi-role-desktop.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-09-admin-user-list-desktop.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-09-admin-user-list-stable-120-desktop.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-10-admin-user-detail-desktop.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-11-role-grant-dialog-desktop.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-11-role-granted-desktop.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-12-lock-dialog-desktop.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-12-locked-state-desktop.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-13-admin-pagination-desktop.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-14-payment-completed-desktop.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-15-payment-failed-desktop.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-16-unauthorized-route-desktop.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-17-locked-login-desktop.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-18-responsive-login-mobile.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-18-responsive-login-tablet.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-19-responsive-profile-mobile.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-19-responsive-profile-tablet.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-20-responsive-admin-users-mobile.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-20-responsive-admin-users-scrolled-mobile.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-20-responsive-admin-users-scrolled-tablet.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/SS02-20-responsive-admin-users-tablet.png
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/index.html
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/screenshot-manifest.json
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/stale-authority-live.json
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/tc-execution-matrix.csv
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/wp08a-live-evidence.json
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/git-commit-inventory.md
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/implementation-checkpoint.md
+  - `??` output/system-audit/ba-v2.1/remediation/BATCH-02/progress.json
+
+Total files: 162
+
+## Reconciliation with actual Git state (2026-12-10, after Technical Lead approval)
+- The earlier 160-file estimate counted `output/standard-dataset/` (4 generated files) and pre-dated later work. Actual change set at commit time: 162 entries; `output/standard-dataset/` is now ignored (duplicate `roster.json`, `identity-manifest.json`, `ticketing-fixtures.json` stay local; the canonical roster/seed tooling is tracked under `backend/identity-service/scripts/`).
+- Added after the first inventory: `batch02-password-compat`, `batch02-screenshot-stable` specs, `playwright-dependency.json`, `wp08a-live-evidence.json`, `acceptance-record.md`, one more screenshot, Bouncy Castle 1.87 (pom) and the tightened evidence allow-list.
+- Committed locally in six groups (G1–G6 above); SHAs are reported in the final baseline report, not stored here. Not pushed.
+- Never tracked: `.env`, `output/dev-mail/`, `output/local-runtime/`, `frontend/tmp`, `frontend/test-results`, `node_modules`, `target/`, raw traces, logs, dumps, key material.

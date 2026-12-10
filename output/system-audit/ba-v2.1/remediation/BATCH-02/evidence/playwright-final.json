@@ -1,0 +1,2889 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config",
+      "playwright.batch02.config.mjs",
+      "--reporter=list,json"
+    ],
+    "configFile": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\playwright.batch02.config.mjs",
+    "rootDir": "D:/Dev/project/reliable-event-ticketing/frontend/tests",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/Dev/project/reliable-event-ticketing/frontend/tmp/batch02-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/Dev/project/reliable-event-ticketing/frontend/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/batch02-.*\\.live\\.spec\\.mjs/"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tmp\\batch02-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests",
+        "snapshotDir": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 60000,
+        "use": {
+          "baseURL": "http://localhost:5173",
+          "headless": true,
+          "viewport": {
+            "width": 1280,
+            "height": 900
+          },
+          "channel": "msedge",
+          "screenshot": "only-on-failure"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.64.1",
+    "workers": 1,
+    "webServer": {
+      "command": "npm run dev -- --host localhost --port 5173 --strictPort",
+      "url": "http://localhost:5173",
+      "reuseExistingServer": true
+    }
+  },
+  "suites": [
+    {
+      "title": "batch02-api-matrix.live.spec.mjs",
+      "file": "batch02-api-matrix.live.spec.mjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-IDN-04-03/04: logout is idempotent for a revoked well-formed token and 400 for missing/malformed input",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 356,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:36:31.791Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-86adb396775d65a361f1",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 21,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-07-02/03: unknown email is indistinguishable from a known one; malformed email is 400; no account or token is created",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 541,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:36:32.306Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-8d979ff244cb628eab35",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 33,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-09-02/03: /me needs a valid JWT and ignores alternate identity input",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 349,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:36:32.856Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-b6f3dbec564356a0d451",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 45,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-10-03 / 11-02 / 12-02: admin lookup ID validation, no self-escalation, unknown role, ORGANIZER cannot lock",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1054,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:36:33.214Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-92e2877d75163f280c6c",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 55,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-11-01: granting ORGANIZER takes effect on refresh (new JWT roles) and the user can create an event",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 434,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:36:34.276Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-0f2bc38b8888b90d6bb2",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 71,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-08-06 / PASSWORD-03: long passwords differing only after UTF-8 byte 72 are distinct (no prefix truncation)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 361,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:36:34.722Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-7748b05fdb0b1d6b219f",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 82,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-AUTH-01: the internal authority endpoint rejects a user JWT alone and a service credential alone",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 195,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:36:35.090Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-6d74fdf5160151626604",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 92,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-CLIENT-01: concurrent protected calls with an expired access token trigger exactly one refresh (coalesced)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1595,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:36:35.292Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-cdcacfcec39ba9264368",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 100,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-01-01 / 01-06: registration normalizes (lower-case) the email, creates an ACTIVE unverified USER; NFC and NFD passwords are not interchangeable",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 470,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:36:37.097Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-4d6f809ce595a13169be",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 117,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-03-02: an expired refresh token is rejected with 401 and issues nothing",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 592,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:36:37.577Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-75550c39de52499f56e0",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 129,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-08-01: a LOCKED account with a valid reset token can reset; the new password logs in and the old refresh token is rejected",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6579,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:36:38.176Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ca0e329bc198e9f705b9-cd0cab0eca60acd973ad",
+          "file": "batch02-api-matrix.live.spec.mjs",
+          "line": 138,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "batch02-auth.live.spec.mjs",
+      "file": "batch02-auth.live.spec.mjs",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "WEB-01 Authentication",
+          "file": "batch02-auth.live.spec.mjs",
+          "line": 18,
+          "column": 6,
+          "specs": [
+            {
+              "title": "AC-IDN-01-03/07: browser enforces 8..128 code points and agrees with the backend",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1527,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:36:46.745Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a82e472319a50735a8c-977754cf6fc4051b9fb1",
+              "file": "batch02-auth.live.spec.mjs",
+              "line": 19,
+              "column": 3
+            },
+            {
+              "title": "AC-IDN-01-04/05/07: 8 supplementary code points and exactly 128 code points are accepted and log in unchanged",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1772,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:36:48.282Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a82e472319a50735a8c-b7f56f07253bb6ae479d",
+              "file": "batch02-auth.live.spec.mjs",
+              "line": 36,
+              "column": 3
+            },
+            {
+              "title": "AC-IDN-01-02/01-03: duplicate email (case-insensitive) is reported, name boundary 120/121",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1538,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:36:50.073Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a82e472319a50735a8c-d5265e33c9a9eb0a07c5",
+              "file": "batch02-auth.live.spec.mjs",
+              "line": 48,
+              "column": 3
+            },
+            {
+              "title": "AC-IDN-02-01/02/03/04: login outcomes in the browser for verified, unverified, wrong password and LOCKED",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1911,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:36:51.620Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a82e472319a50735a8c-26bdd84a80675248ed02",
+              "file": "batch02-auth.live.spec.mjs",
+              "line": 60,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "WEB-02 Email verification",
+          "file": "batch02-auth.live.spec.mjs",
+          "line": 76,
+          "column": 6,
+          "specs": [
+            {
+              "title": "register -> captured mail -> verify link -> replay rejected -> status true after refresh",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8246,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:36:53.538Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a82e472319a50735a8c-b4b5736e229b0fd456d2",
+              "file": "batch02-auth.live.spec.mjs",
+              "line": 77,
+              "column": 3
+            },
+            {
+              "title": "AC-IDN-05-02: invalid and expired tokens are rejected without changing state",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7781,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:37:01.793Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a82e472319a50735a8c-61348aac31a706362806",
+              "file": "batch02-auth.live.spec.mjs",
+              "line": 98,
+              "column": 3
+            },
+            {
+              "title": "AC-IDN-06-01/02: resend from profile produces a fresh message; anonymous resend is 401",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7304,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:37:09.585Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a82e472319a50735a8c-1b7872e188ffdfed8439",
+              "file": "batch02-auth.live.spec.mjs",
+              "line": 111,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "WEB-03 Password recovery",
+          "file": "batch02-auth.live.spec.mjs",
+          "line": 124,
+          "column": 6,
+          "specs": [
+            {
+              "title": "forgot -> mail -> reset: bounds, replay, old password rejected, prior sessions revoked, new session survives replay",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 15075,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:37:16.919Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a82e472319a50735a8c-44e51ff7a688045c2e2b",
+              "file": "batch02-auth.live.spec.mjs",
+              "line": 125,
+              "column": 3
+            },
+            {
+              "title": "AC-IDN-08-02/04: expired and unknown reset tokens are rejected in the browser",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9306,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:37:32.027Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1a82e472319a50735a8c-f92409ff2705f6a5feb5",
+              "file": "batch02-auth.live.spec.mjs",
+              "line": 162,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "batch02-payment-gate.live.spec.mjs",
+      "file": "batch02-payment-gate.live.spec.mjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "setup: QA organizer publishes an event and a ticket type",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-payment-gate.live.spec.mjs",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1020,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:37:42.860Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-payment-gate.live.spec.mjs",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ea7213dfc47bdcc7ec88-e9737b2d70f46e8b15b6",
+          "file": "batch02-payment-gate.live.spec.mjs",
+          "line": 33,
+          "column": 1
+        },
+        {
+          "title": "verified owner starts an eligible new MOCK payment; unverified owner is rejected with 403 and nothing changes; recovery stays available",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-payment-gate.live.spec.mjs",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5193,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:37:43.905Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-payment-gate.live.spec.mjs",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ea7213dfc47bdcc7ec88-c55ed48b0b0b745ec332",
+          "file": "batch02-payment-gate.live.spec.mjs",
+          "line": 42,
+          "column": 1
+        },
+        {
+          "title": "locked account with an old JWT gets 403 on payment initiation and nothing is created",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-payment-gate.live.spec.mjs",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1269,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:37:49.118Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-payment-gate.live.spec.mjs",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ea7213dfc47bdcc7ec88-5641288e0f1660fc746f",
+          "file": "batch02-payment-gate.live.spec.mjs",
+          "line": 81,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "batch02-pg-isolated.live.spec.mjs",
+      "file": "batch02-pg-isolated.live.spec.mjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "last ACTIVE ADMIN: lock/demote rejected with 409, state and audit unchanged; allowed once a second ADMIN exists",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3268,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:37:51.986Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "15e7311b3ac82fdb44b8-66a57be573299768afd7",
+          "file": "batch02-pg-isolated.live.spec.mjs",
+          "line": 43,
+          "column": 1
+        },
+        {
+          "title": "concurrent mutual lock of the only two ADMINs never leaves zero ACTIVE ADMINs (advisory lock)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2372,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:37:55.519Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "15e7311b3ac82fdb44b8-e8a61f2eb6d2ff6803d6",
+          "file": "batch02-pg-isolated.live.spec.mjs",
+          "line": 66,
+          "column": 1
+        },
+        {
+          "title": "lock revokes every refresh token; role change and ACTIVE restore are audited with before/after sets",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10682,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:37:57.914Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "15e7311b3ac82fdb44b8-f0c016e9888b36c88269",
+          "file": "batch02-pg-isolated.live.spec.mjs",
+          "line": 82,
+          "column": 1
+        },
+        {
+          "title": "refresh token used concurrently: exactly one rotation succeeds, one new token exists, replays get 401",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 498,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:38:08.610Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "15e7311b3ac82fdb44b8-3a294d6a2e961fc0fb5c",
+          "file": "batch02-pg-isolated.live.spec.mjs",
+          "line": 104,
+          "column": 1
+        },
+        {
+          "title": "reset and verification tokens are single-use under concurrency; reset revokes prior sessions",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10562,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:38:09.116Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "15e7311b3ac82fdb44b8-fb0a74afe3ad55d55f63",
+          "file": "batch02-pg-isolated.live.spec.mjs",
+          "line": 113,
+          "column": 1
+        },
+        {
+          "title": "FINAL-02: audit persistence failure rolls the whole admin mutation back (role and status paths); recovers once the fault is removed",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2812,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:38:19.685Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "15e7311b3ac82fdb44b8-f06ab554cbe947138d21",
+          "file": "batch02-pg-isolated.live.spec.mjs",
+          "line": 136,
+          "column": 1
+        },
+        {
+          "title": "FINAL-03: concurrent wrong passwords lock a normal account exactly once (no lost count, no 5xx) and persist one ACCOUNT_LOCKOUT security event",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 998,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:38:22.505Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "15e7311b3ac82fdb44b8-e1c290d031ca8771c4f9",
+          "file": "batch02-pg-isolated.live.spec.mjs",
+          "line": 165,
+          "column": 1
+        },
+        {
+          "title": "FINAL-03: token-consuming transactions roll back atomically (verification and reset), token stays usable after the fault is removed",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11198,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:38:23.512Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "15e7311b3ac82fdb44b8-68003f806843515e4b15",
+          "file": "batch02-pg-isolated.live.spec.mjs",
+          "line": 177,
+          "column": 1
+        },
+        {
+          "title": "AC-IDN-02-06/07: final ACTIVE ADMIN is throttled (429 + fixed Retry-After), never locked, sessions kept, expiry not extended; recovers after expiry",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2296,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:38:34.718Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "15e7311b3ac82fdb44b8-c8c4c53da99f80b8006b",
+          "file": "batch02-pg-isolated.live.spec.mjs",
+          "line": 211,
+          "column": 1
+        },
+        {
+          "title": "IP throttle on register/forgot/resend: 6th request in the window gets 429, other routes unaffected, service recovers after the window",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 17593,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:38:37.021Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "15e7311b3ac82fdb44b8-ae79cf48fc3a701870fa",
+          "file": "batch02-pg-isolated.live.spec.mjs",
+          "line": 237,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-02-05: an ordinary ADMIN (another ACTIVE ADMIN remains) is LOCKED on the fifth wrong password, with a security event",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1792,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:38:54.623Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "15e7311b3ac82fdb44b8-055f5041f8b4f25ac28a",
+          "file": "batch02-pg-isolated.live.spec.mjs",
+          "line": 253,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-02-08/09: throttle expiry restarts a zero failure window; a password reset clears throttle and failures and revokes sessions",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 17486,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:38:56.428Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "15e7311b3ac82fdb44b8-493d49db6d171112fd07",
+          "file": "batch02-pg-isolated.live.spec.mjs",
+          "line": 265,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-02-10 / 11-05 / 12-05: automatic lockout and admin mutations race behind one guard; at least one ACTIVE ADMIN always remains and failed mutations leave no audit",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 15206,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:39:13.925Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "15e7311b3ac82fdb44b8-ff6eccad98621ad4701e",
+          "file": "batch02-pg-isolated.live.spec.mjs",
+          "line": 287,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-LOCKOUT-02: a correct login racing wrong passwords never errors and leaves counters consistent with the lock state",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1290,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:39:29.150Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "15e7311b3ac82fdb44b8-b5c3260c384ec10f591a",
+          "file": "batch02-pg-isolated.live.spec.mjs",
+          "line": 307,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-TOKEN-01: failure while issuing the rotated refresh token rolls the consumption back (old token still usable)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1131,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:39:30.458Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "15e7311b3ac82fdb44b8-97336b6b9456b6f60f20",
+          "file": "batch02-pg-isolated.live.spec.mjs",
+          "line": 318,
+          "column": 1
+        },
+        {
+          "title": "TC-IDN-06-03: sixth verification resend in the window is 429 and creates no new verification token",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9741,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:39:31.598Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "D:\\Dev\\project\\reliable-event-ticketing\\frontend\\tests\\batch02-pg-isolated.live.spec.mjs",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "15e7311b3ac82fdb44b8-15f4c2958859c27a6d35",
+          "file": "batch02-pg-isolated.live.spec.mjs",
+          "line": 332,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "batch02-session-admin.live.spec.mjs",
+      "file": "batch02-session-admin.live.spec.mjs",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "WEB-04 Profile and session",
+          "file": "batch02-session-admin.live.spec.mjs",
+          "line": 18,
+          "column": 6,
+          "specs": [
+            {
+              "title": "AC-IDN-09-01: profile shows exactly the six authoritative fields; Vietnamese name renders; reload restores the session",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1060,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:39:41.379Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b810a320488297636771-15635e51f3428e96728e",
+              "file": "batch02-session-admin.live.spec.mjs",
+              "line": 19,
+              "column": 3
+            },
+            {
+              "title": "AC-IDN-03-01/02: expired access token refreshes once, rotates the pair, old refresh token is rejected with 401",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1405,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:39:42.454Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b810a320488297636771-b568ffeb1e04b3793b78",
+              "file": "batch02-session-admin.live.spec.mjs",
+              "line": 33,
+              "column": 3
+            },
+            {
+              "title": "AC-IDN-03-02: an invalid refresh token ends the session and sends the user to login",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1159,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:39:43.870Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b810a320488297636771-f1476dc4249cdb958ac6",
+              "file": "batch02-session-admin.live.spec.mjs",
+              "line": 48,
+              "column": 3
+            },
+            {
+              "title": "AC-IDN-04-01/02: logout clears local state, revokes the server session and protected pages redirect",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1376,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:39:45.040Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b810a320488297636771-8d8ada08374613a228bb",
+              "file": "batch02-session-admin.live.spec.mjs",
+              "line": 57,
+              "column": 3
+            },
+            {
+              "title": "AC-IDN-04-05: when the server cannot confirm logout the client clears locally and says so (no false revocation claim)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1458,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:39:46.427Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b810a320488297636771-8acb9b874f547ca4c4bf",
+              "file": "batch02-session-admin.live.spec.mjs",
+              "line": 71,
+              "column": 3
+            },
+            {
+              "title": "logout during an in-flight refresh (same tab) never resurrects the session and leaves no orphaned server session (deterministic gate)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4613,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:39:47.900Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b810a320488297636771-3b097fcda82616dca6ef",
+              "file": "batch02-session-admin.live.spec.mjs",
+              "line": 83,
+              "column": 3
+            },
+            {
+              "title": "logout in another tab while this tab refreshes does not resurrect the session (multi-tab)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5478,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:39:52.521Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b810a320488297636771-19c23f8f001db922f3e1",
+              "file": "batch02-session-admin.live.spec.mjs",
+              "line": 101,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "WEB-05 User administration",
+          "file": "batch02-session-admin.live.spec.mjs",
+          "line": 119,
+          "column": 6,
+          "specs": [
+            {
+              "title": "AC-IDN-10-01/02/03: API pagination contract (default 20, clamp 100, no overlap, validation) and non-ADMIN rejection",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 780,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:39:58.009Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b810a320488297636771-cdeefde458ed93d2cd30",
+              "file": "batch02-session-admin.live.spec.mjs",
+              "line": 120,
+              "column": 3
+            },
+            {
+              "title": "Web list: total, Vietnamese names, page-size selection, last page and filters over the standard dataset",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2026,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:39:58.795Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b810a320488297636771-e2113c355f59050e0c16",
+              "file": "batch02-session-admin.live.spec.mjs",
+              "line": 136,
+              "column": 3
+            },
+            {
+              "title": "AC-IDN-11-01 / 12-01: ADMIN grants/revokes ORGANIZER and locks/unlocks a QA account through the Web UI; LOCKED blocks login/refresh",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2889,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:40:00.831Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b810a320488297636771-3a070a694f5d238c280c",
+              "file": "batch02-session-admin.live.spec.mjs",
+              "line": 152,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "WEB-06 Account security",
+          "file": "batch02-session-admin.live.spec.mjs",
+          "line": 175,
+          "column": 6,
+          "specs": [
+            {
+              "title": "AC-IDN-02-03 / 12-03: five failed logins lock a normal account (423 in the browser); no token is issued",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2351,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:40:03.730Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b810a320488297636771-7faf3e5d8950ba68c554",
+              "file": "batch02-session-admin.live.spec.mjs",
+              "line": 176,
+              "column": 3
+            },
+            {
+              "title": "stale ADMIN JWT after role removal is rejected (403) by Identity and Ticketing; non-ADMIN routes issue no admin API call",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1251,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:40:06.093Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b810a320488297636771-2c6953863dd9b7262b80",
+              "file": "batch02-session-admin.live.spec.mjs",
+              "line": 185,
+              "column": 3
+            },
+            {
+              "title": "429 Retry-After from the rate limiter is presented to the user in Vietnamese",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 749,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:40:07.352Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b810a320488297636771-1aef865217f50c9b0395",
+              "file": "batch02-session-admin.live.spec.mjs",
+              "line": 199,
+              "column": 3
+            },
+            {
+              "title": "public catalog stays available while protected calls fail closed is covered by API run (see checkpoint); catalog responds without credentials",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 10,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:40:08.121Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b810a320488297636771-595d0ea82de738f5be0a",
+              "file": "batch02-session-admin.live.spec.mjs",
+              "line": 206,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "WEB-07 Payment administration (read-only)",
+          "file": "batch02-session-admin.live.spec.mjs",
+          "line": 211,
+          "column": 6,
+          "specs": [
+            {
+              "title": "COMPLETED and FAILED MOCK payments render exact amount (cents/100 VND), by reservation id and payment id, without mutation",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2309,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:40:08.140Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b810a320488297636771-e7a100976ea84b858175",
+              "file": "batch02-session-admin.live.spec.mjs",
+              "line": 219,
+              "column": 3
+            },
+            {
+              "title": "invalid input, unknown id and API errors are reported without calling the provider",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4066,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:40:10.463Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b810a320488297636771-2f7934ddba3518ea9115",
+              "file": "batch02-session-admin.live.spec.mjs",
+              "line": 236,
+              "column": 3
+            },
+            {
+              "title": "stale ADMIN session is rejected in the Web lookup after the role is revoked",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3050,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:40:14.557Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b810a320488297636771-368969c7d5d2aabfe728",
+              "file": "batch02-session-admin.live.spec.mjs",
+              "line": 244,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "batch02-web08.live.spec.mjs",
+      "file": "batch02-web08.live.spec.mjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-IDN-LOGOUT-02: double-tapping Đăng xuất sends exactly one logout request and ends signed out",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1179,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T13:40:49.169Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2beb1e103b72dad4d5de-3a2b3395a2e0780e9636",
+          "file": "batch02-web08.live.spec.mjs",
+          "line": 132,
+          "column": 1
+        }
+      ],
+      "suites": [
+        {
+          "title": "WEB-08 responsive and accessible",
+          "file": "batch02-web08.live.spec.mjs",
+          "line": 25,
+          "column": 6,
+          "specs": [
+            {
+              "title": "public auth pages fit the mobile viewport and every control has an accessible name",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4263,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:40:19.625Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2beb1e103b72dad4d5de-12240f6d4bcfc308b453",
+              "file": "batch02-web08.live.spec.mjs",
+              "line": 27,
+              "column": 5
+            },
+            {
+              "title": "public auth pages fit the tablet viewport and every control has an accessible name",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3651,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:40:23.903Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2beb1e103b72dad4d5de-a53db89f9bd40ee9629b",
+              "file": "batch02-web08.live.spec.mjs",
+              "line": 27,
+              "column": 5
+            },
+            {
+              "title": "public auth pages fit the desktop viewport and every control has an accessible name",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3711,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:40:27.563Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2beb1e103b72dad4d5de-181816becfeda7cffc1d",
+              "file": "batch02-web08.live.spec.mjs",
+              "line": 27,
+              "column": 5
+            },
+            {
+              "title": "authenticated pages (profile, admin users, admin payments) fit the mobile viewport; long name and email do not break layout",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3568,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:40:31.285Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2beb1e103b72dad4d5de-f86144c23a862fb7e4cd",
+              "file": "batch02-web08.live.spec.mjs",
+              "line": 38,
+              "column": 5
+            },
+            {
+              "title": "authenticated pages (profile, admin users, admin payments) fit the tablet viewport; long name and email do not break layout",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3516,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:40:34.862Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2beb1e103b72dad4d5de-93ce8e63bf304ddbed45",
+              "file": "batch02-web08.live.spec.mjs",
+              "line": 38,
+              "column": 5
+            },
+            {
+              "title": "authenticated pages (profile, admin users, admin payments) fit the desktop viewport; long name and email do not break layout",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3529,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:40:38.386Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2beb1e103b72dad4d5de-f4a57367233611e4b177",
+              "file": "batch02-web08.live.spec.mjs",
+              "line": 38,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "title": "WEB-08 interaction quality",
+          "file": "batch02-web08.live.spec.mjs",
+          "line": 63,
+          "column": 6,
+          "specs": [
+            {
+              "title": "keyboard-only login (Tab order, Enter submits) and focus lands on the first invalid field",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1078,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:40:41.922Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2beb1e103b72dad4d5de-10ce8abde9763275be97",
+              "file": "batch02-web08.live.spec.mjs",
+              "line": 64,
+              "column": 3
+            },
+            {
+              "title": "double-click on submit sends exactly one login request and one register request",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2383,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:40:43.009Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2beb1e103b72dad4d5de-cb3c23f0e6c7dad2a0e8",
+              "file": "batch02-web08.live.spec.mjs",
+              "line": 75,
+              "column": 3
+            },
+            {
+              "title": "direct URL and reload: protected pages keep the session, anonymous goes to /login, unknown route shows not-found, USER sees no-permission on admin pages",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1276,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:40:45.403Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2beb1e103b72dad4d5de-1d56ded42bca83419eb2",
+              "file": "batch02-web08.live.spec.mjs",
+              "line": 97,
+              "column": 3
+            },
+            {
+              "title": "admin users: loading indicator, empty-result state and reset; API failure is shown, not a blank page",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1824,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:40:46.687Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2beb1e103b72dad4d5de-319f1b9723da5c725d6c",
+              "file": "batch02-web08.live.spec.mjs",
+              "line": 106,
+              "column": 3
+            },
+            {
+              "title": "Vietnamese error messages never leak raw tokens or stack details (login 500 / network failure)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 637,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-10T13:40:48.524Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "2beb1e103b72dad4d5de-4d9bca136b5ebe7ab466",
+              "file": "batch02-web08.live.spec.mjs",
+              "line": 119,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-10T13:36:30.476Z",
+    "duration": 261331.137,
+    "expected": 68,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

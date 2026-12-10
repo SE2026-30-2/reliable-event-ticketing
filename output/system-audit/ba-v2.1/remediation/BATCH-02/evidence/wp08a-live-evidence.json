@@ -1,0 +1,140 @@
+[
+ [
+  "ADMIN lookup by reservation",
+  200,
+  200,
+  "PASS"
+ ],
+ [
+  "  amount matches fixture",
+  500000,
+  500000,
+  "PASS"
+ ],
+ [
+  "  status COMPLETED",
+  "COMPLETED",
+  "COMPLETED",
+  "PASS"
+ ],
+ [
+  "ADMIN lookup by payment id",
+  200,
+  200,
+  "PASS"
+ ],
+ [
+  "  same record",
+  "85b30c29-8b49-4ac6-98cc-c709ff0860b4",
+  "85b30c29-8b49-4ac6-98cc-c709ff0860b4",
+  "PASS"
+ ],
+ [
+  "ADMIN lookup FAILED payment",
+  200,
+  200,
+  "PASS"
+ ],
+ [
+  "  status FAILED",
+  "FAILED",
+  "FAILED",
+  "PASS"
+ ],
+ [
+  "USER buyer (owner) rejected",
+  403,
+  403,
+  "PASS"
+ ],
+ [
+  "ORGANIZER rejected",
+  403,
+  403,
+  "PASS"
+ ],
+ [
+  "Anonymous rejected",
+  401,
+  401,
+  "PASS"
+ ],
+ [
+  "Unknown reservation 404",
+  404,
+  404,
+  "PASS"
+ ],
+ [
+  "Read-only: no business mutation",
+  "2fc242807e23c8ecc862cb27e7f8499d",
+  "2fc242807e23c8ecc862cb27e7f8499d",
+  "PASS"
+ ],
+ [
+  "target ADMIN token valid before revocation",
+  200,
+  200,
+  "PASS"
+ ],
+ [
+  "revoke ADMIN (via admin API)",
+  200,
+  200,
+  "PASS"
+ ],
+ [
+  "stale ADMIN JWT rejected by Ticketing",
+  403,
+  403,
+  "PASS"
+ ],
+ [
+  "restore roles",
+  200,
+  200,
+  "PASS"
+ ],
+ [
+  "buyer token valid before lock",
+  200,
+  200,
+  "PASS"
+ ],
+ [
+  "lock account",
+  200,
+  200,
+  "PASS"
+ ],
+ [
+  "old JWT after lock -> Ticketing",
+  403,
+  403,
+  "PASS"
+ ],
+ [
+  "old JWT after lock -> Identity /me",
+  403,
+  403,
+  "PASS"
+ ],
+ [
+  "unlock account",
+  200,
+  200,
+  "PASS"
+ ],
+ [
+  "public catalog 200",
+  404,
+  200,
+  "FAIL"
+ ],
+ [
+  "final snapshot unchanged",
+  "2fc242807e23c8ecc862cb27e7f8499d",
+  "2fc242807e23c8ecc862cb27e7f8499d",
+  "PASS"
+ ]
+]

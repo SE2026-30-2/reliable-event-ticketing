@@ -1,0 +1,14 @@
+﻿fr_id,ac_total,ac_pass,ac_partial,ac_deferred,ac_fail,ac_not_run,tc_total,tc_pass,tc_deferred,web_first_status
+FR-IDN-01,7,7,0,0,0,0,7,7,0,PASS
+FR-IDN-02,10,10,0,0,0,0,13,13,0,PASS
+FR-IDN-03,3,3,0,0,0,0,5,5,0,PASS
+FR-IDN-04,5,5,0,0,0,0,7,7,0,PASS
+FR-IDN-05,3,3,0,0,0,0,4,4,0,PASS
+FR-IDN-06,3,3,0,0,0,0,3,3,0,PASS
+FR-IDN-07,3,3,0,0,0,0,3,3,0,PASS
+FR-IDN-08,7,7,0,0,0,0,10,10,0,PASS
+FR-IDN-09,3,3,0,0,0,0,3,3,0,PASS
+FR-IDN-10,3,3,0,0,0,0,3,3,0,PASS
+FR-IDN-11,5,5,0,0,0,0,8,8,0,PASS
+FR-IDN-12,5,5,0,0,0,0,7,7,0,PASS
+FR-PAY-09,3,2,1,0,0,0,4,3,1,PARTIAL

@@ -1,0 +1,43 @@
+{
+  "generated": "2026-12-10",
+  "fr": 13,
+  "ac": 60,
+  "tc": 77,
+  "tc_status": {
+    "PASS": 76,
+    "DEFERRED": 1
+  },
+  "ac_status": {
+    "PASS": 59,
+    "PARTIAL": 1
+  },
+  "playwright_tests_unique": 74,
+  "playwright_status": {
+    "passed": 74
+  },
+  "playwright_reports": {
+    "playwright-final.json": "bb14abab7b12fe9f0a3ad7d7f61f7d0e007eedbe8421c55fc4c038369739cd50",
+    "playwright-closeout.json": "8f2e9eb4da7a01ed8453c9572b943745996174b96ecebc61ec3ec0690c45a7f2",
+    "playwright-dependency.json": "748f7e95f7661c19f23be3f8c63ec9ae991f230bd5f6acff741954af896e2a64"
+  },
+  "maven_classes_evidenced": [
+    "AdminPaymentControllerTest",
+    "CatalogWriteStaleAuthorityTest",
+    "CurrentAuthorityControllerTest",
+    "CurrentAuthorityEndpointSecurityTest",
+    "CurrentAuthoritySecurityTest",
+    "GetAdminPaymentApplicationServiceTest",
+    "PasswordEncoderTest",
+    "PaymentInitiationVerificationTest"
+  ],
+  "maven_totals": {
+    "identity-service": 38,
+    "ticketing-platform": 224
+  },
+  "maven_failures": {
+    "identity-service": 0,
+    "ticketing-platform": 0
+  },
+  "tests_without_ba_tc": 18,
+  "errors": []
+}
