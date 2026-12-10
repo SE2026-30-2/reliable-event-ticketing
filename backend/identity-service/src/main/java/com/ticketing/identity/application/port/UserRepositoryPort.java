@@ -12,7 +12,11 @@ public interface UserRepositoryPort {
 
     Optional<User> findByEmail(String email);
 
+    /** Row-locking read (SELECT ... FOR UPDATE): only valid inside a read-write transaction that is about to modify the user. */
     Optional<User> findById(UUID id);
+
+    /** Plain read without a row lock; safe in read-only transactions (e.g. admin detail GET). */
+    Optional<User> findByIdForRead(UUID id);
 
     boolean existsByEmail(String email);
 

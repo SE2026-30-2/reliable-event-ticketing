@@ -19,7 +19,7 @@ Base URL `http://localhost:8087` (container nghe trực tiếp ở 8087). Swagge
 | `POST /api/user/email/verify/resend` | 🔐 (rate limit) | gửi lại email xác minh; `204` |
 | `POST /api/user/password/forgot` | 🔓 (rate limit) | `{ email }`; luôn `204`, kể cả khi email không tồn tại (không lộ email nào đã đăng ký) |
 | `POST /api/user/password/reset` | 🔓 | `{ token, newPassword }`; `204` |
-| `GET /api/user/admin/users` | 🔑 | danh sách phân trang (`?page&size`), `Page<UserResponse>` |
+| `GET /api/user/admin/users` | 🔑 | danh sách phân trang (`?page&size`), `Page<AdminUserResponse>` |
 | `GET /api/user/admin/users/{id}` | 🔑 | chi tiết |
 | `PATCH /api/user/admin/users/{id}/status` | 🔑 | `{ "status": "ACTIVE" \| "LOCKED" }` |
 | `PATCH /api/user/admin/users/{id}/roles` | 🔑 | `{ "roles": ["USER","ORGANIZER"] }` — không rỗng, mỗi phần tử phải là `USER`, `ADMIN` hoặc `ORGANIZER` (khác → `400`). Có hiệu lực từ lần cấp token kế tiếp của người đó |
@@ -34,7 +34,8 @@ Base URL `http://localhost:8087` (container nghe trực tiếp ở 8087). Swagge
 | `RefreshRequest` (refresh/logout) | `refreshToken` |
 | `ResetPasswordRequest` | `token`, `newPassword` (≥ 8 ký tự) |
 | `LoginResponse` | `accessToken`, `tokenType` (`Bearer`), `expiresIn` (giây, mặc định 900), `refreshToken`, `refreshExpiresIn` (giây, mặc định 604800) |
-| `UserResponse` | `id`, `email`, `fullName`, `roles[]`, `status`, `failedLoginAttempts`, `emailVerified`, `createdAt` |
+| `UserResponse` (register, `/me`) | `id`, `email`, `fullName`, `roles[]`, `status`, `emailVerified` (đúng 6 trường; không có `createdAt`/`failedLoginAttempts`) |
+| `AdminUserResponse` (`/api/user/admin/users**`, chỉ ADMIN) | 6 trường của `UserResponse` + `createdAt` (ISO 8601 UTC, giá trị thật của `users.created_at`, bất biến khi đổi role/status/reset/verify; không có `failedLoginAttempts`). Web hiển thị `dd/MM/yyyy` theo múi giờ `Asia/Ho_Chi_Minh`. |
 
 ### Lỗi
 

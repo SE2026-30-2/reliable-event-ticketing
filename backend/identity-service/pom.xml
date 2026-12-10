@@ -17,6 +17,11 @@
 		<java.version>21</java.version>
 	</properties>
 	<dependencies>
+		<dependency>
+			<groupId>org.bouncycastle</groupId>
+			<artifactId>bcprov-jdk18on</artifactId>
+			<version>1.87</version>
+		</dependency>
 		<!-- Issues and validates its own JWTs (RS256): NimbusJwtEncoder/NimbusJwtDecoder and the
 		     nimbus-jose-jwt JWK/JWKS types both come from this one starter - no separate OAuth2
 		     Authorization Server dependency needed for a single hand-rolled issuer. -->

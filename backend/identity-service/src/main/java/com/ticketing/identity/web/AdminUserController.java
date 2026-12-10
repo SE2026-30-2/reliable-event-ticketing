@@ -4,9 +4,10 @@ import com.ticketing.identity.application.port.GetUserByIdUseCase;
 import com.ticketing.identity.application.port.ListUsersUseCase;
 import com.ticketing.identity.application.port.UpdateUserRolesUseCase;
 import com.ticketing.identity.application.port.UpdateUserStatusUseCase;
+import com.ticketing.identity.domain.exception.InvalidRequestException;
 import com.ticketing.identity.web.dto.UpdateRolesRequest;
 import com.ticketing.identity.web.dto.UpdateStatusRequest;
-import com.ticketing.identity.web.dto.UserResponse;
+import com.ticketing.identity.web.dto.AdminUserResponse;
 
 import java.util.UUID;
 
@@ -14,6 +15,8 @@ import jakarta.validation.Valid;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -39,22 +42,27 @@ public class AdminUserController {
     private final UpdateUserRolesUseCase updateUserRolesUseCase;
 
     @GetMapping
-    public Page<UserResponse> list(Pageable pageable) {
-        return listUsersUseCase.list(pageable).map(UserResponse::from);
+    public Page<AdminUserResponse> list(Pageable pageable) {
+        if (pageable.getPageNumber() < 0 || pageable.getPageSize() < 1) {
+            throw new InvalidRequestException("page and size must be positive");
+        }
+        int size = Math.min(pageable.getPageSize(), 100);
+        Pageable stablePage = PageRequest.of(pageable.getPageNumber(), size, Sort.by("email").ascending());
+        return listUsersUseCase.list(stablePage).map(AdminUserResponse::from);
     }
 
     @GetMapping("/{id}")
-    public UserResponse getById(@PathVariable UUID id) {
-        return UserResponse.from(getUserByIdUseCase.getById(id));
+    public AdminUserResponse getById(@PathVariable UUID id) {
+        return AdminUserResponse.from(getUserByIdUseCase.getById(id));
     }
 
     @PatchMapping("/{id}/status")
-    public UserResponse updateStatus(@PathVariable UUID id, @Valid @RequestBody UpdateStatusRequest request) {
-        return UserResponse.from(updateUserStatusUseCase.updateStatus(id, request.status()));
+    public AdminUserResponse updateStatus(@PathVariable UUID id, @Valid @RequestBody UpdateStatusRequest request) {
+        return AdminUserResponse.from(updateUserStatusUseCase.updateStatus(id, request.status()));
     }
 
     @PatchMapping("/{id}/roles")
-    public UserResponse updateRoles(@PathVariable UUID id, @Valid @RequestBody UpdateRolesRequest request) {
-        return UserResponse.from(updateUserRolesUseCase.updateRoles(id, request.roles()));
+    public AdminUserResponse updateRoles(@PathVariable UUID id, @Valid @RequestBody UpdateRolesRequest request) {
+        return AdminUserResponse.from(updateUserRolesUseCase.updateRoles(id, request.roles()));
     }
 }

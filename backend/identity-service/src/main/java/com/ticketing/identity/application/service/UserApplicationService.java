@@ -22,7 +22,9 @@ import com.ticketing.identity.application.port.VerifyEmailUseCase;
 import com.ticketing.identity.domain.exception.AccountLockedException;
 import com.ticketing.identity.domain.exception.EmailAlreadyRegisteredException;
 import com.ticketing.identity.domain.exception.InvalidCredentialsException;
+import com.ticketing.identity.domain.exception.InvalidRefreshTokenException;
 import com.ticketing.identity.domain.exception.InvalidTokenException;
+import com.ticketing.identity.domain.exception.TooManyRequestsException;
 import com.ticketing.identity.domain.exception.UserNotFoundException;
 import com.ticketing.identity.domain.model.RefreshToken;
 import com.ticketing.identity.domain.model.User;
@@ -88,7 +90,9 @@ public class UserApplicationService implements
     @Override
     @Transactional
     public User register(RegisterUserCommand command) {
-        String email = normalizeEmail(command.email());
+        ValidationPolicy.validatePassword(command.rawPassword());
+        String fullName = ValidationPolicy.normalizeFullName(command.fullName());
+        String email = ValidationPolicy.normalizeEmail(command.email());
         if (userRepositoryPort.existsByEmail(email)) {
             throw new EmailAlreadyRegisteredException("An account with this email already exists");
         }
@@ -98,7 +102,7 @@ public class UserApplicationService implements
                 .id(UUID.randomUUID())
                 .email(email)
                 .passwordHash(passwordEncoder.encode(command.rawPassword()))
-                .fullName(command.fullName())
+                .fullName(fullName)
                 .roles(new HashSet<>(Set.of(ROLE_USER)))
                 .status(UserStatus.ACTIVE)
                 .failedLoginAttempts(0)
@@ -113,12 +117,31 @@ public class UserApplicationService implements
         return saved;
     }
 
+    /**
+     * Deliberately NOT one outer transaction: a failed password is recorded by AccountLockoutRecorder in its own
+     * REQUIRES_NEW transaction (and behind a global advisory lock). With an outer transaction every concurrent bad
+     * login would hold one pooled connection while waiting for a second, so a burst of as many bad logins as the
+     * pool size deadlocks the pool until the connection timeout (HTTP 500). Each repository call below is its own
+     * short transaction instead; the success path only resets counters and inserts one refresh token.
+     */
     @Override
-    @Transactional
     public AuthTokens login(LoginCommand command) {
         String email = normalizeEmail(command.email());
         User user = userRepositoryPort.findByEmail(email)
                 .orElseThrow(() -> new InvalidCredentialsException("Invalid email or password"));
+
+        Instant now = Instant.now();
+        if (accountLockoutRecorder.hasActiveThrottle(user, now)) {
+            throw new TooManyRequestsException(
+                    "Too many password attempts",
+                    accountLockoutRecorder.retryAfterSeconds(user, now));
+        }
+        if (user.getPasswordThrottleUntil() != null && !user.getPasswordThrottleUntil().isAfter(now)) {
+            user.setPasswordThrottleUntil(null);
+            user.setFailedLoginAttempts(0);
+            user.setUpdatedAt(now);
+            user = userRepositoryPort.save(user);
+        }
 
         if (user.isLocked()) {
             throw new AccountLockedException("This account is locked due to too many failed login attempts");
@@ -127,12 +150,28 @@ public class UserApplicationService implements
         if (!passwordEncoder.matches(command.rawPassword(), user.getPasswordHash())) {
             // Recorded in its own transaction (see AccountLockoutRecorder's Javadoc) - this
             // method's own transaction is about to roll back along with the exception below.
-            accountLockoutRecorder.recordFailedAttempt(user.getId());
+            AccountLockoutRecorder.FailureOutcome outcome =
+                    accountLockoutRecorder.recordFailedAttemptResult(user.getId());
+            if (outcome == AccountLockoutRecorder.FailureOutcome.FINAL_ADMIN_THROTTLED) {
+                throw new TooManyRequestsException(
+                        "Too many password attempts",
+                        900);
+            }
+            if (outcome == AccountLockoutRecorder.FailureOutcome.LOCKED) {
+                throw new AccountLockedException("This account is locked due to too many failed login attempts");
+            }
             throw new InvalidCredentialsException("Invalid email or password");
         }
 
-        if (user.getFailedLoginAttempts() > 0) {
+        if (user.getFailedLoginAttempts() > 0 || user.getPasswordThrottleUntil() != null) {
             user.setFailedLoginAttempts(0);
+            user.setPasswordThrottleUntil(null);
+            user.setUpdatedAt(Instant.now());
+            user = userRepositoryPort.save(user);
+        }
+
+        if (user.getPasswordHash() == null || !user.getPasswordHash().startsWith("{argon2}")) {
+            user.setPasswordHash(passwordEncoder.encode(command.rawPassword()));
             user.setUpdatedAt(Instant.now());
             user = userRepositoryPort.save(user);
         }
@@ -146,10 +185,10 @@ public class UserApplicationService implements
     public AuthTokens refresh(String rawRefreshToken) {
         RefreshToken existing = refreshTokenRepositoryPort.findByTokenHash(tokenHashingPort.hash(rawRefreshToken))
                 .filter(rt -> rt.isActive(Instant.now()))
-                .orElseThrow(() -> new InvalidTokenException("Refresh token is invalid or expired"));
+                .orElseThrow(() -> new InvalidRefreshTokenException("Refresh token is invalid or expired"));
 
         User user = userRepositoryPort.findById(existing.getUserId())
-                .orElseThrow(() -> new InvalidTokenException("Refresh token is invalid or expired"));
+                .orElseThrow(() -> new InvalidRefreshTokenException("Refresh token is invalid or expired"));
 
         if (user.isLocked()) {
             throw new AccountLockedException("This account is locked due to too many failed login attempts");
@@ -239,6 +278,7 @@ public class UserApplicationService implements
     @Override
     @Transactional
     public void reset(String rawToken, String newPassword) {
+        ValidationPolicy.validatePassword(newPassword);
         UserToken token = userTokenRepositoryPort
                 .findByTokenHashAndType(tokenHashingPort.hash(rawToken), UserTokenType.PASSWORD_RESET)
                 .filter(t -> t.isUsable(Instant.now()))
@@ -254,6 +294,7 @@ public class UserApplicationService implements
         // Proving control of the account's email this way is exactly the signal an admin unlock
         // would otherwise require, so this also clears a LOCKED status and the attempt counter.
         user.setFailedLoginAttempts(0);
+        user.setPasswordThrottleUntil(null);
         user.setStatus(UserStatus.ACTIVE);
         user.setUpdatedAt(Instant.now());
         userRepositoryPort.save(user);

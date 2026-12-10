@@ -1,12 +1,14 @@
 package com.ticketing.identity.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ticketing.identity.application.port.UserRepositoryPort;
 import com.ticketing.identity.infrastructure.security.RsaKeyProvider;
 import com.ticketing.identity.web.error.ErrorResponse;
 
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -18,6 +20,8 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
+import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
@@ -49,7 +53,12 @@ public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        Map<String, PasswordEncoder> encoders = new java.util.HashMap<>();
+        encoders.put("argon2", new Argon2PasswordEncoder(16, 32, 1, 19456, 2));
+        encoders.put("bcrypt", new BCryptPasswordEncoder());
+        DelegatingPasswordEncoder encoder = new DelegatingPasswordEncoder("argon2", encoders);
+        encoder.setDefaultPasswordEncoderForMatches(new BCryptPasswordEncoder());
+        return encoder;
     }
 
     @Bean
@@ -77,11 +86,18 @@ public class SecurityConfig {
     }
 
     @Bean
+    public CurrentIdentityAuthorityFilter currentIdentityAuthorityFilter(
+            UserRepositoryPort userRepositoryPort, ObjectMapper objectMapper) {
+        return new CurrentIdentityAuthorityFilter(userRepositoryPort, objectMapper);
+    }
+
+    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtDecoder jwtDecoder,
                                                      JwtAuthenticationConverter jwtAuthenticationConverter,
                                                      AuthenticationEntryPoint authenticationEntryPoint,
                                                      AccessDeniedHandler accessDeniedHandler,
                                                      RateLimitFilter rateLimitFilter,
+                                                     CurrentIdentityAuthorityFilter currentIdentityAuthorityFilter,
                                                      org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource) throws Exception {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
@@ -90,7 +106,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/user/register", "/api/user/login", "/api/user/refresh",
                                 "/api/user/email/verify", "/api/user/password/forgot", "/api/user/password/reset",
-                                "/.well-known/jwks.json").permitAll()
+                                "/.well-known/jwks.json", "/internal/v1/authority/check").permitAll()
                         .requestMatchers("/api/user/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/user/**").authenticated()
                         .anyRequest().permitAll())
@@ -103,7 +119,8 @@ public class SecurityConfig {
                 // Runs before JWT parsing/validation - register/forgot-password are permitAll
                 // anyway, and resend-verification should be rejected for spamming before we
                 // bother decoding its bearer token.
-                .addFilterBefore(rateLimitFilter, BearerTokenAuthenticationFilter.class);
+                .addFilterBefore(rateLimitFilter, BearerTokenAuthenticationFilter.class)
+                .addFilterAfter(currentIdentityAuthorityFilter, BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 

@@ -13,6 +13,9 @@ import com.ticketing.identity.application.port.UserTokenRepositoryPort;
 import com.ticketing.identity.domain.exception.AccountLockedException;
 import com.ticketing.identity.domain.exception.EmailAlreadyRegisteredException;
 import com.ticketing.identity.domain.exception.InvalidCredentialsException;
+import com.ticketing.identity.domain.exception.TooManyRequestsException;
+import com.ticketing.identity.domain.exception.InvalidRequestException;
+import com.ticketing.identity.domain.exception.InvalidRefreshTokenException;
 import com.ticketing.identity.domain.model.RefreshToken;
 import com.ticketing.identity.domain.model.User;
 import com.ticketing.identity.domain.model.UserStatus;
@@ -87,6 +90,8 @@ class UserApplicationServiceTest {
         lenient().when(userRepositoryPort.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
         lenient().when(tokenHashingPort.generateRawToken()).thenReturn("raw-token");
         lenient().when(tokenHashingPort.hash(anyString())).thenReturn("hashed-token");
+        lenient().when(accountLockoutRecorder.recordFailedAttemptResult(any()))
+                .thenReturn(AccountLockoutRecorder.FailureOutcome.RECORDED);
     }
 
     private User activeUser() {
@@ -132,6 +137,37 @@ class UserApplicationServiceTest {
     }
 
     @Test
+    void register_acceptsEightUnicodeCodePointsAndTrimsFullName() {
+        String password = "\uD83D\uDE00".repeat(8);
+        when(userRepositoryPort.existsByEmail(EMAIL)).thenReturn(false);
+        when(passwordEncoder.encode(password)).thenReturn(PASSWORD_HASH);
+
+        User created = service.register(new RegisterUserCommand(EMAIL, password, "  Jane Shopper  "));
+
+        assertThat(created.getFullName()).isEqualTo("Jane Shopper");
+        verify(userRepositoryPort).save(any(User.class));
+    }
+
+    @Test
+    void register_rejects129PasswordCodePointsWithoutMutation() {
+        String password = "a".repeat(129);
+
+        assertThatThrownBy(() -> service.register(new RegisterUserCommand(EMAIL, password, "Jane Shopper")))
+                .isInstanceOf(InvalidRequestException.class);
+
+        verify(userRepositoryPort, never()).save(any());
+        verify(passwordEncoder, never()).encode(anyString());
+    }
+
+    @Test
+    void register_rejectsInvalidTrimmedFullNameWithoutMutation() {
+        assertThatThrownBy(() -> service.register(new RegisterUserCommand(EMAIL, RAW_PASSWORD, "   ")))
+                .isInstanceOf(InvalidRequestException.class);
+
+        verify(userRepositoryPort, never()).save(any());
+    }
+
+    @Test
     void login_success_returnsTokensAndResetsFailedAttempts() {
         User user = activeUser();
         user.setFailedLoginAttempts(2);
@@ -156,6 +192,8 @@ class UserApplicationServiceTest {
         User user = activeUser();
         when(userRepositoryPort.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(anyString(), eq(PASSWORD_HASH))).thenReturn(false);
+        when(accountLockoutRecorder.recordFailedAttemptResult(user.getId()))
+                .thenReturn(AccountLockoutRecorder.FailureOutcome.RECORDED);
 
         assertThatThrownBy(() -> service.login(new LoginCommand(EMAIL, "wrong-password")))
                 .isInstanceOf(InvalidCredentialsException.class);
@@ -165,7 +203,33 @@ class UserApplicationServiceTest {
         // (not a mutation on `user` done inline here) specifically so the increment is committed
         // in its own REQUIRES_NEW transaction and survives this method's transaction rolling back
         // right after, along with the exception above - see AccountLockoutRecorder's Javadoc.
-        verify(accountLockoutRecorder).recordFailedAttempt(user.getId());
+        verify(accountLockoutRecorder).recordFailedAttemptResult(user.getId());
+    }
+
+    @Test
+    void login_fifthWrongPasswordMapsLockedOutcomeTo423() {
+        User user = activeUser();
+        when(userRepositoryPort.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches(anyString(), eq(PASSWORD_HASH))).thenReturn(false);
+        when(accountLockoutRecorder.recordFailedAttemptResult(user.getId()))
+                .thenReturn(AccountLockoutRecorder.FailureOutcome.LOCKED);
+
+        assertThatThrownBy(() -> service.login(new LoginCommand(EMAIL, "wrong-password")))
+                .isInstanceOf(AccountLockedException.class);
+    }
+
+    @Test
+    void login_fifthFinalAdminWrongPasswordReturnsFixed900RetryAfter() {
+        User user = activeUser();
+        user.setRoles(Set.of("ADMIN"));
+        when(userRepositoryPort.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches(anyString(), eq(PASSWORD_HASH))).thenReturn(false);
+        when(accountLockoutRecorder.recordFailedAttemptResult(user.getId()))
+                .thenReturn(AccountLockoutRecorder.FailureOutcome.FINAL_ADMIN_THROTTLED);
+
+        assertThatThrownBy(() -> service.login(new LoginCommand(EMAIL, "wrong-password")))
+                .isInstanceOfSatisfying(TooManyRequestsException.class,
+                        exception -> assertThat(exception.getRetryAfterSeconds()).isEqualTo(900));
     }
 
     @Test
@@ -179,6 +243,21 @@ class UserApplicationServiceTest {
 
         verify(passwordEncoder, never()).matches(anyString(), anyString());
         verify(accountLockoutRecorder, never()).recordFailedAttempt(any());
+    }
+
+    @Test
+    void login_finalAdminThrottle_rejectsWithTooManyRequests() {
+        User user = activeUser();
+        user.setRoles(Set.of("ADMIN"));
+        user.setPasswordThrottleUntil(Instant.now().plusSeconds(600));
+        when(userRepositoryPort.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(accountLockoutRecorder.hasActiveThrottle(eq(user), any(Instant.class))).thenReturn(true);
+        when(accountLockoutRecorder.retryAfterSeconds(eq(user), any(Instant.class))).thenReturn(600L);
+
+        assertThatThrownBy(() -> service.login(new LoginCommand(EMAIL, RAW_PASSWORD)))
+                .isInstanceOf(TooManyRequestsException.class);
+
+        verify(passwordEncoder, never()).matches(anyString(), anyString());
     }
 
     @Test
@@ -210,5 +289,24 @@ class UserApplicationServiceTest {
         assertThat(user.getFailedLoginAttempts()).isZero();
         verify(refreshTokenRepositoryPort).revokeAllForUser(user.getId());
         verify(userTokenRepositoryPort, times(1)).save(any());
+    }
+
+    @Test
+    void resetPassword_rejectsInvalidPasswordBeforeTokenConsumption() {
+        assertThatThrownBy(() -> service.reset("raw-token", "a".repeat(129)))
+                .isInstanceOf(InvalidRequestException.class);
+
+        verify(userTokenRepositoryPort, never()).findByTokenHashAndType(anyString(), any());
+        verify(userRepositoryPort, never()).save(any());
+        verify(refreshTokenRepositoryPort, never()).revokeAllForUser(any());
+    }
+
+    @Test
+    void refresh_rejectsRevokedOrUnknownTokenAsInvalidSession() {
+        when(refreshTokenRepositoryPort.findByTokenHash("hashed-token")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.refresh("raw-token")).isInstanceOf(InvalidRefreshTokenException.class);
+
+        verify(refreshTokenRepositoryPort, never()).save(any());
     }
 }

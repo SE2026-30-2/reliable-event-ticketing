@@ -40,6 +40,8 @@ public class User {
     @Builder.Default
     private boolean emailVerified = false;
 
+    private Instant passwordThrottleUntil;
+
     private Instant createdAt;
     private Instant updatedAt;
 

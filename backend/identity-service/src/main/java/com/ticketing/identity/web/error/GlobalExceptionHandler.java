@@ -3,7 +3,11 @@ package com.ticketing.identity.web.error;
 import com.ticketing.identity.domain.exception.AccountLockedException;
 import com.ticketing.identity.domain.exception.EmailAlreadyRegisteredException;
 import com.ticketing.identity.domain.exception.InvalidCredentialsException;
+import com.ticketing.identity.domain.exception.InvalidRequestException;
+import com.ticketing.identity.domain.exception.InvalidRefreshTokenException;
 import com.ticketing.identity.domain.exception.InvalidTokenException;
+import com.ticketing.identity.domain.exception.TooManyRequestsException;
+import com.ticketing.identity.domain.exception.ConflictException;
 import com.ticketing.identity.domain.exception.UserNotFoundException;
 
 import java.util.List;
@@ -15,6 +19,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.http.ResponseEntity;
+import jakarta.servlet.http.HttpServletResponse;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -26,6 +32,19 @@ import lombok.extern.slf4j.Slf4j;
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(ConflictException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErrorResponse handleConflict(ConflictException ex) {
+        return ErrorResponse.of(ex.getMessage());
+    }
+
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<ErrorResponse> handleTooManyRequests(TooManyRequestsException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", Long.toString(ex.getRetryAfterSeconds()))
+                .body(ErrorResponse.of(ex.getMessage()));
+    }
 
     @ExceptionHandler(EmailAlreadyRegisteredException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
@@ -55,10 +74,24 @@ public class GlobalExceptionHandler {
         return ErrorResponse.of(ex.getMessage());
     }
 
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public ErrorResponse handleInvalidRefreshToken(InvalidRefreshTokenException ex) {
+        log.warn("Refresh token rejected");
+        return ErrorResponse.of(ex.getMessage());
+    }
+
     @ExceptionHandler(InvalidTokenException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse handleInvalidToken(InvalidTokenException ex) {
         log.warn("Token rejected: {}", ex.getMessage());
+        return ErrorResponse.of(ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidRequestException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse handleInvalidRequest(InvalidRequestException ex) {
+        log.warn("Request rejected: {}", ex.getMessage());
         return ErrorResponse.of(ex.getMessage());
     }
 

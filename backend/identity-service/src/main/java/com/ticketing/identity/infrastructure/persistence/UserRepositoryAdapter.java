@@ -37,6 +37,11 @@ public class UserRepositoryAdapter implements UserRepositoryPort {
     }
 
     @Override
+    public Optional<User> findByIdForRead(UUID id) {
+        return jpaRepository.findByIdForRead(id).map(this::toDomain);
+    }
+
+    @Override
     public boolean existsByEmail(String email) {
         return jpaRepository.existsByEmailIgnoreCase(email);
     }
@@ -56,6 +61,7 @@ public class UserRepositoryAdapter implements UserRepositoryPort {
                 .status(user.getStatus())
                 .failedLoginAttempts(user.getFailedLoginAttempts())
                 .emailVerified(user.isEmailVerified())
+                .passwordThrottleUntil(user.getPasswordThrottleUntil())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
                 .build();
@@ -71,6 +77,7 @@ public class UserRepositoryAdapter implements UserRepositoryPort {
                 .status(entity.getStatus() != null ? entity.getStatus() : UserStatus.ACTIVE)
                 .failedLoginAttempts(entity.getFailedLoginAttempts())
                 .emailVerified(entity.isEmailVerified())
+                .passwordThrottleUntil(entity.getPasswordThrottleUntil())
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .build();

@@ -66,6 +66,9 @@ public class UserEntity {
     @Column(name = "email_verified", nullable = false)
     private boolean emailVerified;
 
+    @Column(name = "password_throttle_until")
+    private Instant passwordThrottleUntil;
+
     @Column(name = "created_at", updatable = false, nullable = false)
     private Instant createdAt;
 
