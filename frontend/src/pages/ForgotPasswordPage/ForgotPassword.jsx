@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { userService } from '../../services/userService';
+import { describeIdentityError } from '../../utils/identityErrors';
 
 export default function ForgotPassword() {
     const [email, setEmail] = useState('');
@@ -22,11 +23,7 @@ export default function ForgotPassword() {
         } catch (err) {
             console.error('Lỗi quên mật khẩu:', err);
 
-            // Bắt lỗi theo chuẩn schema JSON 400 trong Swagger
-            const apiError = err.response?.data;
-            const errorMessage = apiError?.details?.[0] || apiError?.message || 'Đã có lỗi xảy ra, vui lòng thử lại sau.';
-
-            setError(errorMessage);
+            setError(describeIdentityError(err, { 400: 'Email không hợp lệ. Vui lòng kiểm tra lại địa chỉ email.' }));
         } finally {
             setLoading(false);
         }

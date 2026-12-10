@@ -3,6 +3,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/useAuth';
 import { authService } from '../../services/authService';
 import { LoadingOverlay, LoadingSpinner } from '../../components/common/Loading';
+import { describeIdentityError } from '../../utils/identityErrors';
 
 export default function Login() {
     const [email, setEmail] = useState('');
@@ -14,9 +15,14 @@ export default function Login() {
     const { login } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
+    // Success/notice from the previous screen (password reset) or a local-only logout that the server did not confirm.
+    // Read without consuming: sign-out may render /login twice (SPA redirect, then a full reload), and StrictMode
+    // runs initializers twice. The notice is cleared when the user submits the form.
+    const [notice] = useState(() => location.state?.message || sessionStorage.getItem('logout_notice') || '');
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        sessionStorage.removeItem('logout_notice');
         setError('');
         setLoading(true);
 
@@ -30,7 +36,7 @@ export default function Login() {
             navigate(typeof destination === 'string' && destination.startsWith('/') && !destination.startsWith('//') ? destination : '/home', { replace: true });
         } catch (err) {
             console.error('Lỗi đăng nhập:', err);
-            setError(err.message || 'Email hoặc mật khẩu không chính xác.');
+            setError(describeIdentityError(err, { 401: 'Email hoặc mật khẩu không chính xác.', 403: 'Tài khoản không được phép đăng nhập.' }));
         } finally {
             setLoading(false);
         }
@@ -180,8 +186,14 @@ export default function Login() {
                                 </p>
                             </div>
 
+                            {notice && !error && (
+                                <div role="status" className="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs rounded-xl">
+                                    {notice}
+                                </div>
+                            )}
+
                             {error && (
-                                <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-600 text-xs rounded-xl">
+                                <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 text-red-600 text-xs rounded-xl">
                                     {error}
                                 </div>
                             )}

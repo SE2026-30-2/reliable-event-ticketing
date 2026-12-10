@@ -5,6 +5,7 @@ import Footer from '../../components/layout/Footer';
 import { useAuth } from '../../contexts/useAuth';
 import { userService } from '../../services/userService';
 import { hasRole } from '../../utils/permissions';
+import { describeIdentityError } from '../../utils/identityErrors';
 import { LoadingOverlay, LoadingSpinner } from '../../components/common/Loading';
 
 export default function Profile() {
@@ -15,6 +16,7 @@ export default function Profile() {
     const [signingOut, setSigningOut] = useState(false);
     const [resendingEmail, setResendingEmail] = useState(false);
     const [resendMessage, setResendMessage] = useState('');
+    const [profileError, setProfileError] = useState('');
 
     // 1. Gọi API GET /api/user/me qua userService
     useEffect(() => {
@@ -23,9 +25,11 @@ export default function Profile() {
                 setLoading(true);
                 const data = await userService.getProfile();
                 setProfileData(data);
+                setProfileError('');
             } catch (error) {
                 console.error('Lỗi khi tải thông tin người dùng:', error);
-                // Fallback dùng tạm dữ liệu ở AuthContext nếu API chưa hoàn thiện
+                // /api/user/me is authoritative; keep the cached session copy visible but say it may be outdated.
+                setProfileError(describeIdentityError(error, { 403: 'Tài khoản hiện không được phép xem hồ sơ.' }));
                 setProfileData(authUser);
             } finally {
                 setLoading(false);
@@ -38,13 +42,10 @@ export default function Profile() {
     const currentUser = profileData || authUser || {};
 
     // Format thông tin người dùng
-    const fullName = currentUser.fullName || currentUser.name || 'Người dùng EventHub';
-    const email = currentUser.email || 'nguyenvana@example.com';
-    const createdAt = currentUser.createdAt
-        ? new Date(currentUser.createdAt).toLocaleDateString('vi-VN')
-        : '12/10/2024';
-
-    const isEmailVerified = currentUser.emailVerified ?? true;
+    // Only the six authoritative profile fields are shown; nothing is invented when a field is missing.
+    const fullName = currentUser.fullName || 'Người dùng';
+    const email = currentUser.email || '';
+    const isEmailVerified = currentUser.emailVerified === true;
 
     // Xác định Vai trò (Badge)
     const roles = currentUser.roles || [];
@@ -65,7 +66,7 @@ export default function Profile() {
             console.warn('API logout trả về lỗi hoặc không phản hồi:', error);
         } finally {
             logout(); // Xóa token & thông tin lưu tại client
-            window.location.replace('/');
+            window.location.replace(sessionStorage.getItem('logout_notice') ? '/login' : '/');
         }
     };
 
@@ -78,7 +79,7 @@ export default function Profile() {
             setResendMessage('Đã gửi lại email xác minh! Vui lòng kiểm tra hộp thư.');
         } catch (error) {
             console.error('Lỗi gửi lại email xác minh:', error);
-            setResendMessage(error.response?.data?.message || error.message || 'Không thể gửi lại email xác minh lúc này.');
+            setResendMessage(describeIdentityError(error, { 400: 'Không thể gửi lại email xác minh lúc này.' }));
         } finally {
             setResendingEmail(false);
         }
@@ -104,6 +105,11 @@ export default function Profile() {
             <Header />
 
             <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+                {profileError && (
+                    <div role="alert" className="mb-4 p-3 bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-xl">
+                        {profileError} Thông tin đang hiển thị có thể chưa phải là mới nhất.
+                    </div>
+                )}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
                     {/* CỘT TRÁI: Sidebar Điều hướng */}
@@ -176,7 +182,7 @@ export default function Profile() {
                                 {/* Tên, Email & Ngày tham gia */}
                                 <div className="space-y-1">
                                     <div className="flex items-center justify-center sm:justify-start space-x-2">
-                                        <h1 className="text-2xl font-extrabold text-slate-900">{fullName}</h1>
+                                        <h1 className="text-2xl font-extrabold text-slate-900 min-w-0 break-words">{fullName}</h1>
                                         <svg className="w-5 h-5 text-indigo-600 fill-current" viewBox="0 0 24 24">
                                             <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
                                         </svg>
@@ -185,13 +191,7 @@ export default function Profile() {
                                         <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" strokeLinecap="round" strokeLinejoin="round" />
                                         </svg>
-                                        <span>{email}</span>
-                                    </p>
-                                    <p className="text-xs text-slate-500 font-medium flex items-center justify-center sm:justify-start space-x-1 pt-1">
-                                        <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5" strokeLinecap="round" strokeLinejoin="round" />
-                                        </svg>
-                                        <span>Tham gia từ {createdAt}</span>
+                                        <span className="min-w-0 break-all">{email}</span>
                                     </p>
                                 </div>
                             </div>
@@ -232,22 +232,17 @@ export default function Profile() {
                                     </div>
 
                                     <div className="space-y-4 text-sm font-medium text-slate-600">
-                                        <div className="flex justify-between items-center py-1">
+                                        <div className="flex justify-between items-center gap-4 py-1">
                                             <span className="text-slate-500">Họ tên</span>
-                                            <span className="text-slate-900 font-bold">{fullName}</span>
+                                            <span className="text-slate-900 font-bold min-w-0 text-right break-words">{fullName}</span>
                                         </div>
 
-                                        <div className="flex justify-between items-center py-1">
+                                        <div className="flex justify-between items-center gap-4 py-1">
                                             <span className="text-slate-500">Email</span>
-                                            <span className="text-slate-900 font-bold">{email}</span>
+                                            <span className="text-slate-900 font-bold min-w-0 text-right break-all">{email}</span>
                                         </div>
 
-                                        <div className="flex justify-between items-center py-1">
-                                            <span className="text-slate-500">Ngày tham gia</span>
-                                            <span className="text-slate-900 font-bold">{createdAt}</span>
-                                        </div>
-
-                                        <div className="flex justify-between items-center py-1">
+                                        <div className="flex justify-between items-center gap-4 py-1">
                                             <span className="text-slate-500">Trạng thái xác minh email</span>
                                             {isEmailVerified ? (
                                                 <span className="px-3 py-1 bg-emerald-50 text-emerald-600 font-bold text-xs rounded-full inline-flex items-center gap-1">

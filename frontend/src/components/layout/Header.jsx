@@ -21,7 +21,7 @@ export default function Header({ onSearch }) {
     finally {
       logout();
       // A document navigation prevents protected-route redirects racing sign-out.
-      window.location.replace('/');
+      window.location.replace(sessionStorage.getItem('logout_notice') ? '/login' : '/');
     }
   };
 

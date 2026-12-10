@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { userService } from '../../services/userService';
+import { describeIdentityError } from '../../utils/identityErrors';
 
 export default function VerifyEmail() {
     const [searchParams] = useSearchParams();
@@ -9,8 +10,12 @@ export default function VerifyEmail() {
     const [status, setStatus] = useState('loading'); // 'loading' | 'success' | 'error'
     const [message, setMessage] = useState('');
     const navigate = useNavigate();
+    // The token is single-use: React StrictMode (dev) mounts effects twice, so guard to exactly one request per token.
+    const attemptedToken = useRef(null);
 
     useEffect(() => {
+        if (attemptedToken.current === token) return;
+        attemptedToken.current = token;
         async function handleVerify() {
             if (!token) {
                 setStatus('error');
@@ -26,7 +31,7 @@ export default function VerifyEmail() {
             } catch (err) {
                 console.error('Lỗi xác minh email:', err);
                 setStatus('error');
-                setMessage(err.response?.data?.message || err.message || 'Liên kết xác minh không hợp lệ hoặc đã hết hạn.');
+                setMessage(describeIdentityError(err, { 400: 'Liên kết xác minh không hợp lệ hoặc đã hết hạn.' }));
             }
         }
 

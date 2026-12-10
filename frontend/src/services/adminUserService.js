@@ -1,14 +1,18 @@
 import { userClient } from './axiosClient';
+import { describeIdentityError } from '../utils/identityErrors';
 
 const TIMEOUT = 15000;
 
 export function adminUserError(error) {
-  const status = error.response?.status;
-  if (status === 401) return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
-  if (status === 403) return 'Bạn cần quyền Quản trị viên để quản lý người dùng.';
-  if (status === 404) return 'Người dùng không còn tồn tại. Vui lòng tải lại danh sách.';
-  if (status === 429) return 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.';
-  return error.response?.data?.message || error.message || 'Không thể kết nối máy chủ. Vui lòng thử lại.';
+  // Only locally authored messages (e.g. the "server did not confirm" check) have no HTTP response; keep those.
+  if (error?.response === undefined && error?.code === undefined && error?.message) return error.message;
+  return describeIdentityError(error, {
+    401: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+    403: 'Bạn cần quyền Quản trị viên để quản lý người dùng.',
+    404: 'Người dùng không còn tồn tại. Vui lòng tải lại danh sách.',
+    409: 'Không thể thực hiện: hệ thống phải luôn còn ít nhất một quản trị viên (ADMIN) đang hoạt động.',
+    400: 'Yêu cầu không hợp lệ. Vui lòng tải lại danh sách và thử lại.',
+  });
 }
 
 export const adminUserService = {
@@ -19,7 +23,7 @@ export const adminUserService = {
     let page = 0, totalPages;
     do {
       const data = await userClient.get('/api/user/admin/users', {
-        params: { page, size: 200, sort: 'createdAt,desc' }, signal, timeout: TIMEOUT,
+        params: { page, size: 100 }, signal, timeout: TIMEOUT,
       });
       for (const user of data.content) users.set(user.id, user);
       totalPages = data.totalPages;

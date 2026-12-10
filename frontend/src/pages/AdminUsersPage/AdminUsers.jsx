@@ -7,9 +7,9 @@ import { Dialog, Icon } from '../EventManagementPage/managementUi';
 import { filterUsers, hasRole, organizerRoles, userStats } from './adminUsersUtils';
 import '../EventManagementPage/event-management.css';
 import './admin-users.css';
+import { formatAccountDate } from '../../utils/accountDate';
 
 const number = (value) => new Intl.NumberFormat('vi-VN').format(value);
-const date = (value) => value && !Number.isNaN(new Date(value).getTime()) ? new Date(value).toLocaleDateString('vi-VN') : '—';
 const emptyFilters = { query: '', role: '', verified: '', status: '' };
 const previewUsers = ['Nguyễn Văn A', 'Trần Thị B', 'Lê Minh C', 'Phạm Hoàng D', 'Vũ Thảo E', 'Hoàng Gia F', 'Nguyễn Ngọc G', 'Đặng Tuấn H', 'Trần Mai I', 'Phạm Linh K', 'Lý An L', 'Nguyễn Hà M'].map((fullName, i) => ({
   id: `demo-${i}`, fullName, email: ['nguyen.van.a', 'tran.thi.b', 'le.minh.c', 'pham.hoang.d', 'vu.thao.e', 'hoang.gia.f', 'nguyen.ngoc.g', 'dang.tuan.h', 'tran.mai.i', 'pham.linh.k', 'ly.an.l', 'nguyen.ha.m'][i] + '@example.com',
@@ -82,7 +82,8 @@ function UserDialog({ target, api, close, changed, currentUser }) {
       <dt>Họ và tên</dt><dd>{detail.fullName || 'Chưa cập nhật'}</dd><dt>Email</dt><dd>{detail.email}</dd>
       <dt>Mã người dùng</dt><dd>{detail.id}</dd><dt>Vai trò</dt><dd><RoleBadges user={detail} /></dd>
       <dt>Trạng thái email</dt><dd><Verified user={detail} /></dd><dt>Trạng thái tài khoản</dt><dd><Status user={detail} /></dd>
-      <dt>Ngày tham gia</dt><dd>{date(detail.createdAt)}</dd><dt>Số lần đăng nhập sai</dt><dd>{detail.failedLoginAttempts ?? 0}</dd>
+      <dt>Ngày tham gia</dt><dd>{formatAccountDate(detail.createdAt)}</dd>
+      {Number.isInteger(detail.failedLoginAttempts) && <><dt>Số lần đăng nhập sai</dt><dd>{detail.failedLoginAttempts}</dd></>}
     </dl> : <form onSubmit={submit} aria-busy={busy}>
       <p>Xác nhận {title.toLocaleLowerCase('vi')} cho <strong>{detail.fullName || detail.email}</strong>?</p><p className="au-muted">{detail.email}</p>
       {['grant', 'revoke'].includes(action) && <p className="au-hint">Thay đổi vai trò có hiệu lực từ lần cấp token tiếp theo của người dùng.</p>}
@@ -124,8 +125,8 @@ function Workspace({ preview }) {
       </div>
       {notice && <p className="au-message" role="status">{notice}</p>}
       {loading ? <div className="au-empty" role="status"><span className="em-spinner" />Đang tải danh sách người dùng…</div> : error ? <div className="au-empty"><p role="alert">{error}</p><button onClick={retry}>Thử lại</button><Link to="/login">Đăng nhập lại</Link></div> : <>
-        <div className="au-table-scroll"><table className="au-table"><thead><tr>{['Người dùng', 'Email', 'Vai trò', 'Trạng thái email', 'Trạng thái tài khoản', 'Thao tác'].map((h) => <th scope="col" key={h}>{h}</th>)}</tr></thead><tbody>{visible.map((item) => <tr key={item.id}>
-          <td><div className="au-person"><span className="au-avatar">{(item.fullName || item.email).split(' ').map((part) => part.charAt(0)).slice(-2).join('')}</span><div><strong>{item.fullName || 'Chưa cập nhật'}</strong><small>Tham gia {date(item.createdAt)}</small></div></div></td><td>{item.email}</td><td><RoleBadges user={item} /></td><td><Verified user={item} /></td><td><Status user={item} /></td>
+        <div className="au-table-scroll"><table className="au-table"><thead><tr>{['Người dùng', 'Email', 'Vai trò', 'Trạng thái email', 'Trạng thái tài khoản', 'Tham gia', 'Thao tác'].map((h) => <th scope="col" key={h}>{h}</th>)}</tr></thead><tbody>{visible.map((item) => <tr key={item.id}>
+          <td><div className="au-person"><span className="au-avatar">{(item.fullName || item.email).split(' ').map((part) => part.charAt(0)).slice(-2).join('')}</span><div><strong>{item.fullName || 'Chưa cập nhật'}</strong></div></div></td><td>{item.email}</td><td><RoleBadges user={item} /></td><td><Verified user={item} /></td><td><Status user={item} /></td><td>{formatAccountDate(item.createdAt)}</td>
           <td><details className="au-actions" onToggle={(event) => { if (event.currentTarget.open) { document.querySelectorAll('.au-actions[open]').forEach((other) => { if (other !== event.currentTarget) other.open = false; }); } }}><summary aria-label={`Thao tác với ${item.fullName || item.email}`}>•••</summary><div>
             <button onClick={(e) => open('detail', item, e)}><Icon name="eye" />Xem chi tiết</button>
             <button disabled={!preview && item.email === user?.email && hasRole(item, 'ORGANIZER')} onClick={(e) => open(hasRole(item, 'ORGANIZER') ? 'revoke' : 'grant', item, e)}><Icon name="users" />{hasRole(item, 'ORGANIZER') ? 'Thu hồi vai trò ORGANIZER' : 'Cấp vai trò ORGANIZER'}</button>

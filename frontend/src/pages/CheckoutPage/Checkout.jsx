@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Header from '../../components/layout/Header';
 import Footer from '../../components/layout/Footer';
@@ -49,7 +49,9 @@ export default function Checkout() {
     return () => { clearInterval(timer); paymentController.current?.abort(); };
   }, []);
   const current = resource?.key === key ? resource : null;
-  const reservation = current?.reservation, tickets = reservation?.tickets || [], event = current?.event;
+  const reservation = current?.reservation;
+  const tickets = useMemo(() => reservation?.tickets || [], [reservation]);
+  const event = current?.event;
   const reserved = tickets.length > 0 && tickets.every(ticket => ticket.status === 'RESERVED');
   const issued = tickets.length > 0 && tickets.every(ticket => ticket.status === 'ISSUED');
   const cancelled = tickets.length > 0 && tickets.every(ticket => ticket.status === 'CANCELLED');

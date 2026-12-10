@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { userService } from '../../services/userService';
+import { describeIdentityError } from '../../utils/identityErrors';
+
+const codePointLength = (value) => Array.from(value).length;
 
 export default function ResetPassword() {
     const [searchParams] = useSearchParams();
@@ -26,8 +29,9 @@ export default function ResetPassword() {
             return;
         }
 
-        if (newPassword.length < 8) {
-            setError('Mật khẩu mới phải có tối thiểu 8 ký tự.');
+        const passwordLength = codePointLength(newPassword);
+        if (passwordLength < 8 || passwordLength > 128) {
+            setError('Mật khẩu mới phải chứa từ 8 đến 128 ký tự Unicode.');
             return;
         }
 
@@ -49,7 +53,7 @@ export default function ResetPassword() {
             });
         } catch (err) {
             console.error('Lỗi đặt lại mật khẩu:', err);
-            setError(err.response?.data?.message || err.message || 'Không thể đặt lại mật khẩu. Token có thể đã hết hạn.');
+            setError(describeIdentityError(err, { 400: 'Liên kết đặt lại mật khẩu không hợp lệ, đã hết hạn hoặc đã được sử dụng. Vui lòng yêu cầu liên kết mới.' }));
         } finally {
             setLoading(false);
         }
@@ -211,7 +215,6 @@ export default function ResetPassword() {
                                             value={newPassword}
                                             onChange={(e) => setNewPassword(e.target.value)}
                                             required
-                                            minLength={8}
                                         />
                                         <button
                                             type="button"

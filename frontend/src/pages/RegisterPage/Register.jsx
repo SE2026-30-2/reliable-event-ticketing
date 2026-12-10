@@ -3,6 +3,9 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/useAuth';
 import { authService } from '../../services/authService';
 import { LoadingOverlay, LoadingSpinner } from '../../components/common/Loading';
+import { describeIdentityError } from '../../utils/identityErrors';
+
+const codePointLength = (value) => Array.from(value).length;
 
 export default function Register() {
     const [fullName, setFullName] = useState('');
@@ -19,6 +22,18 @@ export default function Register() {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
+
+        const trimmedFullName = fullName.trim();
+        const fullNameLength = codePointLength(trimmedFullName);
+        const passwordLength = codePointLength(password);
+        if (fullNameLength < 1 || fullNameLength > 120) {
+            setError('Họ và tên phải chứa từ 1 đến 120 ký tự.');
+            return;
+        }
+        if (passwordLength < 8 || passwordLength > 128) {
+            setError('Mật khẩu phải chứa từ 8 đến 128 ký tự Unicode.');
+            return;
+        }
 
         if (password !== confirmPassword) {
             setError('Mật khẩu nhập lại không khớp.');
@@ -45,7 +60,7 @@ export default function Register() {
             navigate('/home');
         } catch (err) {
             console.error('Lỗi đăng ký:', err);
-            setError(err.message || 'Đăng ký thất bại. Vui lòng kiểm tra lại thông tin.');
+            setError(describeIdentityError(err, { 400: 'Thông tin đăng ký không hợp lệ. Vui lòng kiểm tra email, họ tên và mật khẩu.', 409: 'Email này đã được đăng ký. Hãy đăng nhập hoặc dùng email khác.' }));
         } finally {
             setLoading(false);
         }

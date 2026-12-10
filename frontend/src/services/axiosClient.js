@@ -27,6 +27,7 @@ const isAuthRequest = (config = {}) =>
     Boolean(config.skipAuth || config._isRefresh || isAuthEndpoint(config.url));
 
 const clearAuthAndNotify = () => {
+    authSessionEpoch += 1;
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
     localStorage.removeItem('user');
@@ -57,6 +58,14 @@ const formatError = (error) => {
 };
 
 let refreshPromise = null;
+let authSessionEpoch = 0;
+
+export const invalidateAuthSession = () => {
+    authSessionEpoch += 1;
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
+    localStorage.removeItem('user');
+};
 
 const refreshTokens = async () => {
     if (refreshPromise) {
@@ -70,6 +79,7 @@ const refreshTokens = async () => {
     }
 
     refreshPromise = (async () => {
+        const epoch = authSessionEpoch;
         try {
             const data = await userClient.post(
                 '/api/user/refresh',
@@ -81,14 +91,28 @@ const refreshTokens = async () => {
                 throw new Error('Máy chủ chưa trả về access token mới.');
             }
 
+            // epoch covers this tab; the stored refresh token covers a sign-out/sign-in performed in another tab.
+            if (epoch !== authSessionEpoch || localStorage.getItem('refresh_token') !== currentRefreshToken) {
+                // The user signed out (or switched account) while this refresh was in flight. The server already rotated
+                // the token pair, so discard it locally and ask the server to revoke the orphaned refresh token (best effort).
+                if (data.refreshToken) {
+                    userClient.post('/api/user/logout', { refreshToken: data.refreshToken }, { accessToken: data.accessToken, _retry: true }).catch(() => {});
+                }
+                const ended = new Error('Phiên làm việc đã kết thúc.');
+                ended._sessionEnded = true;
+                throw ended;
+            }
             localStorage.setItem('access_token', data.accessToken);
-            if (data.refreshToken) {
+            if (epoch === authSessionEpoch && data.refreshToken) {
                 localStorage.setItem('refresh_token', data.refreshToken);
             }
 
             return data.accessToken;
         } catch (err) {
-            clearAuthAndNotify();
+            // Never clear a newer session because an older refresh finished late.
+            if (!err?._sessionEnded) {
+                clearAuthAndNotify();
+            }
             throw err;
         } finally {
             refreshPromise = null;
@@ -141,7 +165,14 @@ const setupInterceptors = (instance) => {
                     const refreshToken = localStorage.getItem('refresh_token');
                     if (refreshToken) {
                         try {
-                            const newAccessToken = await refreshTokens();
+                            // A sibling request may already have refreshed while this one was in flight: its 401 refers to the
+                            // old access token, so retry with the current one instead of rotating the refresh token again.
+                            const sentHeader = typeof originalConfig.headers?.get === 'function'
+                                ? originalConfig.headers.get('Authorization')
+                                : originalConfig.headers?.Authorization;
+                            const storedAccess = localStorage.getItem('access_token');
+                            const alreadyRefreshed = Boolean(storedAccess) && Boolean(sentHeader) && sentHeader !== `Bearer ${storedAccess}`;
+                            const newAccessToken = alreadyRefreshed ? storedAccess : await refreshTokens();
                             if (originalConfig.headers) {
                                 if (typeof originalConfig.headers.set === 'function') {
                                     originalConfig.headers.set('Authorization', `Bearer ${newAccessToken}`);
