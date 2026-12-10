@@ -74,3 +74,14 @@ No application source, migration, application test, runtime configuration,
 or dependency was changed. BA structural/integrity validation was run;
 application tests were not run. JSON Schema validation was skipped because
 the `jsonschema` package is unavailable.
+
+### CR-SCOPE-001 — Web-first release scope
+
+Effective 10/12/2026 for BATCH-02 and subsequent batches, the implementation
+and acceptance release scope is Web-first. This change makes React Web,
+Identity, Ticketing, PostgreSQL/Flyway, REST APIs, Docker reuse and Web/system
+testing IN_SCOPE. Native Android/iOS, Expo implementation and Mobile acceptance
+are DEFERRED. The original canonical BA v2.1.1 requirement IDs and their
+acceptance scenarios remain unchanged. Android/iOS device availability is not
+a blocker for the Web-first release. No canonical requirements file or
+`requirements_sha256` value is changed by this scope-only CR.

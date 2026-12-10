@@ -16,6 +16,22 @@ Ten stable AC/TC pairs were added; all existing FR and AC IDs remain unchanged.
 See [BA v2.1.1 change history](28-v21-Change-History.md) and the canonical
 requirements for exact cases.
 
+## Web-first release scope change
+
+**CR-SCOPE-001 — APPROVED — effective 10/12/2026 — scope change for BATCH-02 and subsequent batches.**
+
+The current implementation and acceptance release is Web-first. React Web, Identity Service,
+Ticketing Platform, PostgreSQL/Flyway, REST APIs, Docker infrastructure reuse, security,
+backend/API/Web testing and system integration are IN_SCOPE. Native Android/iOS and Expo
+implementation are DEFERRED. Shared Web/Mobile requirements continue through their Web
+implementation; Mobile-only requirements remain deferred and are not marked PASS.
+
+The Native mobile parity risk is changed to a deferred release risk. Android/iOS device
+availability is no longer a blocker for Web-first implementation or acceptance. This CR does
+not supersede or renumber BA v2.1.1 requirement IDs and does not change `requirements_sha256`.
+Only Markdown file hashes change for the scope documentation; the canonical requirements hash
+remains unchanged unless canonical `requirements.json` is amended under a separate CR.
+
 ## Change request template
 CR-ID; date; requester; current requirement/version; problem/evidence; proposed change; affected policy/FR/AC/NFR; impact on DB/API/BE/Web/Mobile/test; alternatives; business risk and migration; BA decision + authority; implementation PR; verification evidence; new version. Maintain stable IDs, mark superseded rather than silently renumbering; regenerate projections and validate.
 
@@ -28,13 +44,13 @@ CR-ID; date; requester; current requirement/version; problem/evidence; proposed 
 | Cross-owner/stale role data leakage | 3 | 5 | 15 | PD-08/13/15, CT-06/12 |
 | Paid but unissued | 3 | 5 | 15 | PD-17, CT-07 |
 | Refund ambiguity/cancel obligations | 3 | 5 | 15 | PD-03/12, UAT-12/16 |
-| Native mobile parity gap | 3 | 3 | 9 | PD-09, UAT-18 |
+| Native mobile parity gap | 3 | 3 | 9 | Deferred risk: PD-09/UAT-18 remain outside current Web-first release; no native release blocker |
 | SMTP failure | 3 | 2 | 6 | PD-17, CT-08 |
 | Docs drift | 4 | 3 | 12 | Stable IDs, canonical records, validation, CR |
 
 ## Verification limits / open evidence (not open policy)
 - Stakeholder needs: no real interviews; plan in stakeholder map. If future real validation changes policy, CR.
 - Actual controller/DTO/DB implementation and test assertions: Codex read-only audit, no conclusion yet.
-- Sandbox credentials and physical Android/iOS devices: availability unconfirmed; mark BLOCKED when unavailable.
+- Sandbox credentials are evidence gates only where an external provider flow is in scope. Physical Android/iOS devices are not blockers for the Web-first release and remain deferred.
 - Workload/restore targets: BA has chosen targets; execution pending, revise through CR only if empirical constraints justify.
 - Provider merchant/real money policy and legal deployment: explicitly outside course scope.
