@@ -83,3 +83,10 @@ dist-ssr
 !/tests/screens13-15.live.mjs
 
 pnpm-lock.yaml
+
+# BATCH-02 reproducible regression suite (live Web/API/PostgreSQL checks). Playwright traces,
+# test-results and local credentials remain ignored by the rules above and by the root .gitignore.
+!/playwright.batch02.config.mjs
+!/tests/batch02-*.live.spec.mjs
+!/tests/accountDate.test.mjs
+!/tests/helpers/

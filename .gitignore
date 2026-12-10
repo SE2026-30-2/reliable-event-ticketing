@@ -229,3 +229,32 @@ __pycache__/
 !bun.lock
 !bun.lockb
 !gradle.lockfile
+
+# Local dev SMTP capture output (contains verification/reset links)
+output/dev-mail/
+output/local-runtime/
+
+# BATCH-02 sanitized QA evidence. '*.1' above matches the 'ba-v2.1' directory name, so re-include only the
+# BATCH-02 path chain and then allow-list file types. Anything else placed there (raw traces, logs, dumps,
+# mail captures, archives, unknown files) stays ignored by default.
+!/output/system-audit/ba-v2.1/
+/output/system-audit/ba-v2.1/*
+!/output/system-audit/ba-v2.1/remediation/
+/output/system-audit/ba-v2.1/remediation/*
+!/output/system-audit/ba-v2.1/remediation/BATCH-02/
+/output/system-audit/ba-v2.1/remediation/BATCH-02/*
+!/output/system-audit/ba-v2.1/remediation/BATCH-02/*.md
+!/output/system-audit/ba-v2.1/remediation/BATCH-02/*.json
+!/output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/
+/output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/*
+!/output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/*.csv
+!/output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/*.json
+!/output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/build_matrix.py
+!/output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/
+/output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/*
+!/output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/*.png
+!/output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/screenshot-manifest.json
+!/output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/index.html
+
+# Generated/environment-specific Standard Dataset runtime outputs (roster and seed tooling are tracked under backend/identity-service/scripts).
+/output/standard-dataset/
