@@ -2,6 +2,7 @@ package com.ticketing.shared.web;
 
 import com.ticketing.catalog.domain.exception.EmailNotVerifiedException;
 import com.ticketing.shared.domain.Actor;
+import com.ticketing.shared.security.CurrentAuthority;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.Jwt;
 
@@ -29,14 +30,17 @@ public final class AuthenticatedUser {
         return new Actor(email(jwt), isAdmin(authentication), isOrganizer(authentication));
     }
 
-    /** Whether the account's email has been verified (claim added by user-service; absent = no). */
-    public static boolean emailVerified(Jwt jwt) {
+    /** Uses the request-scoped Identity projection when present; the JWT claim is only a legacy fallback. */
+    public static boolean emailVerified(Jwt jwt, Authentication authentication) {
+        if (authentication != null && authentication.getDetails() instanceof CurrentAuthority authority) {
+            return authority.emailVerified();
+        }
         return Boolean.TRUE.equals(jwt.getClaim("email_verified"));
     }
 
     /** Buying requires a verified email unless disabled (demo/dev) - see ticketing.require-verified-email. */
-    public static void requireVerifiedEmail(Jwt jwt, boolean required) {
-        if (required && !emailVerified(jwt)) {
+    public static void requireVerifiedEmail(Jwt jwt, Authentication authentication, boolean required) {
+        if (required && !emailVerified(jwt, authentication)) {
             throw new EmailNotVerifiedException();
         }
     }

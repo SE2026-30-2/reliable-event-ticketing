@@ -65,8 +65,9 @@ public class TicketController {
     @PostMapping("/api/ticket-types/{ticketTypeId}/reservations")
     public ResponseEntity<ReservationResponse> reserveTickets(@PathVariable UUID ticketTypeId,
                                                                @Valid @RequestBody ReserveTicketRequest request,
-                                                               @AuthenticationPrincipal Jwt jwt) {
-        AuthenticatedUser.requireVerifiedEmail(jwt, requireVerifiedEmail);
+                                                               @AuthenticationPrincipal Jwt jwt,
+                                                               Authentication authentication) {
+        AuthenticatedUser.requireVerifiedEmail(jwt, authentication, requireVerifiedEmail);
         var result = reserveTicketUseCase.reserveTickets(new ReserveTicketCommand(
                 AuthenticatedUser.email(jwt), ticketTypeId, request.quantity(), request.holderName(), request.holderEmail(), request.couponCode()));
         return ResponseEntity.status(HttpStatus.CREATED).body(ReservationResponse.from(result));

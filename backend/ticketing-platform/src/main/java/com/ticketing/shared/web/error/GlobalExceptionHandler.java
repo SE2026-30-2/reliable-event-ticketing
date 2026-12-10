@@ -20,6 +20,7 @@ import com.ticketing.catalog.domain.exception.TicketTypeSoldOutException;
 import com.ticketing.catalog.domain.exception.TooManyActiveReservationsException;
 import com.ticketing.checkin.domain.exception.DeviceNotFoundException;
 import com.ticketing.payment.domain.exception.ForceOutcomeNotAllowedException;
+import com.ticketing.payment.domain.exception.PaymentEmailNotVerifiedException;
 import com.ticketing.payment.domain.exception.PaymentNotFoundException;
 import com.ticketing.payment.domain.exception.PaymentNotRefundableException;
 import jakarta.validation.ConstraintViolationException;
@@ -128,6 +129,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(PaymentNotRefundableException.class)
     public ResponseEntity<ErrorResponse> handleNotRefundable(PaymentNotRefundableException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponse.of(HttpStatus.CONFLICT, ex.getMessage()));
+    }
+
+    @ExceptionHandler(PaymentEmailNotVerifiedException.class)
+    public ResponseEntity<ErrorResponse> handlePaymentEmailNotVerified(PaymentEmailNotVerifiedException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ErrorResponse.of(HttpStatus.FORBIDDEN, ex.getMessage()));
     }
 
     @ExceptionHandler(ForceOutcomeNotAllowedException.class)

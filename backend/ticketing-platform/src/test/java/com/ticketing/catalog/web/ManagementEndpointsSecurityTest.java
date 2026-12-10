@@ -62,7 +62,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(controllers = {EventController.class, TicketTypeController.class, CheckinDeviceController.class,
         CheckinDashboardController.class, ReportController.class})
 @Import({SecurityConfig.class, CorsConfig.class, GlobalExceptionHandler.class, ManagementAccess.class,
-        com.ticketing.shared.web.ratelimit.InMemoryRateLimiter.class})
+        com.ticketing.shared.web.ratelimit.InMemoryRateLimiter.class,
+        com.ticketing.shared.security.CurrentAuthorityTestConfiguration.class})
 class ManagementEndpointsSecurityTest {
 
     @Autowired MockMvc mvc;
@@ -85,7 +86,8 @@ class ManagementEndpointsSecurityTest {
     private static final String NEW_EVENT = "{\"name\":\"Gig\",\"startsAt\":\"%s\",\"endsAt\":\"%s\"}";
 
     private static org.springframework.test.web.servlet.request.RequestPostProcessor as(String email, String... roles) {
-        return jwt().jwt(j -> j.subject(email)).authorities(java.util.Arrays.stream(roles).map(r -> (org.springframework.security.core.GrantedAuthority) new SimpleGrantedAuthority("ROLE_" + r)).toArray(org.springframework.security.core.GrantedAuthority[]::new));
+        return jwt().jwt(j -> j.subject(email).claim("roles", List.of(roles)))
+                .authorities(java.util.Arrays.stream(roles).map(r -> (org.springframework.security.core.GrantedAuthority) new SimpleGrantedAuthority("ROLE_" + r)).toArray(org.springframework.security.core.GrantedAuthority[]::new));
     }
 
     private String eventJson() {

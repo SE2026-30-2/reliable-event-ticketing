@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,15 +33,21 @@ public class PaymentController {
     private final CreatePaymentRequestUseCase createPaymentRequestUseCase;
     private final ObjectProvider<OnlinePaymentUseCase> onlinePayment;
 
+    @org.springframework.beans.factory.annotation.Value("${ticketing.require-verified-email:true}")
+    private boolean requireVerifiedEmail;
+
     /** Requires the buyer who owns the reservation (anyone else gets 404). With the mock provider it
      * resolves synchronously; with VNPay it returns PENDING plus {@code paymentUrl} to redirect the
      * buyer to - the ticket transition happens later, via the outbox event a verified verdict publishes. */
     @PostMapping("/api/payment/requests")
     public ResponseEntity<PaymentRequestResponse> createPaymentRequest(@Valid @RequestBody CreatePaymentRequestRequest request,
                                                                         @AuthenticationPrincipal Jwt jwt,
+                                                                        Authentication authentication,
                                                                         HttpServletRequest http) {
+        // Current (Identity) verification state, not the JWT snapshot; enforced by the service for NEW payments only.
+        boolean verified = !requireVerifiedEmail || AuthenticatedUser.emailVerified(jwt, authentication);
         var result = createPaymentRequestUseCase.createPaymentRequest(new CreatePaymentRequestCommand(
-                AuthenticatedUser.email(jwt), request.reservationId(), request.forceOutcome(), clientIp(http)));
+                AuthenticatedUser.email(jwt), request.reservationId(), request.forceOutcome(), clientIp(http), verified));
         return ResponseEntity.status(HttpStatus.CREATED).body(PaymentRequestResponse.from(result));
     }
 

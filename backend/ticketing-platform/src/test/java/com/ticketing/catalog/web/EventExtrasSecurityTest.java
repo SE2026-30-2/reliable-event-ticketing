@@ -27,7 +27,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = {EventImageController.class, EventAnalyticsController.class})
 @Import({SecurityConfig.class, CorsConfig.class, GlobalExceptionHandler.class,
-        com.ticketing.shared.web.ratelimit.InMemoryRateLimiter.class})
+        com.ticketing.shared.web.ratelimit.InMemoryRateLimiter.class,
+        com.ticketing.shared.security.CurrentAuthorityTestConfiguration.class})
 class EventExtrasSecurityTest {
     @Autowired MockMvc mvc;
     @MockBean JdbcTemplate jdbc;
@@ -38,7 +39,7 @@ class EventExtrasSecurityTest {
     void imageUploadRequiresManagementRoleEvenForValidFiles() throws Exception {
         var file = new MockMultipartFile("file", "banner.png", "image/png", new byte[]{1});
         mvc.perform(multipart("/api/manage/event-images").file(file)).andExpect(status().isUnauthorized());
-        mvc.perform(multipart("/api/manage/event-images").file(file).with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+        mvc.perform(multipart("/api/manage/event-images").file(file).with(jwt().jwt(j -> j.claim("roles", java.util.List.of("USER"))).authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isForbidden());
         verifyNoInteractions(jdbc);
     }
@@ -46,13 +47,13 @@ class EventExtrasSecurityTest {
     @Test
     void storesOnlyDecodedPngOrJpegAndRejectsDisguisedFiles() throws Exception {
         mvc.perform(multipart("/api/manage/event-images").file(new MockMultipartFile("file", "fake.png", "image/png", "bad".getBytes()))
-                .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ORGANIZER")))).andExpect(status().isBadRequest())
+                .with(jwt().jwt(j -> j.claim("roles", java.util.List.of("ORGANIZER"))).authorities(new SimpleGrantedAuthority("ROLE_ORGANIZER")))).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("JPG/PNG")));
         verifyNoInteractions(jdbc);
         var bytes = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB), "PNG", bytes);
         mvc.perform(multipart("/api/manage/event-images").file(new MockMultipartFile("file", "banner.png", "image/png", bytes.toByteArray()))
-                .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ORGANIZER"))))
+                .with(jwt().jwt(j -> j.claim("roles", java.util.List.of("ORGANIZER"))).authorities(new SimpleGrantedAuthority("ROLE_ORGANIZER"))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.url").value(org.hamcrest.Matchers.startsWith("/api/event-images/")));
         verify(jdbc).update(anyString(), any(UUID.class), eq("image/png"), any(byte[].class));
     }
@@ -61,11 +62,11 @@ class EventExtrasSecurityTest {
     void analyticsRequiresAnAuthorizedEventOwner() throws Exception {
         UUID id = UUID.randomUUID();
         mvc.perform(get("/api/manage/events/" + id + "/analytics")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/manage/events/" + id + "/analytics").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+        mvc.perform(get("/api/manage/events/" + id + "/analytics").with(jwt().jwt(j -> j.claim("roles", java.util.List.of("USER"))).authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isForbidden());
         doThrow(new com.ticketing.catalog.domain.exception.EventNotFoundException(id))
                 .when(access).assertCanManage(eq(id), any(), any());
-        mvc.perform(get("/api/manage/events/" + id + "/analytics").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ORGANIZER"))))
+        mvc.perform(get("/api/manage/events/" + id + "/analytics").with(jwt().jwt(j -> j.claim("roles", java.util.List.of("ORGANIZER"))).authorities(new SimpleGrantedAuthority("ROLE_ORGANIZER"))))
                 .andExpect(status().isNotFound());
         verifyNoInteractions(analytics);
     }

@@ -51,7 +51,8 @@ public class TicketTypeController {
     @GetMapping
     public List<TicketTypeResponse> listTicketTypes(@PathVariable UUID eventId, @AuthenticationPrincipal Jwt jwt,
                                                     Authentication authentication) {
-        if (getEventUseCase.getEvent(eventId).getStatus() != EventStatus.PUBLISHED && !access.canManage(eventId, jwt, authentication)) {
+        if (getEventUseCase.getEvent(eventId).getStatus() != EventStatus.PUBLISHED
+                && !access.canManageWithCurrentAuthority(eventId, jwt)) {
             throw new EventNotFoundException(eventId);
         }
         return listTicketTypesForEventUseCase.listTicketTypesForEvent(eventId).stream()

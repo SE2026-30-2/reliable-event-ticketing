@@ -54,7 +54,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(controllers = {TicketController.class, PaymentController.class})
 @Import({SecurityConfig.class, CorsConfig.class, GlobalExceptionHandler.class,
         com.ticketing.shared.web.ManagementAccess.class,
-        com.ticketing.shared.web.ratelimit.InMemoryRateLimiter.class})
+        com.ticketing.shared.web.ratelimit.InMemoryRateLimiter.class,
+        com.ticketing.shared.security.CurrentAuthorityTestConfiguration.class})
 class BuyerEndpointsSecurityTest {
 
     @Autowired MockMvc mvc;
@@ -130,7 +131,7 @@ class BuyerEndpointsSecurityTest {
                 .thenReturn(Ticket.builder().ticketId(ticketId).status(TicketStatus.ISSUED).validFrom(Instant.now()).validUntil(Instant.now()).build());
 
         mvc.perform(get("/api/ticket/{id}", ticketId)
-                        .with(jwt().jwt(j -> j.subject("admin@example.com")).authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                        .with(jwt().jwt(j -> j.subject("admin@example.com").claim("roles", List.of("ADMIN"))).authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ISSUED"));
     }

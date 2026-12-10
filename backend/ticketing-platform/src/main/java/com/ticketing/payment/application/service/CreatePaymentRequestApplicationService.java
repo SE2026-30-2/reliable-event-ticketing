@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Value;
 import com.ticketing.payment.domain.event.PaymentCompletedEvent;
 import com.ticketing.payment.domain.event.PaymentFailedEvent;
 import com.ticketing.payment.domain.model.PaymentRequest;
+import com.ticketing.payment.domain.exception.PaymentEmailNotVerifiedException;
 import com.ticketing.payment.domain.model.PaymentStatus;
 import com.ticketing.shared.application.port.OutboxEventPublisherPort;
 import lombok.RequiredArgsConstructor;
@@ -67,8 +68,15 @@ public class CreatePaymentRequestApplicationService implements CreatePaymentRequ
         reservationPricingPort.assertOwnedBy(command.reservationId(), command.requesterEmail());
         OnlinePaymentPort online = onlinePaymentProvider.getIfAvailable();
         return paymentRequestRepositoryPort.findByReservationId(command.reservationId())
-                .map(existing -> withFreshUrl(existing, online, command))
-                .orElseGet(() -> online != null ? startOnlinePayment(command, online) : processNewPaymentRequest(command));
+                .map(existing -> withFreshUrl(existing, online, command))   // recovery of an existing obligation is never gated
+                .orElseGet(() -> {
+                    // Only NEW payment creation needs a verified email (BRule-004); checked before the quote,
+                    // any provider call or any write, so a rejection leaves no trace.
+                    if (!command.emailVerified()) {
+                        throw new PaymentEmailNotVerifiedException();
+                    }
+                    return online != null ? startOnlinePayment(command, online) : processNewPaymentRequest(command);
+                });
     }
 
     /** Still-open hosted payment: hand back an identical link so a double click or a reload goes to

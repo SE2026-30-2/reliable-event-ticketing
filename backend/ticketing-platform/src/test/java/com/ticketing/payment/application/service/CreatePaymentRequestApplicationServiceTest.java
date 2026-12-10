@@ -144,4 +144,53 @@ class CreatePaymentRequestApplicationServiceTest {
         verify(paymentRequestRepositoryPort, never()).findByReservationId(any()); // the stored result is never even looked up
         verify(paymentGatewayPort, never()).charge(anyLong(), any());
     }
+
+    @Test
+    void unverifiedOwnerCannotStartANewPaymentAndNothingIsChargedSavedOrPublished() {
+        when(paymentRequestRepositoryPort.findByReservationId(reservationId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.createPaymentRequest(
+                new CreatePaymentRequestCommand(BUYER, reservationId, null, null, false)))
+                .isInstanceOf(com.ticketing.payment.domain.exception.PaymentEmailNotVerifiedException.class);
+
+        verify(reservationPricingPort).assertOwnedBy(reservationId, BUYER);      // ownership is still checked first
+        verify(reservationPricingPort, never()).quote(any(), any());
+        verify(paymentGatewayPort, never()).charge(anyLong(), any());
+        verify(paymentRequestRepositoryPort, never()).save(any());
+        verify(outboxEventPublisherPort, never()).publish(any(), any(), any(), any());
+    }
+
+    @Test
+    void unverifiedOwnerStillRecoversTheirExistingPaymentWithoutAnyNewCharge() {
+        PaymentRequest existing = PaymentRequest.builder().paymentRequestId(UUID.randomUUID()).reservationId(reservationId)
+                .amountCents(5000).status(PaymentStatus.COMPLETED).build();
+        when(paymentRequestRepositoryPort.findByReservationId(reservationId)).thenReturn(Optional.of(existing));
+
+        PaymentRequest result = service.createPaymentRequest(new CreatePaymentRequestCommand(BUYER, reservationId, null, null, false));
+
+        assertThat(result).isSameAs(existing);
+        verify(paymentGatewayPort, never()).charge(anyLong(), any());
+        verify(paymentRequestRepositoryPort, never()).save(any());
+    }
+
+    @Test
+    void ownershipFailureWinsOverVerificationFailure() {
+        org.mockito.Mockito.doThrow(new ReservationNotPayableException(reservationId, "not owner"))
+                .when(reservationPricingPort).assertOwnedBy(reservationId, BUYER);
+
+        assertThatThrownBy(() -> service.createPaymentRequest(new CreatePaymentRequestCommand(BUYER, reservationId, null, null, false)))
+                .isInstanceOf(ReservationNotPayableException.class);
+        verify(paymentRequestRepositoryPort, never()).findByReservationId(any());
+    }
+
+    @Test
+    void verifiedOwnerStillStartsAnEligibleNewMockPayment() {
+        when(paymentRequestRepositoryPort.findByReservationId(reservationId)).thenReturn(Optional.empty());
+        when(reservationPricingPort.quote(reservationId, BUYER)).thenReturn(new ReservationPricingPort.Quote(5000L, null));
+        when(paymentGatewayPort.charge(anyLong(), any())).thenReturn(true);
+        when(paymentRequestRepositoryPort.save(any(PaymentRequest.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThat(service.createPaymentRequest(new CreatePaymentRequestCommand(BUYER, reservationId, null, null, true)).getStatus())
+                .isEqualTo(PaymentStatus.COMPLETED);
+    }
 }

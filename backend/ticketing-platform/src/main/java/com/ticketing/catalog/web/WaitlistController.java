@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -49,8 +50,8 @@ public class WaitlistController {
 
     @PostMapping("/api/ticket-types/{ticketTypeId}/waitlist")
     public ResponseEntity<WaitlistEntryResponse> join(@PathVariable UUID ticketTypeId, @Valid @RequestBody JoinWaitlistRequest request,
-                                                      @AuthenticationPrincipal Jwt jwt) {
-        AuthenticatedUser.requireVerifiedEmail(jwt, requireVerifiedEmail);
+                                                      @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
+        AuthenticatedUser.requireVerifiedEmail(jwt, authentication, requireVerifiedEmail);
         var entry = waitlistUseCase.join(new JoinWaitlistCommand(AuthenticatedUser.email(jwt), ticketTypeId,
                 request.quantity(), request.holderName(), request.holderEmail()));
         return ResponseEntity.status(HttpStatus.CREATED).body(WaitlistEntryResponse.from(entry));

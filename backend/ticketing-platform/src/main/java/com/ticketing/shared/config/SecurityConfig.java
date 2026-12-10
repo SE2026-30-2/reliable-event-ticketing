@@ -1,6 +1,8 @@
 package com.ticketing.shared.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ticketing.shared.security.CurrentAuthorityClient;
+import com.ticketing.shared.security.CurrentAuthorityFilter;
 import com.ticketing.shared.web.error.ErrorResponse;
 
 import jakarta.servlet.http.HttpServletResponse;
@@ -13,6 +15,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -78,10 +81,18 @@ public class SecurityConfig {
     }
 
     @Bean
+    public CurrentAuthorityFilter currentAuthorityFilter(CurrentAuthorityClient authorityClient,
+                                                          ObjectMapper objectMapper,
+                                                          org.springframework.beans.factory.ObjectProvider<MeterRegistry> meterRegistry) {
+        return new CurrentAuthorityFilter(authorityClient, objectMapper, meterRegistry.getIfAvailable());
+    }
+
+    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtDecoder jwtDecoder,
                                                      JwtAuthenticationConverter jwtAuthenticationConverter,
                                                      AuthenticationEntryPoint authenticationEntryPoint,
                                                      AccessDeniedHandler accessDeniedHandler,
+                                                     CurrentAuthorityFilter currentAuthorityFilter,
                                                      org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource) throws Exception {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
@@ -123,7 +134,9 @@ public class SecurityConfig {
                         .accessDeniedHandler(accessDeniedHandler))
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt
                         .decoder(jwtDecoder)
-                        .jwtAuthenticationConverter(jwtAuthenticationConverter)));
+                        .jwtAuthenticationConverter(jwtAuthenticationConverter)))
+                .addFilterAfter(currentAuthorityFilter,
+                        org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 

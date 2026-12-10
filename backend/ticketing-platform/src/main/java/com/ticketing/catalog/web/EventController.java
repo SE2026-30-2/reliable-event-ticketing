@@ -69,7 +69,7 @@ public class EventController {
     @GetMapping("/api/event/{eventId}")
     public EventResponse getEvent(@PathVariable UUID eventId, @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
         Event event = getEventUseCase.getEvent(eventId);
-        if (event.getStatus() != EventStatus.PUBLISHED && !access.canManage(eventId, jwt, authentication)) {
+        if (event.getStatus() != EventStatus.PUBLISHED && !access.canManageWithCurrentAuthority(eventId, jwt)) {
             throw new EventNotFoundException(eventId);
         }
         return EventResponse.from(event);
