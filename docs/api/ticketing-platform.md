@@ -66,7 +66,7 @@ Body: `{ "name" (≤120 code point), "priceCents": **bắt buộc**, số nguyê
 
 ### `GET /api/ticket-types/{ticketTypeId}/quote?quantity=1..10&coupon=CODE` 🔓
 
-Báo giá chỉ đọc (không giữ chỗ): `{ unitPriceCents, ticketCount, grossCents, discountCents, totalCents, couponCode }`. Mã sai/hết hạn/hết lượt/không áp dụng → `400` kèm lý do. Dùng cùng `PriceCalculator` với đặt chỗ nên số hiển thị đúng bằng số bị tính.
+Báo giá chỉ đọc (không giữ chỗ): `{ unitPriceCents, ticketCount, grossCents, discountCents, totalCents, couponCode }`. Mã sai/hết hạn/hết lượt/không áp dụng → `400` kèm lý do. Sự kiện không `PUBLISHED` hoặc đã kết thúc → `404` (không lộ giá/mã của nháp, sự kiện đã hủy hay đã diễn ra). Dùng cùng `PriceCalculator` với đặt chỗ nên số hiển thị đúng bằng số bị tính.
 
 ## Đặt chỗ và vé
 
@@ -81,6 +81,16 @@ Body: `{ "quantity": 1..10, "holderName": string, "holderEmail": email, "couponC
 ```
 
 Giữ quota đến `reservationExpiresAt`. `409` nếu vượt phần còn lại.
+
+Thứ tự kiểm tra: `401` → `403` → `404` (không có loại vé/sự kiện) → `409` (sự kiện chưa/không mở bán, đã kết thúc, nháp, đã hủy) → `429` (vượt trần tài khoản) → `409` (hết vé) → `409` (ưu tiên danh sách chờ) → `400` (mã giảm giá). Trần là **10 vé vật lý `RESERVED`** của tài khoản (không phải 10 đơn hay 10 bundle; `quantity × bundleSize`), tính cả vé giữ của sự kiện đã hủy cho tới khi thật sự được nhả. Chờ khoá quá `ticketing.reservation.lock-timeout-ms` (mặc định 5000 ms) → `503` + `Retry-After`, giao dịch rollback hoàn toàn. Giá phân bổ theo **toàn bộ vé của đơn** (PD-16): đơn giá 10001, bundle 2, 2 đơn vị → `[5001, 5001, 5000, 5000]`.
+
+### `GET /api/reservations/{reservationId}` 👤
+
+Chỉ **chủ đơn** (không có ngoại lệ cho ADMIN); đơn không tồn tại hoặc của người khác → `404`. Chủ chưa xác minh email vẫn đọc được đơn của mình. Trả `{ reservationId, eventId, ticketTypeId, status, physicalTicketCount, quantity, totalCents, expiresAt, serverTime, paymentStatus, canCancel, canPay }`; `status` ∈ `HELD | PAYMENT_PENDING | AWAITING_ISSUANCE | REFUND_REQUIRED_UNRELEASED | EXPIRED_UNRELEASED | CANCELLED | FULFILLED`. `totalCents` = tổng giá các vé đã lưu; `quantity` là `null` khi không suy ra chắc chắn; giá gốc/giảm giá không được lưu nên không trả. `canCancel`/`canPay` chỉ mang tính gợi ý. Client đếm ngược theo `serverTime`/`expiresAt`, không theo đồng hồ máy.
+
+### `POST /api/reservations/{reservationId}/cancel` 👤
+
+Chủ đơn huỷ giữ chỗ chưa thanh toán → `204` (cũng `204` khi lặp lại sau khi đơn đã được nhả mà chưa từng phát hành). `404` nếu không phải đơn của bạn (kiểm tra sở hữu trước mọi thành công idempotent); `409` nếu có thanh toán `PENDING`/`COMPLETED` bảo vệ đơn hoặc đơn đã phát hành; `503` khi chờ khoá quá hạn. Hết hạn giữ chỗ: `now >= reservationExpiresAt`.
 
 ### `GET /api/ticket/{ticketId}` 👤
 
@@ -117,6 +127,8 @@ Phân trang Spring (`?page=0&size=20`), trả `Page<Ticket>` **với `qrPayload 
 | Vào hàng đợi | `POST /api/ticket-types/{id}/waitlist` `{quantity 1..10, holderName, holderEmail}` | 👤 (email đã xác minh) |
 | Của tôi | `GET /api/my/waitlist` | 👤 |
 | Rời / từ chối lời mời | `DELETE /api/waitlist/{entryId}` | 👤 |
+
+Từ chối lời mời mà đơn đang được thanh toán bảo vệ → `409` và mục vẫn `OFFERED` (không bị huỷ âm thầm). Một tài khoản đang chạm trần giữ chỗ **không bị loại khỏi hàng đợi**: lượt phát lời mời được thử lại ở chu kỳ sau.
 
 Entry: `{ entryId, ticketTypeId, quantity, status: WAITING|OFFERED|CONVERTED|EXPIRED|CANCELLED, reservationId, failureReason, offeredAt, createdAt }`. `409` nếu vé đang còn (hãy đặt chỗ), đã ở trong hàng, hoặc quá 5 hàng đợi. `OFFERED` có `reservationId` — đưa người dùng tới `/checkout/{reservationId}`. 10 request/phút/IP.
 

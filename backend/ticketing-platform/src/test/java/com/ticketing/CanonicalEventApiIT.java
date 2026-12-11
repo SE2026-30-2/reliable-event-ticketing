@@ -793,7 +793,8 @@ class CanonicalEventApiIT {
         UUID none = createEvent(orgA(), tag(), "PUBLISHED", 10);
         Instant s0 = ((Timestamp) row(none).get("starts_at")).toInstant();
         assertThat(patchStatus(none, orgA(), Map.of("startsAt", s0.plusSeconds(600).toString(), "endsAt", s0.plusSeconds(7800).toString()))).isEqualTo(200);
-        for (String state : List.of("RESERVED", "EXPIRED", "CANCELLED", "ISSUED", "REFUNDED", "TRANSFERRED")) {
+        // BATCH-04/V16: tickets.status is constrained to the domain values; "EXPIRED" is not one (expiry is modelled as CANCELLED), VOID is.
+        for (String state : List.of("RESERVED", "VOID", "CANCELLED", "ISSUED", "REFUNDED", "TRANSFERRED")) {
             UUID id = createEvent(orgA(), tag(), "PUBLISHED", 10);
             insertTicket(id, insertType(id, 3), state, state.equals("RESERVED") ? UUID.randomUUID() : null);
             Instant s = ((Timestamp) row(id).get("starts_at")).toInstant();

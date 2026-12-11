@@ -87,6 +87,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponse.of(HttpStatus.CONFLICT, ex.getMessage()));
     }
 
+    @ExceptionHandler(com.ticketing.catalog.domain.exception.ReservationNotCancellableException.class)
+    public ResponseEntity<ErrorResponse> handleNotCancellable(RuntimeException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponse.of(HttpStatus.CONFLICT, ex.getMessage()));
+    }
+
     @ExceptionHandler(WaitlistException.class)
     public ResponseEntity<ErrorResponse> handleWaitlist(WaitlistException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponse.of(HttpStatus.CONFLICT, ex.getMessage()));
@@ -176,5 +181,14 @@ public class GlobalExceptionHandler {
                 .collect(Collectors.joining(", "));
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ErrorResponse.of(HttpStatus.BAD_REQUEST, message));
+    }
+
+    /** D-11: waiting for a lock exceeded the bounded {@code lock_timeout}; the transaction rolled back, nothing changed. */
+    @ExceptionHandler({org.springframework.dao.PessimisticLockingFailureException.class, jakarta.persistence.PessimisticLockException.class,
+            jakarta.persistence.LockTimeoutException.class})
+    public ResponseEntity<ErrorResponse> handleLockTimeout(Exception ex) {
+        log.warn("Lock wait exceeded, asking the client to retry: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header("Retry-After", "2")
+                .body(ErrorResponse.of(HttpStatus.SERVICE_UNAVAILABLE, "The system is busy, please retry in a moment."));
     }
 }

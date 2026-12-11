@@ -68,6 +68,8 @@ class BuyerEndpointsSecurityTest {
     @MockBean com.ticketing.catalog.application.port.TransferTicketUseCase transferTicketUseCase;
     @MockBean com.ticketing.shared.application.port.EventAccessPort eventAccessPort;
     @MockBean CreatePaymentRequestUseCase createPaymentRequestUseCase;
+    @MockBean com.ticketing.catalog.application.port.GetReservationUseCase getReservationUseCase;
+    @MockBean com.ticketing.catalog.application.port.BuyerCancelReservationUseCase buyerCancelReservationUseCase;
 
     private final UUID ticketTypeId = UUID.randomUUID();
     private final UUID ticketId = UUID.randomUUID();
@@ -177,5 +179,36 @@ class BuyerEndpointsSecurityTest {
                         .with(jwt().jwt(j -> j.subject("sender@example.com"))))
                 .andExpect(status().isBadRequest());
         verify(transferTicketUseCase, never()).transferTicket(any());
+    }
+
+    @Test
+    void reservationDetailAndBuyerCancelNeedALoginAndActAsTheJwtSubjectEvenForAdmins() throws Exception {
+        UUID reservationId = UUID.randomUUID();
+        mvc.perform(get("/api/reservations/{id}", reservationId)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/reservations/{id}/cancel", reservationId)).andExpect(status().isUnauthorized());
+
+        mvc.perform(post("/api/reservations/{id}/cancel", reservationId)
+                        .with(jwt().jwt(j -> j.subject("Admin@Example.com")).authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isNoContent());
+        // ADMIN is just another caller: the use case is asked on behalf of the admin's own account, so a foreign hold is a 404
+        verify(buyerCancelReservationUseCase).cancel(reservationId, "admin@example.com");
+    }
+
+    @Test
+    void cancelAndDetailMapDomainOutcomesToTheApprovedStatusCodes() throws Exception {
+        UUID reservationId = UUID.randomUUID();
+        org.mockito.Mockito.doThrow(new com.ticketing.catalog.domain.exception.ReservationNotFoundException(reservationId))
+                .when(buyerCancelReservationUseCase).cancel(any(), eq("stranger@example.com"));
+        org.mockito.Mockito.doThrow(new com.ticketing.catalog.domain.exception.ReservationNotCancellableException(reservationId, "paid"))
+                .when(buyerCancelReservationUseCase).cancel(any(), eq("payer@example.com"));
+        org.mockito.Mockito.doThrow(new org.springframework.dao.CannotAcquireLockException("lock timeout"))
+                .when(buyerCancelReservationUseCase).cancel(any(), eq("busy@example.com"));
+
+        mvc.perform(post("/api/reservations/{id}/cancel", reservationId).with(jwt().jwt(j -> j.subject("stranger@example.com"))))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/reservations/{id}/cancel", reservationId).with(jwt().jwt(j -> j.subject("payer@example.com"))))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/reservations/{id}/cancel", reservationId).with(jwt().jwt(j -> j.subject("busy@example.com"))))
+                .andExpect(status().isServiceUnavailable());
     }
 }

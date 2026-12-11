@@ -53,6 +53,8 @@ public class TicketController {
     private final ResendTicketUseCase resendTicketUseCase;
     private final ManagementAccess access;
     private final TransferTicketUseCase transferTicketUseCase;
+    private final com.ticketing.catalog.application.port.GetReservationUseCase getReservationUseCase;
+    private final com.ticketing.catalog.application.port.BuyerCancelReservationUseCase buyerCancelReservationUseCase;
 
     /** Off for local demos (no SMTP to verify with); on by default so a real deployment cannot be farmed with throwaway emails. */
     @Value("${ticketing.require-verified-email:true}")
@@ -71,6 +73,19 @@ public class TicketController {
         var result = reserveTicketUseCase.reserveTickets(new ReserveTicketCommand(
                 AuthenticatedUser.email(jwt), ticketTypeId, request.quantity(), request.holderName(), request.holderEmail(), request.couponCode()));
         return ResponseEntity.status(HttpStatus.CREATED).body(ReservationResponse.from(result));
+    }
+
+    /** Owner only (ADMIN has no bypass); a missing reservation and somebody else's both answer 404. Unverified-email owners keep read access. */
+    @GetMapping("/api/reservations/{reservationId}")
+    public com.ticketing.catalog.application.port.ReservationView getReservation(@PathVariable UUID reservationId, @AuthenticationPrincipal Jwt jwt) {
+        return getReservationUseCase.getReservation(reservationId, AuthenticatedUser.email(jwt));
+    }
+
+    /** Owner releases an unpaid hold. 204 on release or on a repeat of an already-released hold; 409 when a payment protects it or it was fulfilled. */
+    @PostMapping("/api/reservations/{reservationId}/cancel")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cancelReservation(@PathVariable UUID reservationId, @AuthenticationPrincipal Jwt jwt) {
+        buyerCancelReservationUseCase.cancel(reservationId, AuthenticatedUser.email(jwt));
     }
 
     /** Owner or ADMIN only; anyone else gets the same 404 as for a ticket that does not exist. */
