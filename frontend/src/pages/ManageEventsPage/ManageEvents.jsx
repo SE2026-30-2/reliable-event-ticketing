@@ -7,8 +7,11 @@ import './manage-events.css'
 import BannerUpload from '../../components/events/BannerUpload'
 import { categories, salesSchedule, searchText } from '../../components/events/eventFields'
 import '../../components/events/event-fields.css'
+import EventImage from '../../components/events/EventImage'
 
-const emptyForm = { name: '', venue: '', description: '', startsAt: '', endsAt: '', bannerUrl: '', category: '', salesStartAt: '', salesEndAt: '' }
+const PAGE_SIZE = 10
+
+const emptyForm = { name: '', venue: '', description: '', startsAt: '', endsAt: '', bannerUrl: '', category: 'OTHER', salesStartAt: '', salesEndAt: '' }
 const tabs = [['ALL', 'Tất cả'], ['DRAFT', 'Đang nháp'], ['PUBLISHED', 'Đã xuất bản'], ['CANCELLED', 'Đã hủy'], ['COMPLETED', 'Đã kết thúc']]
 const number = new Intl.NumberFormat('vi-VN')
 const previewEvents = [
@@ -45,7 +48,12 @@ export default function ManageEvents({ preview = false }) {
   const [stats, setStats] = useState({})
   const [tab, setTab] = useState('ALL')
   const [query, setQuery] = useState('')
-  const [sort, setSort] = useState('default')
+  const [categoryFilter, setCategoryFilter] = useState('')
+  const [page, setPage] = useState(0)
+  const [pageInfo, setPageInfo] = useState({ totalElements: 0, totalPages: 0 })
+  const [appliedQuery, setAppliedQuery] = useState('')
+  const [uploadPercent, setUploadPercent] = useState(null)
+  const [cancelReason, setCancelReason] = useState('')
   const [form, setForm] = useState(emptyForm)
   const [editing, setEditing] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -63,15 +71,16 @@ export default function ManageEvents({ preview = false }) {
   useEffect(() => {
     if (preview) return
     const controller = new AbortController()
-    manageEventService.list(controller.signal).then((data) => {
+    manageEventService.listPage({ q: appliedQuery, status: tab === 'ALL' ? '' : tab, category: categoryFilter, page, size: PAGE_SIZE }, controller.signal).then((data) => {
       if (controller.signal.aborted) return
-      setEvents(data)
+      setEvents(data.content || [])
+      setPageInfo({ totalElements: data.totalElements ?? 0, totalPages: data.totalPages ?? 0 })
       setLoadError('')
     }).catch((error) => {
       if (!controller.signal.aborted) setLoadError(managementError(error))
     }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [preview, refresh])
+  }, [preview, refresh, appliedQuery, tab, categoryFilter, page])
 
   useEffect(() => {
     if (preview) return
@@ -87,12 +96,17 @@ export default function ManageEvents({ preview = false }) {
   }, [events, preview])
 
   useEffect(() => {
+    if (preview) return
+    const timer = setTimeout(() => { setAppliedQuery(query.trim()); setPage(0) }, 350)
+    return () => clearTimeout(timer)
+  }, [query, preview])
+
+  useEffect(() => {
     if (cancelTarget) cancelDialog.current?.showModal()
     else cancelDialog.current?.close()
   }, [cancelTarget])
 
-  const visibleEvents = events.filter((event) => (tab === 'ALL' || event.status === tab) && searchText(`${event.name} ${event.venue || ''}`).includes(searchText(query.trim())))
-  if (sort !== 'default') visibleEvents.sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name, 'vi') : sort === 'newest' ? new Date(b.createdAt || 0) - new Date(a.createdAt || 0) : new Date(a.startsAt) - new Date(b.startsAt))
+  const visibleEvents = preview ? events.filter((event) => (tab === 'ALL' || event.status === tab) && searchText(`${event.name} ${event.venue || ''}`).includes(searchText(query.trim()))) : events
 
   function openForm(event = null) {
     setEditing(event)
@@ -127,7 +141,7 @@ export default function ManageEvents({ preview = false }) {
     if (!editing && new Date(form.startsAt) <= new Date()) {
       setNotice({ error: true, text: 'Thời gian bắt đầu sự kiện mới phải ở tương lai.' }); return
     }
-    if (!bannerFile && form.bannerUrl && !/^https?:\/\//i.test(form.bannerUrl)) {
+    if (!bannerFile && form.bannerUrl && !/^(https:\/\/|http:\/\/|\/api\/event-images\/[0-9a-f-]{36}$)/i.test(form.bannerUrl)) {
       setNotice({ error: true, text: 'Đường dẫn ảnh phải bắt đầu bằng http:// hoặc https://.' }); return
     }
     let schedule
@@ -140,7 +154,7 @@ export default function ManageEvents({ preview = false }) {
     setBusy(true)
     setNotice(null)
     try {
-      if (bannerFile && !preview) body.bannerUrl = await manageEventService.uploadBanner(bannerFile)
+      if (bannerFile && !preview) { setUploadPercent(0); body.bannerUrl = await manageEventService.uploadBanner(bannerFile, setUploadPercent) }
       const saved = preview ? { ...editing, ...body, status, eventId: editing?.eventId || `preview-${Date.now()}` } : editing ? await manageEventService.update(editing.eventId, body) : await manageEventService.create(body)
       replaceEvent(saved)
       setEditing(null)
@@ -151,18 +165,18 @@ export default function ManageEvents({ preview = false }) {
       setQuery('')
       setNotice({ text: `${preview ? 'Bản xem thử: ' : ''}${status === 'PUBLISHED' ? 'Đã lưu sự kiện đã xuất bản.' : 'Đã lưu bản nháp.'}` })
     } catch (error) { setNotice({ error: true, text: managementError(error) }) }
-    finally { mutationLock.current = false; setBusy(false) }
+    finally { mutationLock.current = false; setBusy(false); setUploadPercent(null) }
   }
 
   async function cancelEvent() {
-    if (!cancelTarget || mutationLock.current) return
+    if (!cancelTarget || mutationLock.current || !cancelReason.trim()) return
     mutationLock.current = true
     setBusy(true)
     try {
-      const saved = preview ? { ...cancelTarget, status: 'CANCELLED' } : await manageEventService.update(cancelTarget.eventId, { status: 'CANCELLED' })
+      const saved = preview ? { ...cancelTarget, status: 'CANCELLED' } : await manageEventService.update(cancelTarget.eventId, { status: 'CANCELLED', cancelReason: cancelReason.trim() })
       replaceEvent(saved)
       if (editing?.eventId === saved.eventId) { setEditing(null); setForm(emptyForm); setBannerFile(null); setBannerReading(false); setFormVersion((value) => value + 1) }
-      setCancelTarget(null)
+      setCancelTarget(null); setCancelReason('')
       setNotice({ text: 'Đã hủy sự kiện.' })
     } catch (error) { setCancelTarget(null); setNotice({ error: true, text: managementError(error) }) }
     finally { mutationLock.current = false; setBusy(false) }
@@ -175,12 +189,12 @@ export default function ManageEvents({ preview = false }) {
       <section className="manage-main" aria-labelledby="manage-title">
         <div className="manage-intro"><p className="manage-eyebrow">QUẢN LÝ • TẠO MỚI • CHỈNH SỬA • THEO DÕI</p><h1 id="manage-title">Quản lý sự kiện</h1><div className="manage-intro-bottom"><p>Tạo, chỉnh sửa và theo dõi toàn bộ sự kiện của bạn.<br />Dễ dàng quản lý vé, doanh thu và người tham gia.</p><button type="button" className="manage-button primary" disabled={busy || !canEdit} onClick={() => openForm()}><Icon name="plus" />Tạo sự kiện mới</button></div></div>
         <div className="manage-list-panel">
-          <div className="manage-tabs" aria-label="Lọc trạng thái">{tabs.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>{label} ({key === 'ALL' ? events.length : events.filter((event) => event.status === key).length})</button>)}</div>
-          <div className="manage-toolbar"><label className="manage-search"><Icon name="search" /><input ref={searchInput} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm kiếm sự kiện theo tên, địa điểm..." aria-label="Tìm kiếm theo tên hoặc địa điểm" /></label><select aria-label="Sắp xếp sự kiện" value={sort} onChange={(event) => setSort(event.target.value)}><option value="default">Sắp xếp: Mặc định</option><option value="newest">Mới nhất</option><option value="date">Ngày diễn ra: Gần nhất</option><option value="name">Tên: A – Z</option></select></div>
+          <div className="manage-tabs" aria-label="Lọc trạng thái">{tabs.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} className={tab === key ? 'active' : ''} onClick={() => { setTab(key); setPage(0); setLoading(true) }}>{label}</button>)}</div>
+          <div className="manage-toolbar"><label className="manage-search"><Icon name="search" /><input ref={searchInput} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm kiếm sự kiện theo tên, địa điểm..." aria-label="Tìm kiếm theo tên hoặc địa điểm" /></label><select aria-label="Lọc theo danh mục" value={categoryFilter} onChange={(event) => { setCategoryFilter(event.target.value); setPage(0); setLoading(true) }}><option value="">Tất cả danh mục</option>{categories.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></div>
           {loading ? <div className="manage-empty" role="status">Đang tải sự kiện…</div> : loadError ? <div className="manage-empty" role="alert"><p>{loadError}</p><button className="manage-button secondary" type="button" onClick={() => { setLoading(true); setRefresh((value) => value + 1) }}>Thử lại</button><Link to="/login">Đăng nhập lại</Link></div> : !visibleEvents.length ? <div className="manage-empty"><Icon name="ticket" /><h2>{events.length ? 'Không tìm thấy sự kiện' : 'Sự kiện đầu tiên của bạn'}</h2><p>{events.length ? 'Thử tìm kiếm khác hoặc chọn trạng thái khác.' : 'Điền thông tin bên cạnh để bắt đầu tạo sự kiện.'}</p></div> : <ul className="manage-events">{visibleEvents.map((event, index) => {
             const count = preview ? event : stats[event.eventId]
             return <li key={event.eventId} className={editing?.eventId === event.eventId ? 'selected' : ''}>
-              <div className={`manage-thumbnail art-${index % 6}`}>{event.bannerUrl ? <img src={event.bannerUrl} alt="" onError={(e) => { e.currentTarget.style.display = 'none' }} /> : <span aria-hidden="true">{event.art || '♫'}</span>}</div>
+              <div className={`manage-thumbnail art-${index % 6}`}>{event.bannerUrl ? <EventImage bannerUrl={event.bannerUrl} variant="thumbnail" alt="" className="w-full h-full object-cover" /> : <span aria-hidden="true">{event.art || '♫'}</span>}</div>
               <div className="manage-event-info"><h2><Link to={`${preview ? '/manage/preview/events' : '/manage/events'}/${encodeURIComponent(event.eventId)}`}>{event.name}</Link></h2><p><time dateTime={event.startsAt}>{new Date(event.startsAt).toLocaleDateString('vi-VN', { day: '2-digit', month: 'long', year: 'numeric' })}</time><span className="manage-dot">•</span>{event.venue || 'Chưa có địa điểm'}</p><p className="manage-sales"><Icon name="ticket" />{count ? `${number.format(count.sold)} / ${number.format(count.quota)} vé đã bán` : 'Chưa tải được số liệu vé'}</p></div>
               <div className="manage-event-actions"><span className={`manage-status ${event.status.toLowerCase()}`}>{event.status}</span>
               <Link className="manage-ticket-button" to={`${preview ? '/manage/preview/events' : '/manage/events'}/${encodeURIComponent(event.eventId)}?tab=types`}><Icon name="ticket" /><span>Quản lý loại vé</span></Link>
@@ -188,24 +202,26 @@ export default function ManageEvents({ preview = false }) {
               </div>
             </li>
           })}</ul>}
+          {!preview && !loading && !loadError && pageInfo.totalPages > 1 && <nav className="manage-pagination" aria-label="Phân trang"><button type="button" className="manage-button secondary" disabled={page === 0} onClick={() => { setPage(page - 1); setLoading(true) }}>Trang trước</button><span aria-live="polite">Trang {page + 1} / {pageInfo.totalPages} · {pageInfo.totalElements} sự kiện</span><button type="button" className="manage-button secondary" disabled={page + 1 >= pageInfo.totalPages} onClick={() => { setPage(page + 1); setLoading(true) }}>Trang sau</button></nav>}
         </div>
       </section>
       <aside className="manage-form-panel" ref={formRef} aria-labelledby="event-form-title"><h2 id="event-form-title"><Icon name="ticket" />{editing ? 'Chỉnh sửa sự kiện' : 'Tạo sự kiện mới'}</h2><p className="manage-form-subtitle">Điền thông tin chi tiết để {editing ? 'cập nhật' : 'tạo'} sự kiện của bạn.</p>
         {editing && <div className="manage-ticket-card"><div><strong>Vé & giá bán</strong><p>Thêm loại vé, thiết lập giá và số lượng.</p></div><Link className="manage-ticket-button" to={`${preview ? '/manage/preview/events' : '/manage/events'}/${encodeURIComponent(editing.eventId)}?tab=types`}><Icon name="ticket" /><span>Quản lý loại vé</span></Link><small>Lưu thay đổi sự kiện trước khi chuyển trang.</small></div>}
+        {uploadPercent !== null && <div className="manage-notice" role="status">Đang tải ảnh bìa lên… {uploadPercent}%<progress max="100" value={uploadPercent} aria-label="Tiến trình tải ảnh bìa" /></div>}
         {notice && <div className={`manage-notice ${notice.error ? 'error' : ''}`} role={notice.error ? 'alert' : 'status'}>{notice.text}</div>}
         <form onSubmit={submit}><fieldset disabled={busy || !canEdit}>
-          <label className="manage-field">Tên sự kiện <b>*</b><input ref={nameInput} name="name" value={form.name} onChange={updateField} placeholder="Nhập tên sự kiện..." required maxLength={255} /></label>
+          <label className="manage-field">Tên sự kiện <b>*</b><input ref={nameInput} name="name" value={form.name} onChange={updateField} placeholder="Nhập tên sự kiện..." required maxLength={160} /></label>
           <label className="manage-field">Danh mục <b>*</b><select name="category" value={form.category} onChange={updateField} required={!editing}><option value="" disabled={Boolean(editing?.category)}>Chọn danh mục</option>{categories.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-          <label className="manage-field">Mô tả sự kiện <b>*</b><textarea name="description" value={form.description} onChange={updateField} placeholder="Giới thiệu về sự kiện của bạn..." maxLength={5000} required rows={3} /><span className="manage-counter">{form.description.length}/5000</span></label>
-          <label className="manage-field">Địa điểm <b>*</b><input name="venue" value={form.venue} onChange={updateField} placeholder="Nhập địa điểm tổ chức..." maxLength={255} required /></label>
+          <label className="manage-field">Mô tả sự kiện <b>*</b><textarea name="description" value={form.description} onChange={updateField} placeholder="Giới thiệu về sự kiện của bạn..." maxLength={4000} required rows={3} /><span className="manage-counter">{form.description.length}/5000</span></label>
+          <label className="manage-field">Địa điểm <b>*</b><input name="venue" value={form.venue} onChange={updateField} placeholder="Nhập địa điểm tổ chức..." maxLength={200} required /></label>
           <div className="manage-field">Thời gian diễn ra <b>*</b><div className="manage-date-range"><label>Từ ngày<input aria-label="Ngày giờ bắt đầu" type="datetime-local" name="startsAt" value={form.startsAt} onChange={updateField} required /></label><span aria-hidden="true">→</span><label>Đến ngày<input aria-label="Ngày giờ kết thúc" type="datetime-local" name="endsAt" value={form.endsAt} min={form.startsAt} onChange={updateField} required /></label></div><small>Theo múi giờ thiết bị: {Intl.DateTimeFormat().resolvedOptions().timeZone}</small></div>
           <div className="manage-field">Thời gian mở bán vé<div className="manage-date-range"><label>Mở bán<input aria-label="Ngày giờ mở bán" type="datetime-local" name="salesStartAt" value={form.salesStartAt} onChange={updateField} required={Boolean(form.salesEndAt)} /></label><span>→</span><label>Đóng bán<input aria-label="Ngày giờ đóng bán" type="datetime-local" name="salesEndAt" value={form.salesEndAt} min={form.salesStartAt} max={form.endsAt} onChange={updateField} required={Boolean(form.salesStartAt)} /></label></div><small>Để trống cả hai để bán ngay khi xuất bản đến lúc sự kiện kết thúc.</small></div>
-          <div className="manage-field"><label>Đường dẫn ảnh bìa<input name="bannerUrl" type="url" value={bannerFile ? '' : form.bannerUrl} onChange={updateField} disabled={bannerReading} placeholder="Dán đường dẫn ảnh https://..." maxLength={500} /></label><BannerUpload key={formVersion} value={form.bannerUrl} onChange={(bannerUrl) => setForm((current) => ({ ...current, bannerUrl }))} onFile={setBannerFile} onReadingChange={setBannerReading} disabled={busy || !canEdit} /></div>
+          <div className="manage-field"><label>Đường dẫn ảnh bìa<input name="bannerUrl" type="text" inputMode="url" value={bannerFile ? '' : form.bannerUrl} onChange={updateField} disabled={bannerReading} placeholder="Dán đường dẫn ảnh https://..." maxLength={500} /></label><BannerUpload key={formVersion} value={form.bannerUrl} onChange={(bannerUrl) => setForm((current) => ({ ...current, bannerUrl }))} onFile={setBannerFile} onReadingChange={setBannerReading} disabled={busy || !canEdit} /></div>
           <div className="manage-form-actions">{!editing || editing.status === 'DRAFT' ? <><button className="manage-button secondary" type="submit" value="DRAFT" disabled={bannerReading}>{busy ? 'Đang lưu…' : 'Lưu nháp'}</button><button className="manage-button primary" type="submit" value="PUBLISHED" disabled={bannerReading}><Icon name="send" />{busy ? 'Đang lưu…' : 'Xuất bản'}</button></> : <button className="manage-button primary" type="submit" value={editing.status} disabled={bannerReading}>{busy ? 'Đang lưu…' : 'Lưu thay đổi'}</button>}</div>
           {editing && <button className="manage-reset" type="button" onClick={() => openForm()}>Bỏ chỉnh sửa</button>}
         </fieldset></form>
       </aside>
     </div>
-    <dialog ref={cancelDialog} className="manage-dialog" onCancel={(event) => { event.preventDefault(); if (!busy) setCancelTarget(null) }} aria-labelledby="cancel-title"><h2 id="cancel-title">Hủy sự kiện?</h2><p>Bạn có chắc muốn hủy “{cancelTarget?.name}”? Sự kiện đã hủy không thể xuất bản lại.</p><div><button autoFocus type="button" className="manage-button secondary" disabled={busy} onClick={() => setCancelTarget(null)}>Quay lại</button><button type="button" className="manage-button destructive" disabled={busy} onClick={cancelEvent}>{busy ? 'Đang hủy…' : 'Hủy sự kiện'}</button></div></dialog>
+    <dialog ref={cancelDialog} className="manage-dialog" onCancel={(event) => { event.preventDefault(); if (!busy) setCancelTarget(null) }} aria-labelledby="cancel-title"><h2 id="cancel-title">Hủy sự kiện?</h2><p>Bạn có chắc muốn hủy “{cancelTarget?.name}”? Sự kiện đã hủy không thể xuất bản lại.</p><label className="manage-field">Lý do hủy <b>*</b><textarea value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} maxLength={500} rows={3} required placeholder="Nhập lý do (bắt buộc, tối đa 500 ký tự)" /></label><div><button autoFocus type="button" className="manage-button secondary" disabled={busy} onClick={() => { setCancelTarget(null); setCancelReason('') }}>Quay lại</button><button type="button" className="manage-button destructive" disabled={busy || !cancelReason.trim()} onClick={cancelEvent}>{busy ? 'Đang hủy…' : 'Hủy sự kiện'}</button></div></dialog>
   </div><Footer /></>
 }

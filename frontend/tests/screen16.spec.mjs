@@ -123,7 +123,7 @@ test('failed mutation displays error without changing the table', async ({ page 
 
 test('list errors can be retried', async ({ page }) => {
   await setup(page, { failList: true });
-  await expect(page.getByRole('alert')).toContainText('Máy chủ đang bảo trì');
+  await expect(page.getByRole('alert')).toContainText('Dịch vụ xác thực tạm thời không khả dụng');
   await page.unroute(`${endpoint}**`);
   await page.route(`${endpoint}**`, (route) => route.fulfill({ json: { content: [], totalPages: 0, totalElements: 0 } }));
   await page.getByRole('button', { name: 'Thử lại', exact: true }).click();

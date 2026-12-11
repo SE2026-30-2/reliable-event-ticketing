@@ -5,8 +5,9 @@ import Footer from '../../components/layout/Footer';
 import { eventService } from '../../services/eventService';
 import { paymentService, validatePayment } from '../../services/paymentService';
 import { ticketService } from '../../services/ticketService';
+import { formatCents } from '../../utils/eventPresentation';
 
-const money = cents => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(cents / 100);
+const money = cents => formatCents(cents);
 const dateTime = value => value ? new Date(value).toLocaleString('vi-VN') : 'Chưa xác định';
 const countdown = seconds => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 

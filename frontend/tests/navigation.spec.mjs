@@ -7,8 +7,9 @@ test('unsupported routes show a recovery link instead of a blank page', async ({
     await expect(page.getByRole('link', { name: 'Về trang chủ' })).toHaveAttribute('href', '/home');
   }
   await page.getByRole('link', { name: 'Về trang chủ' }).click();
-  await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole('button', { name: 'Đăng nhập', exact: true })).toBeVisible();
+  // BATCH-03: /home is the public catalog (anonymous visitors are no longer redirected to the login page)
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByRole('link', { name: 'Đăng nhập', exact: true })).toBeVisible();
 });
 
 test('public event header has guest actions and local image fallback', async ({ page }) => {
@@ -20,5 +21,5 @@ test('public event header has guest actions and local image fallback', async ({ 
   await expect(page.getByRole('link', { name: 'Đăng ký', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Đăng xuất' })).toHaveCount(0);
   await expect(page.locator('a[href="/profile"], a[href="/history"], a[href^="/admin/"]')).toHaveCount(0);
-  await expect(page.getByRole('img', { name: 'Ảnh bìa mặc định cho Public event', exact: true })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Ảnh sự kiện không khả dụng: Public event', exact: true })).toBeVisible();
 });

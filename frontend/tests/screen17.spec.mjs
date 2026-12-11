@@ -49,6 +49,8 @@ test('requires a session and ADMIN role before requesting global device data', a
 test('admin can reach devices from the home navigation on desktop and mobile', async ({ page }) => {
   await setup(page);
   await page.route('http://localhost:8091/api/event**', (route) => route.fulfill({ json: [] }));
+  // /admin lands on the users screen first; keep it off the live identity service so a real 401 cannot end the session mid-navigation.
+  await page.route('http://localhost:8087/api/user/admin/users**', (route) => route.request().method() === 'OPTIONS' ? route.fulfill({ status: 204 }) : route.fulfill({ json: { content: [], totalPages: 0, totalElements: 0 } }));
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/home');
@@ -155,10 +157,17 @@ test('HTTP 200 with an active device cannot be presented as a successful revocat
   await expect(page.getByText('Đã thu hồi thiết bị.')).toHaveCount(0);
 });
 
-test('list errors show unavailable counts, block creation and allow retry', async ({ page }) => {
+test('an expired session (401) on the device list ends the session and redirects to login', async ({ page }) => {
   await setup(page, { listStatus: 401 });
   await page.goto('/admin/devices');
-  await expect(page.getByRole('alert')).toContainText('Phiên đăng nhập đã hết hạn');
+  await expect(page).toHaveURL(/\/login/);
+  expect(await page.evaluate(() => ['user', 'access_token', 'refresh_token'].map((key) => localStorage.getItem(key)))).toEqual([null, null, null]);
+});
+
+test('list errors show unavailable counts, block creation and allow retry', async ({ page }) => {
+  await setup(page, { listStatus: 503 });
+  await page.goto('/admin/devices');
+  await expect(page.getByRole('alert')).toContainText('Không có quyền');
   await expect(page.getByRole('button', { name: 'Tạo thiết bị mới' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Tất cả thiết bị (—)' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Thử lại', exact: true })).toBeVisible();

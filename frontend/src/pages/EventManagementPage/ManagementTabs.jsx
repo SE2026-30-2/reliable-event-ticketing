@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/useAuth';
 import { ActionForm, Badge, Dialog, Field, Message, Panel, ResourceState, Stat, Table } from './managementUi';
 import { useResource } from './useResource';
-import { dateRange, dateTime, downloadCsv, localDate, money, number, parseGuests, requiredText, toCents } from './eventManagementUtils';
+import { MAX_PRICE_CENTS, dateRange, dateTime, downloadCsv, localDate, money, number, parseGuests, requiredText, toCents } from './eventManagementUtils';
 import { managementError } from '../../services/manageEventService';
 
 function TypeSelect({ types, optional = false }) {
@@ -13,17 +13,19 @@ function DateFields({ from, until, required = true }) {
   return <div className="em-form-grid"><Field label="Từ ngày, giờ" name="validFrom" type="datetime-local" defaultValue={localDate(from)} required={required} /><Field label="Đến ngày, giờ" name="validUntil" type="datetime-local" defaultValue={localDate(until)} required={required} /></div>;
 }
 export function TicketTypes({ api, event, changed }) {
-  const [refresh, setRefresh] = useState(0), [creating, setCreating] = useState(false);
+  const [refresh, setRefresh] = useState(0), [creating, setCreating] = useState(false), [openedAt] = useState(() => Date.now());
   const resource = useResource(api.ticketTypes, [event.eventId], refresh);
   async function create(form) {
     const [validFrom, validUntil] = dateRange(form.validFrom, form.validUntil);
+    if (!Number.isInteger(Number(form.quota)) || Number(form.quota) < 1) throw new Error('Quota phải là số nguyên từ 1 trở lên.');
+    if (Number(form.bundleSize) > Number(form.quota)) throw new Error('Số vé / gói không được lớn hơn quota.');
     return api.createTicketType(event.eventId, { name: requiredText(form.name, 'tên loại vé'), priceCents: toCents(form.price), quota: Number(form.quota), maxEntries: Number(form.maxEntries), bundleSize: Number(form.bundleSize), validFrom, validUntil });
   }
-  return <Panel title="Loại vé" action={<button className="primary" disabled={['CANCELLED', 'COMPLETED'].includes(event.status)} onClick={() => setCreating(true)}>+ Tạo loại vé</button>}>
+  return <Panel title="Loại vé" action={<button className="primary" disabled={['CANCELLED', 'COMPLETED'].includes(event.status) || Date.parse(event.endsAt) <= openedAt} onClick={() => setCreating(true)}>+ Tạo loại vé</button>}>
     <p className="em-muted">Giá theo đơn vị bán. Vé gói phát hành nhiều vé cho mỗi đơn vị; khung giờ bên dưới là thời gian check-in.</p>
     <ResourceState resource={resource} retry={() => setRefresh((n) => n + 1)} />
     {resource.data && <Table headers={['Tên loại vé', 'Giá / đơn vị', 'Quota', 'Đã phát hành', 'Còn lại', 'Lượt vào / vé', 'Vé / gói', 'Khung check-in']} rows={resource.data.map((t) => ({ key: t.ticketTypeId, cells: [<strong>{t.name}</strong>, money(t.priceCents), number(t.quota), number(t.issuedCount), number(t.remaining), t.maxEntries, t.bundleSize, <>{dateTime(t.validFrom)}<br />{dateTime(t.validUntil)}</>] }))} empty="Chưa có loại vé. Tạo loại vé đầu tiên để bắt đầu mở bán." />}
-    {creating && <Dialog title="Tạo loại vé mới" close={() => setCreating(false)}><ActionForm submit={create} complete={() => changed('Đã tạo loại vé.')} cancel={() => setCreating(false)} label="Tạo loại vé"><Field label="Tên loại vé" name="name" required maxLength={255} /><div className="em-form-grid"><Field label="Giá (VNĐ / đơn vị)" name="price" type="number" min="0" step="1" required /><Field label="Quota (tổng số vé)" name="quota" type="number" min="1" step="1" required /><Field label="Số lượt vào / vé" name="maxEntries" type="number" min="1" max="50" defaultValue="1" required /><Field label="Số vé / gói" name="bundleSize" type="number" min="1" max="20" defaultValue="1" required /></div><DateFields from={event.startsAt} until={event.endsAt} /><p className="em-muted">Thời gian theo múi giờ thiết bị. Vé miễn phí có giá 0 VNĐ.</p></ActionForm></Dialog>}
+    {creating && <Dialog title="Tạo loại vé mới" close={() => setCreating(false)}><ActionForm submit={create} complete={() => changed('Đã tạo loại vé.')} cancel={() => setCreating(false)} label="Tạo loại vé"><Field label="Tên loại vé" name="name" required maxLength={120} /><div className="em-form-grid"><Field label="Giá (VNĐ / đơn vị)" name="price" type="number" min="0" max={Math.floor(MAX_PRICE_CENTS / 100)} step="1" required /><Field label="Quota (tổng số vé)" name="quota" type="number" min="1" step="1" required /><Field label="Số lượt vào / vé" name="maxEntries" type="number" min="1" max="50" defaultValue="1" required /><Field label="Số vé / gói" name="bundleSize" type="number" min="1" max="20" defaultValue="1" required /></div><DateFields from={event.startsAt} until={event.endsAt} /><p className="em-muted">Thời gian theo múi giờ thiết bị. Vé miễn phí có giá 0 VNĐ.</p></ActionForm></Dialog>}
   </Panel>;
 }
 

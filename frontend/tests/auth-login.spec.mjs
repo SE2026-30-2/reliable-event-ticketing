@@ -53,7 +53,7 @@ test('profile failure does not persist a partial login session', async ({ page }
   await mockAuth(page, { profileStatus: 503 });
   await page.goto('/login');
   await submitLogin(page, profile.email, 'ExamplePassword123!');
-  await expect(page.getByText('Không tải được profile', { exact: true })).toBeVisible();
+  await expect(page.getByText('Dịch vụ xác thực tạm thời không khả dụng. Vui lòng thử lại sau.', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => ['user', 'access_token', 'refresh_token'].map((key) => localStorage.getItem(key)))).toEqual([null, null, null]);
   await expect(page).toHaveURL(/\/login$/);
 });
@@ -61,7 +61,7 @@ test('profile failure does not persist a partial login session', async ({ page }
 for (const source of ['/admin/users', '/checkin']) {
   test(`management navigation keeps the signed-in account from ${source}`, async ({ page }) => {
     await mockAuth(page);
-    await page.route('**/api/manage/events', (route) => route.fulfill({ json: [] }));
+    await page.route('**/api/manage/events**', (route) => route.fulfill({ json: [] }));
     await page.route('**/.well-known/jwks.json', (route) => route.fulfill({ status: 503 }));
     await page.goto('/login');
     await submitLogin(page, profile.email, 'ExamplePassword123!');
@@ -81,9 +81,8 @@ for (const source of ['/admin/users', '/checkin']) {
     await expect(header.getByRole('link', { name: /Test Admin/ })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('access_token'))).toBe('new-access-token');
     await header.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
-    await expect(header.getByRole('link', { name: 'Đăng nhập', exact: true })).toBeVisible();
-    await expect(header.getByRole('link', { name: 'Đăng ký', exact: true })).toBeVisible();
-    expect(await page.evaluate(() => localStorage.getItem('user'))).toBeNull();
+    await expect(page).toHaveURL(/\/login$/);
+    expect(await page.evaluate(() => ['user', 'access_token', 'refresh_token'].map((key) => localStorage.getItem(key)))).toEqual([null, null, null]);
   });
 }
 
@@ -119,7 +118,7 @@ test('event cards and both detail routes load the event and ticket types after m
   await page.route('**/api/ticket-types/vip/quote?**', (route) => route.fulfill({ json: { grossCents: 12000000, discountCents: 0, totalCents: 12000000 } }));
   await page.goto('/login');
   await submitLogin(page, profile.email, 'ExamplePassword123!');
-  await page.getByRole('link', { name: 'Xem chi tiết', exact: true }).click();
+  await page.getByRole('link', { name: event.name, exact: true }).click();
   await expect(page).toHaveURL(/\/events?\/merge-test-event$/);
   for (const path of ['/events/merge-test-event', '/event/merge-test-event']) {
     await page.goto(path);

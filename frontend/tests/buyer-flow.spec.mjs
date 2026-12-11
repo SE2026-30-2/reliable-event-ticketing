@@ -23,7 +23,14 @@ async function setup(page, options = {}) {
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204 });
     const body = req.postData() ? req.postDataJSON() : null;
     calls.push({ path, method: req.method(), params: url.searchParams, body });
-    if (path === '/api/event') return route.fulfill({ json: [event, { ...event, eventId: 'sports', name: 'Sports Test', category: 'SPORTS' }] });
+    if (path === '/api/event') {
+      // The catalog is paged and filtered by the server: honour category/q/page like the real endpoint.
+      const all = [event, { ...event, eventId: 'sports', name: 'Sports Test', category: 'SPORTS' }];
+      const category = url.searchParams.get('category'), q = (url.searchParams.get('q') || '').toLowerCase();
+      const content = all.filter(e => (!category || e.category === category) && (!q || e.name.toLowerCase().includes(q)));
+      if (!url.searchParams.has('page')) return route.fulfill({ json: content });
+      return route.fulfill({ json: { content, page: 0, size: 12, totalElements: content.length, totalPages: content.length ? 1 : 0, first: true, last: true } });
+    }
     if (path === `/api/event/${eventId}`) return route.fulfill({ json: event });
     if (path.endsWith('/ticket-types')) return route.fulfill({ json: [{ ...type, ...options.type }] });
     if (path.endsWith('/views')) return route.fulfill({ status: 204 });

@@ -17,7 +17,7 @@ export default function PaymentGateway() {
     const orderCode     = txnRef || bookingData.orderCode || "—";
 
     const displayAmount = amountCents > 0
-        ? Math.round(amountCents / 100).toLocaleString("vi-VN") + "đ"
+        ? new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 }).format(amountCents / 100) + "đ"
         : "0đ";
 
     const expiresAt = Date.parse(bookingData.expiresAt);

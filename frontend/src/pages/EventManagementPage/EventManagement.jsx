@@ -6,11 +6,13 @@ import { manageEventService } from '../../services/manageEventService';
 import { ActionForm, Badge, Dialog, Field, Icon, Message, Panel, ResourceState, Stat, Table } from './managementUi';
 import { useResource } from './useResource';
 import { Coupons, Devices, Guests, Live, Reports, Tickets, TicketTypes } from './ManagementTabs';
-import { dateRange, dateTime, localDate, money, number, requiredText } from './eventManagementUtils';
+import { buildEventPatch, dateRange, dateTime, localDate, money, number, requiredText } from './eventManagementUtils';
 import { createPreviewService } from './previewService';
 import './event-management.css';
 import SalesChart from './SalesChart';
 import BannerUpload from '../../components/events/BannerUpload';
+import { imageUrl, isValidBannerInput } from '../../utils/eventPresentation';
+import { TICKETING_SERVICE_URL } from '../../services/axiosClient';
 import { categories, categoryLabel, salesSchedule } from '../../components/events/eventFields';
 import '../../components/events/event-fields.css';
 
@@ -33,7 +35,7 @@ const tabs = [
 
 function Cover({ url, name }) {
   const [failed, setFailed] = useState(false);
-  return <div className="em-cover">{url && !failed ? <img src={url} alt={`Ảnh bìa ${name}`} onError={() => setFailed(true)} /> : <div className="em-cover-art" role="img" aria-label="Hình minh họa thay cho ảnh bìa sự kiện"><i /><i /><i /><div className="em-stage"><span>LIVE</span><strong>EVENTHUB</strong><small>MUSIC · LIGHTS · MEMORIES</small></div><div className="em-crowd">♩ &nbsp; ♪ &nbsp; ♫ &nbsp; ♪ &nbsp; ♩</div></div>}</div>;
+  return <div className="em-cover">{url && !failed ? <img src={imageUrl(url, "banner", TICKETING_SERVICE_URL)} alt={`Ảnh bìa ${name}`} width="1600" height="900" decoding="async" onError={() => setFailed(true)} /> : <div className="em-cover-art" role="img" aria-label="Hình minh họa thay cho ảnh bìa sự kiện"><i /><i /><i /><div className="em-stage"><span>LIVE</span><strong>EVENTHUB</strong><small>MUSIC · LIGHTS · MEMORIES</small></div><div className="em-crowd">♩ &nbsp; ♪ &nbsp; ♫ &nbsp; ♪ &nbsp; ♩</div></div>}</div>;
 }
 function EventForm({ event, api, changed, close, preview }) {
   const [bannerUrl, setBannerUrl] = useState(event.bannerUrl || ''), [bannerFile, setBannerFile] = useState(null);
@@ -41,11 +43,13 @@ function EventForm({ event, api, changed, close, preview }) {
     const [startsAt, endsAt] = dateRange(form.startsAt, form.endsAt);
     const url = bannerFile ? bannerUrl : form.bannerUrl.trim();
     const schedule = salesSchedule(form, endsAt);
-    if (!bannerFile && url && !/^https?:\/\//i.test(url)) throw new Error('Ảnh bìa phải dùng đường dẫn HTTP hoặc HTTPS.');
+    if (!bannerFile && !isValidBannerInput(url)) throw new Error('Ảnh bìa phải dùng đường dẫn HTTPS hoặc ảnh đã tải lên hệ thống.');
     const savedBanner = bannerFile && !preview ? await manageEventService.uploadBanner(bannerFile) : url;
-    return api.update(event.eventId, { name: requiredText(form.name, 'tên sự kiện'), venue: form.venue.trim(), description: form.description.trim(), bannerUrl: savedBanner, startsAt, endsAt, category: form.category || undefined, ...schedule, clearSalesSchedule: !schedule.salesStartAt });
+    requiredText(form.name, 'tên sự kiện');
+    const patch = buildEventPatch(event, form, { startsAt, endsAt, bannerUrl: savedBanner, schedule });
+    return Object.keys(patch).length ? api.update(event.eventId, patch) : event;
   }
-  return <Dialog title="Chỉnh sửa sự kiện" close={close}><ActionForm submit={save} complete={() => changed('Đã lưu thông tin sự kiện.')} cancel={close} label="Lưu thay đổi"><Field label="Tên sự kiện" name="name" defaultValue={event.name} required maxLength={255} /><Field label="Danh mục"><select name="category" defaultValue={event.category || ""}><option value="" disabled={Boolean(event.category)}>Chưa phân loại</option>{categories.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></Field><Field label="Địa điểm" name="venue" defaultValue={event.venue || ''} maxLength={255} /><Field label="Mô tả"><textarea name="description" defaultValue={event.description || ''} rows={5} maxLength={5000} /></Field><Field label="Banner URL" name="bannerUrl" type="url" value={bannerFile ? "" : bannerUrl} onChange={(e) => { setBannerFile(null); setBannerUrl(e.target.value); }} maxLength={500} /><BannerUpload value={bannerUrl} onChange={setBannerUrl} onFile={setBannerFile} /><div className="em-form-grid"><Field label="Thời gian bắt đầu" name="startsAt" type="datetime-local" defaultValue={localDate(event.startsAt)} required /><Field label="Thời gian kết thúc" name="endsAt" type="datetime-local" defaultValue={localDate(event.endsAt)} required /></div><div className="em-form-grid"><Field label="Ngày giờ mở bán" name="salesStartAt" type="datetime-local" defaultValue={localDate(event.salesStartAt)} /><Field label="Ngày giờ đóng bán" name="salesEndAt" type="datetime-local" defaultValue={localDate(event.salesEndAt)} /></div><p className="em-muted">Để trống cả hai để bán đến khi sự kiện kết thúc.</p><p className="em-muted">Múi giờ: {Intl.DateTimeFormat().resolvedOptions().timeZone}</p></ActionForm></Dialog>;
+  return <Dialog title="Chỉnh sửa sự kiện" close={close}><ActionForm submit={save} complete={() => changed('Đã lưu thông tin sự kiện.')} cancel={close} label="Lưu thay đổi"><Field label="Tên sự kiện" name="name" defaultValue={event.name} required maxLength={160} /><Field label="Danh mục"><select name="category" defaultValue={event.category || ""}><option value="" disabled={Boolean(event.category)}>Chưa phân loại</option>{categories.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></Field><Field label="Địa điểm" name="venue" defaultValue={event.venue || ''} maxLength={200} /><Field label="Mô tả"><textarea name="description" defaultValue={event.description || ''} rows={5} maxLength={4000} /></Field><Field label="Banner URL" name="bannerUrl" type="text" value={bannerFile ? "" : bannerUrl} onChange={(e) => { setBannerFile(null); setBannerUrl(e.target.value); }} maxLength={500} /><BannerUpload value={bannerUrl} onChange={setBannerUrl} onFile={setBannerFile} /><div className="em-form-grid"><Field label="Thời gian bắt đầu" name="startsAt" type="datetime-local" defaultValue={localDate(event.startsAt)} required /><Field label="Thời gian kết thúc" name="endsAt" type="datetime-local" defaultValue={localDate(event.endsAt)} required /></div><div className="em-form-grid"><Field label="Ngày giờ mở bán" name="salesStartAt" type="datetime-local" defaultValue={localDate(event.salesStartAt)} /><Field label="Ngày giờ đóng bán" name="salesEndAt" type="datetime-local" defaultValue={localDate(event.salesEndAt)} /></div><p className="em-muted">Để trống cả hai để bán đến khi sự kiện kết thúc.</p><p className="em-muted">Múi giờ: {Intl.DateTimeFormat().resolvedOptions().timeZone}</p></ActionForm></Dialog>;
 }
 function Overview({ event, report, edit, selectTab, api }) {
   const coupons = useResource(api.coupons, [event.eventId]);

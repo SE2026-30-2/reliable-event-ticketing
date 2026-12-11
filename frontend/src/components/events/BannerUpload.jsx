@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
+import { imageUrl } from '../../utils/eventPresentation';
+import { TICKETING_SERVICE_URL } from '../../services/axiosClient';
 
 // The file stays local until the event form is submitted. Preview never uploads to the API.
 export default function BannerUpload({ value, onChange, onFile, onReadingChange, disabled = false }) {
   const [error, setError] = useState(''), [dragging, setDragging] = useState(false);
   const [reading, setReading] = useState(false);
   const fileInput = useRef(null);
+  // Application-hosted banners preview the banner rendition; local previews (data:) and external URLs are shown as-is.
+  const previewSrc = value && !value.startsWith('data:') ? imageUrl(value, 'banner', TICKETING_SERVICE_URL) : value;
   const selection = useRef(0), activeReader = useRef(null);
   useEffect(() => () => {
     selection.current += 1;
@@ -45,7 +49,7 @@ export default function BannerUpload({ value, onChange, onFile, onReadingChange,
   };
   return <div className="event-banner-upload">
     <div className={`event-banner-drop ${dragging ? 'dragging' : ''}`} onDragOver={(e) => { e.preventDefault(); if (!disabled) setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(e) => { e.preventDefault(); setDragging(false); void select(e.dataTransfer.files[0]); }}>
-      {value && <img key={value} src={value} alt="Xem trước ảnh bìa sự kiện" onError={(e) => { e.currentTarget.style.display = 'none'; setError('Không tải được ảnh bìa. Kiểm tra đường dẫn hoặc chọn ảnh khác.'); }} />}
+      {value && <img key={value} src={previewSrc} alt="Xem trước ảnh bìa sự kiện" onError={(e) => { e.currentTarget.style.display = 'none'; setError('Không tải được ảnh bìa. Kiểm tra đường dẫn hoặc chọn ảnh khác.'); }} />}
       <button type="button" disabled={disabled} onClick={() => fileInput.current?.click()}>Chọn hoặc kéo thả ảnh bìa</button><small>JPG, PNG · Tối đa 5 MB</small>
       <input ref={fileInput} aria-label="Tải ảnh bìa" type="file" accept="image/jpeg,image/png" disabled={disabled} onChange={(e) => { void select(e.target.files?.[0]); e.target.value = ''; }} />
     </div>

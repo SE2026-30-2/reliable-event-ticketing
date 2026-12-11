@@ -10,7 +10,18 @@ async function setup(page, options = {}) {
   await page.route('http://localhost:8091/**', async (route) => {
     const req = route.request(), path = new URL(req.url()).pathname;
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204 });
-    if (path === '/api/manage/events') return route.fulfill({ json: [event, { ...event, eventId: 'completed', name: 'Sự kiện đã kết thúc', status: 'COMPLETED' }] });
+    if (path === '/api/manage/events') {
+      // BATCH-03 contract: the list is paged and filtered by the server (status, q, category); without paging parameters it stays a legacy array.
+      const all = [event, { ...event, eventId: 'completed', name: 'Sự kiện đã kết thúc', status: 'COMPLETED' }];
+      const sp = new URL(req.url()).searchParams;
+      if (!sp.has('page') && !sp.has('size')) return route.fulfill({ json: all });
+      const fold = (v) => v.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd').toLowerCase();
+      let list = all;
+      if (sp.get('status')) list = list.filter((e) => e.status === sp.get('status'));
+      if (sp.get('q')) list = list.filter((e) => fold(`${e.name} ${e.venue}`).includes(fold(sp.get('q'))));
+      const size = Number(sp.get('size')) || 10, pageIndex = Number(sp.get('page')) || 0;
+      return route.fulfill({ json: { content: list.slice(pageIndex * size, (pageIndex + 1) * size), page: pageIndex, size, totalElements: list.length, totalPages: Math.ceil(list.length / size) } });
+    }
     if (path.endsWith('/ticket-types')) return route.fulfill({ json: [{ issuedCount: 1, quota: 10 }] });
     if (['POST', 'PATCH'].includes(req.method())) {
       mutations.push({ method: req.method(), body: req.postDataJSON() });
@@ -27,7 +38,7 @@ async function setup(page, options = {}) {
 
 test('screen 14 filters completed events and does not offer mutations on final states', async ({ page }) => {
   await setup(page);
-  await page.getByRole('button', { name: 'Đã kết thúc (1)', exact: true }).click();
+  await page.getByRole('button', { name: 'Đã kết thúc', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Sự kiện đã kết thúc', exact: true })).toBeVisible();
   await expect(page.getByLabel('Thao tác với Sự kiện đã kết thúc')).toHaveCount(0);
   await expect(page.getByRole('link', { name: event.name, exact: true })).toHaveCount(0);
@@ -53,12 +64,14 @@ test('screen 14 sends one cancellation after confirmation and blocks repeated su
   await page.getByRole('button', { name: 'Hủy sự kiện', exact: true }).click();
   expect(mutations).toHaveLength(0);
   const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('button', { name: 'Hủy sự kiện', exact: true })).toBeDisabled(); // a cancellation reason is mandatory (TC-WEB-08)
+  await dialog.getByLabel(/Lý do hủy/).fill('Nghệ sĩ không thể tham gia.');
   await dialog.getByRole('button', { name: 'Hủy sự kiện', exact: true }).dblclick();
   await expect(dialog.getByRole('button', { name: 'Đang hủy…', exact: true })).toBeDisabled();
   expect(mutations).toHaveLength(1);
   release();
   await expect(page.getByText('Đã hủy sự kiện.', { exact: true })).toBeVisible();
-  expect(mutations[0].body).toEqual({ status: 'CANCELLED' });
+  expect(mutations[0].body).toEqual({ status: 'CANCELLED', cancelReason: 'Nghệ sĩ không thể tham gia.' });
 });
 
 test('screen 14 creates an event with category and sales window and can search without accents', async ({ page }) => {
@@ -66,7 +79,7 @@ test('screen 14 creates an event with category and sales window and can search w
   await page.getByLabel('Tìm kiếm theo tên hoặc địa điểm').fill('su kien kiem thu');
   await expect(page.getByRole('link', { name: event.name, exact: true })).toBeVisible();
   await page.getByLabel('Tên sự kiện', { exact: false }).fill('Hội thảo mới');
-  await page.getByLabel('Danh mục', { exact: false }).selectOption('SEMINAR');
+  await page.locator('select[name="category"]').selectOption('SEMINAR'); // the list also has a "Lọc theo danh mục" filter
   await page.getByLabel('Mô tả sự kiện', { exact: false }).fill('Mô tả hội thảo');
   await page.getByRole('textbox', { name: 'Địa điểm *', exact: true }).fill('Hà Nội');
   await page.getByLabel('Ngày giờ bắt đầu', { exact: true }).fill('2028-01-01T09:00');
@@ -92,7 +105,7 @@ test('screen 14 uploads a selected banner before persisting the event and reject
   await expect(page.getByAltText('Xem trước ảnh bìa sự kiện')).toHaveAttribute('src', /^data:image\/png/);
   await page.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
   await expect(page.getByText('Đã lưu sự kiện đã xuất bản.', { exact: true })).toBeVisible();
-  expect(mutations[0].body.bannerUrl).toBe('http://localhost:8091/api/event-images/11111111-1111-1111-1111-111111111111');
+  expect(mutations[0].body.bannerUrl).toBe('/api/event-images/11111111-1111-1111-1111-111111111111'); // the relative app path is stored (never an absolute host)
 });
 
 async function delayOldBanner(page, stage) {

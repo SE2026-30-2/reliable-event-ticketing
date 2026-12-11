@@ -6,8 +6,9 @@ import TicketQr from '../../components/tickets/TicketQr';
 import { paymentService, validatePayment } from '../../services/paymentService';
 import { ticketService } from '../../services/ticketService';
 import { eventService } from '../../services/eventService';
+import { formatCents } from '../../utils/eventPresentation';
 
-const money = cents => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(cents / 100);
+const money = cents => formatCents(cents);
 const titles = { PENDING: 'Giao dịch đang chờ xác nhận', COMPLETED: 'Thanh toán thành công!', FAILED: 'Thanh toán không thành công', REFUND_REQUIRED: 'Giao dịch đang chờ hoàn tiền', REFUNDED: 'Giao dịch đã được hoàn tiền' };
 
 function Result({ txnRef, reservationId }) {

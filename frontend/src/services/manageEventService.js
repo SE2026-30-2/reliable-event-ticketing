@@ -1,4 +1,4 @@
-import axiosClient, { TICKETING_SERVICE_URL } from './axiosClient'
+import axiosClient from './axiosClient'
 
 const TIMEOUT = 15000
 
@@ -8,18 +8,24 @@ export function managementError(error) {
   if (status === 403) return 'Bạn cần quyền Ban tổ chức hoặc Quản trị viên để quản lý sự kiện.'
   if (status === 404) return 'Sự kiện không tồn tại hoặc không thuộc quyền quản lý của bạn.'
   if (status === 429) return 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.'
+  if (status === 503) return 'Dịch vụ lưu trữ ảnh đang tạm thời không khả dụng. Vui lòng thử lại sau ít phút.'
   if (status === 413) return 'Ảnh bìa tối đa 5 MB. Vui lòng chọn ảnh nhỏ hơn.'
   return error.response?.data?.message || error.message || 'Không thể kết nối máy chủ. Vui lòng thử lại.'
 }
 
 export const manageEventService = {
-  uploadBanner: async (file) => {
+  uploadBanner: async (file, onProgress) => {
     const body = new FormData(); body.append('file', file);
-    const data = await axiosClient.post('/api/manage/event-images', body, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: TIMEOUT });
+    const data = await axiosClient.post('/api/manage/event-images', body, {
+      headers: { 'Content-Type': 'multipart/form-data' }, timeout: TIMEOUT,
+      onUploadProgress: (e) => { if (onProgress && e.total) onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100))); },
+    });
     if (!/^\/api\/event-images\/[0-9a-f-]{36}$/i.test(data?.url)) throw new Error('Máy chủ chưa trả đường dẫn ảnh hợp lệ.');
-    return `${TICKETING_SERVICE_URL.replace(/\/$/, '')}${data.url}`;
+    return data.url; // stable application path; the backend accepts HTTPS URLs or this path, and the UI resolves it per environment
   },
   analytics: (id, days, signal) => axiosClient.get(`/api/manage/events/${encodeURIComponent(id)}/analytics`, { params: { days, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }, signal, timeout: TIMEOUT }),
+  /** Server-side filtered page: { content, page, size, totalElements, totalPages }. */
+  listPage: ({ q, status, category, page = 0, size = 10 }, signal) => axiosClient.get('/api/manage/events', { params: { q: q || undefined, status: status || undefined, category: category || undefined, page, size }, signal, timeout: TIMEOUT }),
   list: (signal) => axiosClient.get('/api/manage/events', { signal, timeout: TIMEOUT }),
   create: (body) => axiosClient.post('/api/event', body, { timeout: TIMEOUT }),
   update: (id, body) => axiosClient.patch(`/api/event/${encodeURIComponent(id)}`, body, { timeout: TIMEOUT }),

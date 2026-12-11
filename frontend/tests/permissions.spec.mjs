@@ -58,7 +58,7 @@ test('organizer retains event management without platform administration', async
   await page.goto('/manage');
   await expect(page.getByRole('heading', { name: 'Quản lý sự kiện', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tạo sự kiện mới' })).toBeEnabled();
-  expect(requests.some((url) => url.endsWith('/api/manage/events'))).toBe(true);
+  expect(requests.some((url) => new URL(url).pathname === '/api/manage/events')).toBe(true);
   await expect(page.locator('a[href^="/admin/"]')).toHaveCount(0);
 });
 

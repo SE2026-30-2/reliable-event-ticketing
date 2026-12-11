@@ -90,7 +90,11 @@ test('overview displays daily analytics, period selection and persists category 
   await dialog.getByLabel('Ngày giờ đóng bán', { exact: true }).fill('2026-12-24T18:00');
   await dialog.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
   await expect(page.getByText('Đã lưu thông tin sự kiện.', { exact: true })).toBeVisible();
-  expect(requests.find((r) => r.method === 'PATCH').body).toMatchObject({ category: 'SPORTS', clearSalesSchedule: false });
+  const patch = requests.find((r) => r.method === 'PATCH').body;
+  expect(patch).toMatchObject({ category: 'SPORTS' });
+  expect(patch.salesStartAt).toMatch(/Z$/);
+  expect(patch.salesEndAt).toMatch(/Z$/);
+  expect(patch.clearSalesSchedule).toBeUndefined(); // BATCH-03: only changed fields are sent; clearSalesSchedule only when a schedule is cleared
   await expect(page.getByText('Thể thao', { exact: true }).first()).toBeVisible();
 });
 
@@ -105,7 +109,9 @@ test('editing a categorized event cannot select an unsupported empty category', 
   await dialog.getByLabel('Tên sự kiện').fill('Giữ danh mục hiện tại');
   await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await expect(page.getByText('Đã lưu thông tin sự kiện.', { exact: true })).toBeVisible();
-  expect(requests.find((request) => request.method === 'PATCH').body.category).toBe('MUSIC');
+  const body = requests.find((request) => request.method === 'PATCH').body;
+  expect(body.name).toBe('Giữ danh mục hiện tại');
+  expect(body.category ?? 'MUSIC').toBe('MUSIC'); // BATCH-03: an unchanged category is not re-sent; it is never sent empty or changed
 });
 
 test('cancel requires confirmation and disables further editing', async ({ page }) => {

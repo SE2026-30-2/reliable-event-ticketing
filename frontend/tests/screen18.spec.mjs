@@ -76,7 +76,7 @@ test('refund waits for server confirmation, blocks double submit and prevents di
   await page.keyboard.press('Escape');
   await expect(dialog).toBeVisible();
   await expect(page.locator('.ap-panel-title')).toContainText('Thanh toán thành công');
-  expect(calls.filter((call) => call.method === 'POST')).toEqual([{ method: 'POST', url: `http://localhost:8091/api/payment/requests/${paymentRequestId}/refund`, auth: 'Bearer test-token', body: null }]);
+  expect(calls.filter((call) => call.method === 'POST')).toEqual([{ method: 'POST', url: `http://localhost:8091/api/payment/requests/${paymentRequestId}/refund`, auth: 'Bearer test-token', body: '{}' }]);
   release();
   await expect(dialog).not.toBeVisible();
   await expect(page.locator('.ap-panel-title')).toContainText('Đã hoàn tiền');
@@ -115,7 +115,16 @@ for (const change of [{ provider: 'MOCK' }, { provider: 'FREE', amountCents: 0 }
   });
 }
 
-for (const status of [401, 403, 404, 500]) {
+test('lookup 401 ends the session instead of showing stale payment data', async ({ page }) => {
+  await setup(page, { lookupStatus: 401 });
+  await page.getByRole('textbox', { name: 'Mã đặt chỗ', exact: true }).fill(reservationId);
+  await page.getByRole('button', { name: '⌕ Tra cứu', exact: true }).click();
+  await expect(page).toHaveURL(/\/login/);
+  expect(await page.evaluate(() => ['user', 'access_token', 'refresh_token'].map((key) => localStorage.getItem(key)))).toEqual([null, null, null]);
+  await expect(page.getByRole('heading', { name: 'Thông tin giao dịch' })).toHaveCount(0);
+});
+
+for (const status of [403, 404, 500]) {
   test(`renders lookup error ${status} without showing stale payment`, async ({ page }) => {
     await setup(page, { lookupStatus: status });
     await page.getByRole('textbox', { name: 'Mã đặt chỗ', exact: true }).fill(reservationId);

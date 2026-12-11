@@ -90,3 +90,12 @@ pnpm-lock.yaml
 !/tests/batch02-*.live.spec.mjs
 !/tests/accountDate.test.mjs
 !/tests/helpers/
+
+# Keep the BATCH-03 live acceptance suite and its unit tests reproducible.
+!/playwright.batch03.config.mjs
+!/tests/batch03-web.live.spec.mjs
+!/tests/helpers/
+/tests/helpers/*
+!/tests/helpers/batch03Live.mjs
+!/tests/eventManagement.test.mjs
+!/tests/eventPresentation.test.mjs

@@ -1,4 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
+import EventImage from "../../components/events/EventImage";
+import { categoryLabel } from "../../components/events/eventFields";
+import { DISPLAY_TIME_ZONE, salesState } from "../../utils/eventPresentation";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import Header from "../../components/layout/Header";
 import Footer from "../../components/layout/Footer";
@@ -58,7 +61,6 @@ export default function EventDetail({ currentUser: propUser }) {
     const [email, setEmail] = useState(null);
     const formFullName = fullName ?? currentUser?.fullName ?? currentUser?.name ?? "";
     const formEmail = email ?? currentUser?.email ?? "";
-    const [bannerFailed, setBannerFailed] = useState(false);
 
     // Dynamic Quote & Submitting States
     const [quoteState, setQuoteState] = useState(null);
@@ -93,7 +95,6 @@ export default function EventDetail({ currentUser: propUser }) {
                 ]);
                 if (controller.signal.aborted) return;
                 setEvent(eventData);
-                setBannerFailed(false);
                 if (eventData.status === 'PUBLISHED' && viewed.current !== eventId) {
                     viewed.current = eventId;
                     void eventService.recordView(eventId).catch(() => {});
@@ -149,6 +150,7 @@ export default function EventDetail({ currentUser: propUser }) {
     const formatDate = (dateString) => {
         if (!dateString) return "";
         return new Date(dateString).toLocaleDateString("vi-VN", {
+            timeZone: DISPLAY_TIME_ZONE,
             day: "2-digit",
             month: "2-digit",
             year: "numeric"
@@ -158,6 +160,7 @@ export default function EventDetail({ currentUser: propUser }) {
     const formatTime = (dateString) => {
         if (!dateString) return "";
         return new Date(dateString).toLocaleTimeString("vi-VN", {
+            timeZone: DISPLAY_TIME_ZONE,
             hour: "2-digit",
             minute: "2-digit"
         });
@@ -297,8 +300,9 @@ export default function EventDetail({ currentUser: propUser }) {
                             <div className="space-y-4">
                                 <div>
                                     <span className="inline-flex items-center px-4 py-1.5 rounded-full text-xs font-semibold bg-[#4353ff] text-white tracking-wide shadow-sm shadow-indigo-600/20">
-                                        {event.category || "Sự kiện"}
+                                        {categoryLabel(event.category)}
                                     </span>
+                                    <span className="ml-2 inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700" data-testid="sales-state">{salesState(event).label}</span>
                                 </div>
                                 <h1 className="text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight">
                                     {event.name}
@@ -323,28 +327,15 @@ export default function EventDetail({ currentUser: propUser }) {
                                         <span>{event.venue}</span>
                                     </div>
                                 </div>
-                                <p className="text-sm leading-relaxed text-slate-600 font-normal pt-1 max-w-xl">
-                                    {event.description}
+                                <p className="text-sm leading-relaxed text-slate-600 font-normal pt-1 max-w-xl line-clamp-4">
+                                    {String(event.description || "").split(/\n\s*\n/)[0]}
                                 </p>
                             </div>
                         </div>
 
                         <div className="lg:col-span-5 relative min-h-[300px] lg:min-h-full overflow-hidden hero-mask">
-                            {!bannerFailed && event.bannerUrl ? (
-                                <img
-                                    alt={event.name}
-                                    className="w-full h-full object-cover object-center scale-105"
-                                    src={event.bannerUrl}
-                                    onError={() => setBannerFailed(true)}
-                                />
-                            ) : (
-                                <div role="img" aria-label={`Ảnh bìa mặc định cho ${event.name}`} className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-gradient-to-br from-indigo-500 via-violet-700 to-slate-950 text-white">
-                                    <svg className="w-24 h-24 -rotate-12 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
-                                        <path d="M4 4h16v5a3 3 0 0 0 0 6v5H4v-5a3 3 0 0 0 0-6V4Zm8 0v3m0 3v4m0 3v3" />
-                                    </svg>
-                                    <span className="text-3xl font-extrabold tracking-tight">EventHub</span>
-                                </div>
-                            )}
+                            <EventImage bannerUrl={event.bannerUrl} variant="banner" eager alt={event.name}
+                                className="w-full h-full min-h-[300px] object-cover object-center absolute inset-0" />
                         </div>
                     </div>
                 </section>

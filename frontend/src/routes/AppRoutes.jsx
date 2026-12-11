@@ -58,14 +58,8 @@ export default function AppRoutes() {
       )}
       <Route path="/manage/events/:eventId" element={<PrivateRoute roles={['ADMIN', 'ORGANIZER']}><EventManagement /></PrivateRoute>} />
       {import.meta.env.DEV && <Route path="/manage/preview/events/:eventId" element={<EventManagement preview />} />}
-      <Route
-        path="/home"
-        element={
-          <PrivateRoute>
-            <Home />
-          </PrivateRoute>
-        }
-      />
+      {/* Public catalog: the API serves published events to anonymous visitors. */}
+      <Route path="/home" element={<Home />} />
 
       <Route
         path="/profile"

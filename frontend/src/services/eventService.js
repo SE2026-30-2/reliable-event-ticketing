@@ -6,11 +6,12 @@ export const eventService = {
      * Lấy danh sách sự kiện
      * GET http://localhost:8091/api/event?q={keyword}&page={page}&size={size}
      */
-    getEvents: async (query = '', page = 0, size = 12) => {
+    getEvents: async (query = '', page = 0, size = 12, category) => {
         const data = await axiosClient.get('/api/event', {
             baseURL: TICKETING_SERVICE_URL,
             params: {
-                q: query,
+                q: query || undefined,
+                category,
                 page,
                 size,
             },
