@@ -71,6 +71,11 @@ test.beforeAll(async ({ request }) => {
       account = await loginApi(request, email, password); organizer = account;
     } else buyer = account;
   }
+  // Canonical contract: an account with an unverified e-mail cannot buy. E-mail verification needs SMTP (unavailable locally),
+  // so the purchasing actor is a seeded VERIFIED buyer of the Standard Dataset; its credential comes from the git-ignored environment.
+  if (process.env.SEED_USER_PASSWORD && process.env.LIVE_VERIFIED_BUYER_EMAIL) {
+    buyer = await loginApi(request, process.env.LIVE_VERIFIED_BUYER_EMAIL, process.env.SEED_USER_PASSWORD);
+  }
   event = await required(request, '/api/event', { token: organizer.accessToken, method: 'POST', body: {
     name: `${prefix} integration`, venue: 'QA local test venue', description: 'Isolated test data; safe to cancel after QA.',
     startsAt: new Date(Date.now() + 86400000).toISOString(), endsAt: new Date(Date.now() + 172800000).toISOString(), status: 'PUBLISHED',
@@ -109,7 +114,7 @@ test('real admin login, profile reload, users page, and logout', async ({ page }
 });
 
 test('buyer real login hides admin UI and backend rejects privileged APIs', async ({ page, request }) => {
-  await loginUi(page, buyer.user.email, password);
+  await loginUi(page, buyer.user.email, process.env.SEED_USER_PASSWORD && process.env.LIVE_VERIFIED_BUYER_EMAIL ? process.env.SEED_USER_PASSWORD : password);
   await expect(page.locator('a[href^="/admin/"], a[href="/manage"]')).toHaveCount(0);
   for (const path of ['/manage', `/manage/events/${event.eventId}`, '/admin/users', '/admin/devices', '/admin/payments']) {
     await page.goto(path); await expect(page.getByRole('heading', { name: 'Không có quyền truy cập' })).toBeVisible();
@@ -130,7 +135,7 @@ test('real registration validates password confirmation, signs in, and rejects d
   await expect(page.getByText('Mật khẩu nhập lại không khớp.', { exact: true })).toBeVisible();
   await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Đăng ký tài khoản', exact: true }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/(home)?$/);
   const saved = await page.evaluate(() => ({ user: JSON.parse(localStorage.getItem('user')), accessToken: localStorage.getItem('access_token'), refreshToken: localStorage.getItem('refresh_token') }));
   extraUsers.push(saved); persist();
   expect(saved.user.roles).toEqual(['USER']);

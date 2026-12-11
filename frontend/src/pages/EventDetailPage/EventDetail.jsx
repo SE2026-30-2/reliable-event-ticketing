@@ -17,6 +17,8 @@ const COUPON_ERROR_MESSAGES = {
     'this coupon has been fully redeemed': 'Mã giảm giá đã hết lượt sử dụng.',
 };
 
+const MAX_HELD_TICKETS = 10; // physical tickets one account may hold unpaid at a time (server rule, F04-22)
+
 function formatQuoteError(failure) {
     const raw = failure?.response?.data?.message || failure?.message || '';
     const prefix = 'Coupon cannot be used: ';
@@ -27,8 +29,19 @@ function formatQuoteError(failure) {
     if (/is not open for sales/i.test(raw)) {
         return 'Sự kiện hiện chưa mở bán vé, đã đóng bán hoặc đã kết thúc.';
     }
-    if (failure?.response?.status === 429) {
+    const status = failure?.response?.status;
+    if (status === 429) {
+        // Two different 429s: the per-account holding cap (explained below) and the per-IP request rate limit.
+        if (/too many unpaid reservations|limit \d+/i.test(raw)) {
+            return `Bạn đang giữ tối đa ${MAX_HELD_TICKETS} vé cho tài khoản này. Hãy thanh toán hoặc hủy các đơn giữ chỗ hiện có trước khi đặt thêm.`;
+        }
         return 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.';
+    }
+    if (status === 403) {
+        return 'Tài khoản chưa đủ điều kiện đặt vé. Hãy xác minh email của bạn (kiểm tra hộp thư) rồi thử lại.';
+    }
+    if (status === 503) {
+        return 'Hệ thống đang bận, đơn của bạn chưa được tạo. Vui lòng thử lại sau ít phút.';
     }
     if (failure?.response?.status === 400 && !raw) {
         return 'Mã giảm giá không hợp lệ.';
@@ -72,6 +85,11 @@ export default function EventDetail({ currentUser: propUser }) {
     const [actionError, setActionError] = useState("");
     const [actionSuccess, setActionSuccess] = useState("");
     const submittingRef = useRef(false);
+    const actionButtonRef = useRef(null);
+    // A refused action must not strand keyboard users: the button is disabled while submitting, which drops focus to <body>.
+    useEffect(() => {
+        if (actionError && !submitting && document.activeElement === document.body) actionButtonRef.current?.focus();
+    }, [actionError, submitting]);
 
     // Helper: Chuyển đổi priceCents từ backend sang VNĐ
     const getTicketPrice = (ticket) => {
@@ -126,6 +144,8 @@ export default function EventDetail({ currentUser: propUser }) {
     }, [ticketTypes, selectedTicketId]);
 
     // Check if item is out of stock for current quantity
+    const physicalTickets = quantity * (selectedTicket?.bundleSize || 1);
+    const overHoldCap = physicalTickets > MAX_HELD_TICKETS;
     const isWaitlistMode = useMemo(() => {
         if (!selectedTicket) return false;
         return (selectedTicket.remaining ?? 0) < quantity * (selectedTicket.bundleSize || 1);
@@ -250,6 +270,7 @@ export default function EventDetail({ currentUser: propUser }) {
             }
         } catch (err) {
             console.error("Thao tác thất bại:", err);
+            if (err?.response?.status === 401) { navigate("/login", { state: { from: `/event/${eventId}` } }); return; }
             setActionError(formatQuoteError(err) || "Đã xảy ra lỗi trong quá trình xử lý. Vui lòng thử lại!");
         } finally {
             submittingRef.current = false;
@@ -510,6 +531,7 @@ export default function EventDetail({ currentUser: propUser }) {
                                         <div className="flex items-center border border-slate-200 rounded-xl bg-white p-1">
                                             <button
                                                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                                                aria-label="Giảm số lượng"
                                                 className="w-7 h-7 flex items-center justify-center rounded-lg text-slate-500 font-bold hover:bg-slate-100"
                                                 type="button"
                                             >
@@ -518,6 +540,7 @@ export default function EventDetail({ currentUser: propUser }) {
                                             <span className="w-9 text-center text-xs font-bold text-slate-800">{quantity}</span>
                                             <button
                                                 onClick={() => setQuantity((q) => Math.min(10, q + 1))}
+                                                aria-label="Tăng số lượng"
                                                 className="w-7 h-7 flex items-center justify-center rounded-lg text-slate-500 font-bold hover:bg-slate-100"
                                                 type="button"
                                             >
@@ -526,6 +549,11 @@ export default function EventDetail({ currentUser: propUser }) {
                                         </div>
                                     </div>
                                     <div className="text-right">
+                                        {selectedTicket?.bundleSize > 1 && (
+                                            <div className="text-xs text-slate-500" data-testid="physical-count">
+                                                {quantity} gói × {selectedTicket.bundleSize} = <strong>{physicalTickets} vé</strong>
+                                            </div>
+                                        )}
                                         {loadingQuote ? (
                                             <span className="text-xs text-slate-400">Đang tính toán...</span>
                                         ) : quote ? (
@@ -568,6 +596,7 @@ export default function EventDetail({ currentUser: propUser }) {
                                 </div>
 
                                 {/* Action Button (Dynamic: Reservation / Free / Waitlist) */}
+                                {overHoldCap && <p role="alert" className="text-sm text-rose-700">Số vé vật lý ({physicalTickets}) vượt giới hạn {MAX_HELD_TICKETS} vé giữ chỗ cho mỗi tài khoản. Hãy giảm số lượng.</p>}
                                 {selectedTicket && loadingQuote && !isWaitlistMode && <p role="status" className="text-sm text-slate-600">Đang tải báo giá trước khi đặt vé…</p>}
                                 {selectedTicket && quoteError && !appliedCoupon && !isWaitlistMode && (
                                     <p role="alert" className="text-sm text-rose-700">{quoteError}</p>
@@ -583,8 +612,9 @@ export default function EventDetail({ currentUser: propUser }) {
                                     </div>
                                 )}
                                 <button
+                                    ref={actionButtonRef}
                                     onClick={handleAction}
-                                    disabled={submitting || !selectedTicket || (!isWaitlistMode && (loadingQuote || !quote))}
+                                    disabled={submitting || !selectedTicket || overHoldCap || (!isWaitlistMode && (loadingQuote || !quote))}
                                     className={`w-full py-3.5 rounded-2xl font-bold text-sm text-white shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${
                                         isWaitlistMode
                                             ? "bg-amber-500 hover:bg-amber-600 shadow-amber-500/25"

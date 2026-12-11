@@ -33,6 +33,16 @@ export const ticketService = {
         return { reservationId, tickets, totalCents, eventId: tickets[0].eventId };
     },
 
+    // Owner-only reservation detail: server time, expiry and advisory canCancel/canPay (the commands re-check the real state).
+    getReservationDetail: async (reservationId, { signal } = {}) => {
+        return axiosClient.get(`/api/reservations/${encodeURIComponent(reservationId)}`, { signal });
+    },
+
+    // Buyer releases an unpaid hold: 204 on release or repeat; 409 when a payment protects it or it was fulfilled.
+    cancelReservation: async (reservationId) => {
+        return axiosClient.post(`/api/reservations/${encodeURIComponent(reservationId)}/cancel`, {});
+    },
+
     // Lấy chi tiết 1 vé theo ID
     getTicketById: async (ticketId, { signal } = {}) => {
         return axiosClient.get(`/api/ticket/${encodeURIComponent(ticketId)}`, { signal });

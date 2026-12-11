@@ -15,7 +15,8 @@ export default async function cleanup() {
   }
   for (const id of [saved.device?.deviceId, ...saved.extraDevices].filter(Boolean)) await update('device', id, 8091, `/api/checkin/devices/${id}/revoke`);
   for (const id of [saved.event?.eventId, ...saved.extraEvents].filter(Boolean)) await update('event', id, 8091, `/api/event/${id}`, { status: 'CANCELLED' });
-  for (const account of [saved.buyer, saved.organizer, ...(saved.extraUsers || [])].filter(Boolean)) await update('test-user', account.user.id, 8087, `/api/user/admin/users/${account.user.id}/status`, { status: 'LOCKED' });
+  // only synthetic QA accounts are locked: a seeded Standard Dataset buyer used as the verified purchasing actor must stay ACTIVE
+  for (const account of [saved.buyer, saved.organizer, ...(saved.extraUsers || [])].filter((x) => x && /@example\.test$/i.test(x.user?.email || ''))) await update('test-user', account.user.id, 8087, `/api/user/admin/users/${account.user.id}/status`, { status: 'LOCKED' });
   fs.writeFileSync('tmp/live-audit.json', JSON.stringify({ prefix: saved.prefix, eventId: saved.event?.eventId, testUserIds: [saved.buyer?.user.id, saved.organizer?.user.id], findings: fs.existsSync('tmp/live-findings.json') ? JSON.parse(fs.readFileSync('tmp/live-findings.json', 'utf8')) : [], cleanup: results }, null, 2));
   fs.unlinkSync(path);
   await api.dispose();

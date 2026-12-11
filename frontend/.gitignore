@@ -99,3 +99,10 @@ pnpm-lock.yaml
 !/tests/helpers/batch03Live.mjs
 !/tests/eventManagement.test.mjs
 !/tests/eventPresentation.test.mjs
+
+# BATCH-04 approved Playwright specs/helpers (narrow re-includes)
+!/playwright.batch04.config.mjs
+!/tests/batch04-web.live.spec.mjs
+!/tests/batch04-bundle.live.spec.mjs
+!/tests/batch04-journey.live.spec.mjs
+!/tests/helpers/batch04Shots.mjs

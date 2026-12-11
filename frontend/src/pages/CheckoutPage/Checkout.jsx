@@ -18,6 +18,7 @@ export default function Checkout() {
   const idsKey = JSON.stringify(location.state?.tickets?.map(ticket => ticket.ticketId) || []);
   const [attempt, setAttempt] = useState(0), [resource, setResource] = useState(null);
   const [now, setNow] = useState(Date.now), [paying, setPaying] = useState(false), [payError, setPayError] = useState('');
+  const [cancelling, setCancelling] = useState(false), [cancelError, setCancelError] = useState('');
   const locked = useRef(false), paymentController = useRef(null), prevTimeLeft = useRef(null);
   const key = `${reservationId}:${idsKey}:${attempt}`;
   useEffect(() => {
@@ -33,12 +34,22 @@ export default function Checkout() {
             return { payment: null, error: failure.message || 'Không kiểm tra được trạng thái giao dịch.' };
           }
         };
-        const [event, types, paymentState] = await Promise.all([
+        // The server decides validity: its clock (serverTime) corrects the countdown, never this device's clock.
+        const lookupDetail = async () => {
+          const requestedAt = Date.now();
+          try {
+            const detail = await ticketService.getReservationDetail(reservationId, { signal });
+            const receivedAt = Date.now(), serverMs = Date.parse(detail?.serverTime);
+            return { detail, clockOffsetMs: Number.isFinite(serverMs) ? serverMs - Math.round((requestedAt + receivedAt) / 2) : 0 };
+          } catch { return { detail: null, clockOffsetMs: 0 }; } // advisory only: fall back to the ticket data
+        };
+        const [event, types, paymentState, detailState] = await Promise.all([
           eventService.getEventById(reservation.eventId, { signal }).catch(() => null),
           eventService.getTicketTypesByEventId(reservation.eventId, { signal }).catch(() => []),
           lookupPayment(),
+          lookupDetail(),
         ]);
-        if (!signal.aborted) setResource({ key, reservation, event, types, payment: paymentState.payment, paymentLookupError: paymentState.error });
+        if (!signal.aborted) setResource({ key, reservation, event, types, payment: paymentState.payment, paymentLookupError: paymentState.error, detail: detailState.detail, clockOffsetMs: detailState.clockOffsetMs });
       } catch (failure) {
         if (!signal.aborted) setResource({ key, error: failure.message || 'Không tải được đơn đặt chỗ.' });
       }
@@ -56,8 +67,11 @@ export default function Checkout() {
   const reserved = tickets.length > 0 && tickets.every(ticket => ticket.status === 'RESERVED');
   const issued = tickets.length > 0 && tickets.every(ticket => ticket.status === 'ISSUED');
   const cancelled = tickets.length > 0 && tickets.every(ticket => ticket.status === 'CANCELLED');
-  const deadline = Math.min(...tickets.map(ticket => Date.parse(ticket.reservationExpiresAt)));
-  const timeLeft = Number.isFinite(deadline) ? Math.max(0, Math.ceil((deadline - now) / 1000)) : 0;
+  const detail = current?.detail || null;
+  const ticketDeadline = Math.min(...tickets.map(ticket => Date.parse(ticket.reservationExpiresAt)));
+  const deadline = detail?.expiresAt && Number.isFinite(Date.parse(detail.expiresAt)) ? Date.parse(detail.expiresAt) : ticketDeadline;
+  const serverNow = now + (current?.clockOffsetMs || 0);
+  const timeLeft = Number.isFinite(deadline) ? Math.max(0, Math.ceil((deadline - serverNow) / 1000)) : 0;
   const payment = current?.payment || null;
   const paymentLookupError = current?.paymentLookupError || '';
   const pendingPayment = payment?.status === 'PENDING';
@@ -77,12 +91,47 @@ export default function Checkout() {
       setAttempt(value => value + 1);
     }
   }, [current, reserved, deadline, timeLeft]);
+  // Keep the server clock and the advisory flags fresh without reloading the page: when the tab becomes visible again
+  // (a sleeping laptop drifts), then every 60 seconds while the hold is open. Detail is advisory; failures are ignored.
+  useEffect(() => {
+    if (!reserved) return undefined;
+    let stopped = false;
+    const resync = async () => {
+      const requestedAt = Date.now();
+      try {
+        const fresh = await ticketService.getReservationDetail(reservationId);
+        const receivedAt = Date.now(), serverMs = Date.parse(fresh?.serverTime);
+        if (stopped || !Number.isFinite(serverMs)) return;
+        setResource(r => (r && r.key === key ? { ...r, detail: fresh, clockOffsetMs: serverMs - Math.round((requestedAt + receivedAt) / 2) } : r));
+      } catch { /* advisory */ }
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') void resync(); };
+    document.addEventListener('visibilitychange', onVisible);
+    const timer = setInterval(resync, 60000);
+    return () => { stopped = true; document.removeEventListener('visibilitychange', onVisible); clearInterval(timer); };
+  }, [reserved, reservationId, key]);
   useEffect(() => {
     if (!completedPayment) return;
     const params = new URLSearchParams({ reservationId });
     if (payment?.txnRef) params.set('vnp_TxnRef', payment.txnRef);
     navigate(`/payment/result?${params}`, { replace: true, state: { reservationId, payment, tickets, eventName: event?.name, venue: event?.venue } });
   }, [completedPayment, payment, reservationId, navigate, tickets, event]);
+  async function handleCancel() {
+    if (cancelling || !detail?.canCancel) return;
+    if (!window.confirm('Hủy giữ chỗ này? Các vé đang giữ sẽ được trả lại cho người khác.')) return;
+    setCancelling(true); setCancelError('');
+    try {
+      await ticketService.cancelReservation(reservationId);
+      setAttempt(value => value + 1); // reload: the server's answer decides what is shown, nothing is released client-side
+    } catch (failure) {
+      const status = failure.response?.status;
+      if (status === 409) setAttempt(value => value + 1); // the hold changed elsewhere: re-read the server state
+      setCancelError(status === 409 ? 'Đơn này đang được thanh toán hoặc đã hoàn tất nên không thể hủy.'
+        : status === 503 ? 'Hệ thống đang bận, vui lòng thử lại sau giây lát.'
+        : failure.message || 'Không hủy được giữ chỗ.');
+      setAttempt(value => value + 1);
+    } finally { setCancelling(false); }
+  }
   async function handlePayment() {
     if (locked.current || !canPay) return;
     locked.current = true; setPaying(true); setPayError('');
@@ -149,6 +198,9 @@ export default function Checkout() {
             <p className="text-sm text-rose-800">{payment?.failureReason || (cancelled ? 'Đơn đặt chỗ này đã bị hủy.' : 'Giao dịch trước đó chưa thành công. Bạn có thể quay lại sự kiện để đặt vé mới.')}</p>
           </section>}
           {!reserved && !cancelled && !failedPayment && <p role="status">{issued ? 'Vé đã được phát hành. Bạn có thể xem QR tại Vé của tôi.' : 'Đơn này không còn ở trạng thái chờ thanh toán. Hãy kiểm tra vé và giao dịch hiện tại.'}</p>}
+          {cancelError && <p role="alert" className="bg-rose-50 text-rose-800 rounded-2xl p-4">{cancelError}</p>}
+          {detail?.status === 'AWAITING_ISSUANCE' && <p role="status" className="bg-amber-50 text-amber-900 rounded-2xl p-4">Đã nhận thanh toán, vé đang được phát hành. Đơn này không thể hủy.</p>}
+          {detail?.status === 'REFUND_REQUIRED_UNRELEASED' && <p role="status" className="bg-amber-50 text-amber-900 rounded-2xl p-4">Sự kiện không thể thực hiện đơn này. Khoản đã thanh toán sẽ được hoàn lại theo quy trình hoàn tiền.</p>}
           {payError && <p role="alert" className="bg-rose-50 text-rose-800 rounded-2xl p-4">{payError}</p>}
           <div className="flex flex-wrap gap-4 items-center"><Link to="/my-tickets" className="px-5 py-3 bg-white border rounded-xl">Vé của tôi</Link>
             {reserved && pendingPayment && timeLeft === 0 && (
@@ -164,6 +216,9 @@ export default function Checkout() {
                 Quay lại sự kiện để đặt vé
               </Link>
             )}
+            {detail?.canCancel && !pendingPayment && <button onClick={handleCancel} disabled={cancelling || paying} type="button" className="px-5 py-3 bg-white border border-rose-300 text-rose-700 rounded-xl font-semibold disabled:opacity-50">
+              {cancelling ? 'Đang hủy…' : 'Hủy giữ chỗ'}
+            </button>}
             {canPay && <button onClick={handlePayment} disabled={paying} className="px-6 py-3 rounded-xl bg-indigo-600 text-white font-bold disabled:opacity-50">
               {paying ? 'Đang xử lý…' : pendingPayment ? 'Tiếp tục giao dịch hiện tại' : reservation.totalCents === 0 ? 'Xác nhận (miễn phí)' : `Thanh toán ngay (${money(reservation.totalCents)})`}
             </button>}
