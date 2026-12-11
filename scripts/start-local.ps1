@@ -45,6 +45,8 @@ if ($Services -contains "ticketing") {
         SECURITY_INTERNAL_AUTHORITY_SHARED_SECRET=(Need "INTERNAL_AUTHORITY_SHARED_SECRET"); SPRING_KAFKA_BOOTSTRAP_SERVERS="localhost:9092"
         SECURITY_JWT_JWK_SET_URI="http://localhost:8087/.well-known/jwks.json"; SECURITY_CURRENT_AUTHORITY_BASE_URL="http://localhost:8087"
         TICKETING_PAYMENT_PROVIDER="mock"; CORS_ALLOWED_ORIGINS="http://localhost:5173"; FRONTEND_BASE_URL="http://localhost:5173"
+        # Object storage (RustFS container "object-storage", loopback 9000); least-privilege application credentials only.
+        OBJECT_STORAGE_ENDPOINT="http://localhost:9000"; OBJECT_STORAGE_APP_ACCESS_KEY=(Need "OBJECT_STORAGE_APP_ACCESS_KEY"); OBJECT_STORAGE_APP_SECRET_KEY=(Need "OBJECT_STORAGE_APP_SECRET_KEY")
         TICKETING_PAYMENT_ALLOW_FORCE_OUTCOME=$(if ($cfg["TICKETING_PAYMENT_ALLOW_FORCE_OUTCOME"]) { $cfg["TICKETING_PAYMENT_ALLOW_FORCE_OUTCOME"] } else { "false" })
     } + $mail
     Start-Svc "ticketing" (Join-Path $root "backend\ticketing-platform") "cmd.exe" @("/c",".\mvnw.cmd -B -ntp -q spring-boot:run") $e

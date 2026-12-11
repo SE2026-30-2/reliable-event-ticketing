@@ -258,3 +258,31 @@ output/local-runtime/
 
 # Generated/environment-specific Standard Dataset runtime outputs (roster and seed tooling are tracked under backend/identity-service/scripts).
 /output/standard-dataset/
+
+# BATCH-03 Standard Dataset v2.0: raw AI-generated source images (large) and the obsolete procedural placeholder set stay local; the curated 1600x900 banners in assets/banners/ are tracked.
+/docs/design/batch-03/standard-dataset-v2/assets/incoming/*.png
+/docs/design/batch-03/standard-dataset-v2/assets/banners-procedural-backup/
+
+# BATCH-03 sanitized QA evidence and approved tooling (narrow re-includes; no dumps, logs, traces, secrets or raw images).
+!/output/system-audit/ba-v2.1/remediation/BATCH-03/
+/output/system-audit/ba-v2.1/remediation/BATCH-03/*
+!/output/system-audit/ba-v2.1/remediation/BATCH-03/*.md
+!/output/system-audit/ba-v2.1/remediation/BATCH-03/progress.json
+!/output/system-audit/ba-v2.1/remediation/BATCH-03/tools/
+/output/system-audit/ba-v2.1/remediation/BATCH-03/tools/*
+!/output/system-audit/ba-v2.1/remediation/BATCH-03/tools/*.py
+!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/
+/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/*
+!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/*.json
+!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/*.md
+!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/*.csv
+!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/ba-integrity/
+!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/dataset/
+!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/migration/
+!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/preflight/
+!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/contention/
+!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/screenshots/
+/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/screenshots/*
+!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/screenshots/*.png
+!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/screenshots/screenshot-manifest.json
+!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/screenshots/index.html
