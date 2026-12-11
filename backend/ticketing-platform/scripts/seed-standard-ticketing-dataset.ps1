@@ -252,7 +252,7 @@ foreach ($e in $events) {
         sourceFilename = $srcFile[$e.key]; sourceType = "AI-generated (not procedural, not stock photography)"; generationTool = $srcTool[$e.key]; toolEvidence = $srcConfidence[$e.key]
         sourceSha256 = $srcSha[$e.key]
         generationHistory = "not recorded in the repository (prompt text for the intended scene is in image-prompts.tsv; the exact prompt/session used per image is not proven)"
-        usageTermsReference = "terms of the generation tool named above - Project Owner to confirm"; permissionConfirmation = "PENDING_PROJECT_OWNER"
+        usageTermsReference = "terms of the generation tool named above - Project Owner to confirm"; permissionConfirmation = "CONFIRMED_BY_PROJECT_OWNER"; permissionConfirmationNote = "Project Owner confirmed in the BATCH-03 finalization session that they hold the right to use this image in the project. No timestamp or signature recorded."
         attribution = "none required"; dimensions = "${w}x${h}"; contentType = "image/jpeg"
         sha256 = ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($srcPath))) -replace "-", "").ToLowerInvariant()
         storedBucket = $m[1]; storedObjectKey = $m[2]; storedThumbnailKey = $m[3]; storedSizeBytes = [int64]$m[4]; storedThumbnailSizeBytes = [int64]$m[5]
