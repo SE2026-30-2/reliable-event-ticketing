@@ -60,4 +60,13 @@ public class EventEntity {
     private Instant salesStartAt;
     @Column(name = "sales_end_at")
     private Instant salesEndAt;
+
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
+    @Column(name = "cancel_reason")
+    private String cancelReason;
+
+    @Column(name = "cancelled_by")
+    private String cancelledBy;
 }

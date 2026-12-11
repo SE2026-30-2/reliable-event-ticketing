@@ -4,6 +4,7 @@ import com.ticketing.catalog.application.port.CreateEventCommand;
 import com.ticketing.catalog.application.port.EventRepositoryPort;
 import com.ticketing.catalog.application.port.UpdateEventCommand;
 import com.ticketing.catalog.domain.exception.InvalidEventChangeException;
+import com.ticketing.catalog.domain.exception.InvalidEventInputException;
 import com.ticketing.catalog.domain.model.Event;
 import com.ticketing.catalog.domain.model.EventStatus;
 import com.ticketing.shared.domain.Actor;
@@ -36,12 +37,12 @@ class EventApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new EventApplicationService(events);
+        service = new EventApplicationService(events, org.mockito.Mockito.mock(com.ticketing.catalog.application.port.TicketRepositoryPort.class), java.time.Clock.systemUTC());
     }
 
     private Event existing(EventStatus status) {
         Event e = Event.builder().eventId(UUID.randomUUID()).name("Old").startsAt(start).endsAt(end).status(status).build();
-        when(events.findByEventId(e.getEventId())).thenReturn(Optional.of(e));
+        when(events.lockForLifecycle(e.getEventId())).thenReturn(Optional.of(e));
         org.mockito.Mockito.lenient().when(events.save(any(Event.class))).thenAnswer(inv -> inv.getArgument(0));
         return e;
     }
@@ -57,9 +58,9 @@ class EventApplicationServiceTest {
     @Test
     void createRejectsTerminalStatusesAndBackwardsTimes() {
         assertThatThrownBy(() -> service.createEvent(new CreateEventCommand("G", null, start, end, "o@x.com", null, null, EventStatus.CANCELLED)))
-                .isInstanceOf(InvalidEventChangeException.class);
+                .isInstanceOf(InvalidEventInputException.class);
         assertThatThrownBy(() -> service.createEvent(new CreateEventCommand("G", null, end, start, "o@x.com", null, null, null)))
-                .isInstanceOf(InvalidEventChangeException.class);
+                .isInstanceOf(InvalidEventInputException.class);
     }
 
     @Test
@@ -67,7 +68,8 @@ class EventApplicationServiceTest {
         Event draft = existing(EventStatus.DRAFT);
         assertThat(service.updateEvent(new UpdateEventCommand(draft.getEventId(), null, null, null, null, null, null, EventStatus.PUBLISHED)).getStatus())
                 .isEqualTo(EventStatus.PUBLISHED);
-        assertThat(service.updateEvent(new UpdateEventCommand(draft.getEventId(), null, null, null, null, null, null, EventStatus.CANCELLED)).getStatus())
+        assertThat(service.updateEvent(new UpdateEventCommand(draft.getEventId(), null, null, null, null, null, null, EventStatus.CANCELLED,
+                null, null, null, false, "Artist withdrew", "Org@X.com")).getStatus())
                 .isEqualTo(EventStatus.CANCELLED);
         assertThatThrownBy(() -> service.updateEvent(new UpdateEventCommand(draft.getEventId(), null, null, null, null, null, null, EventStatus.PUBLISHED)))
                 .isInstanceOf(InvalidEventChangeException.class); // CANCELLED is final
@@ -87,7 +89,7 @@ class EventApplicationServiceTest {
         assertThat(updated.getName()).isEqualTo("New");
         assertThat(updated.getStartsAt()).isEqualTo(start);
         assertThatThrownBy(() -> service.updateEvent(new UpdateEventCommand(e.getEventId(), null, null, null, null, end.plusSeconds(5), null, null)))
-                .isInstanceOf(InvalidEventChangeException.class);
+                .isInstanceOf(InvalidEventInputException.class);
     }
 
     @Test
@@ -117,7 +119,7 @@ class EventApplicationServiceTest {
         for (Instant close : new Instant[]{null, start.minusSeconds(700), end.plusSeconds(1)}) {
             assertThatThrownBy(() -> service.createEvent(new CreateEventCommand("Gig", "Hall", start, end, null, null, null,
                     EventStatus.DRAFT, null, start.minusSeconds(600), close)))
-                    .isInstanceOf(InvalidEventChangeException.class);
+                    .isInstanceOf(InvalidEventInputException.class);
         }
     }
 

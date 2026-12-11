@@ -62,6 +62,9 @@ import static org.awaitility.Awaitility.await;
  * transfers vs the gate, the waitlist, guests, and the organizer report. Needs Docker:
  * {@code mvn test -Dtest=LifecycleIT}.
  */
+// Close this class's Spring context (and with it its PostgreSQL/Kafka Testcontainers) as soon as the class finishes, so only
+// one set of containers is alive at a time instead of one per cached context until the JVM exits.
+@org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest
 @Import({TestcontainersConfiguration.class, LifecycleIT.KafkaTestConfig.class})
 @TestPropertySource(properties = {

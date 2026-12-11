@@ -30,6 +30,16 @@ public class Event {
     private EventCategory category;
     private Instant salesStartAt;
     private Instant salesEndAt;
+    /** Set once when the event is cancelled; never overwritten (idempotent cancel keeps the original). */
+    private Instant cancelledAt;
+    private String cancelReason;
+    /** Audit only - never exposed in API responses. */
+    private String cancelledBy;
+
+    /** The event has not ended yet: a PUBLISHED event whose end is reached is effectively over (no COMPLETED job needed). */
+    public boolean isTimeEligible(Instant now) {
+        return endsAt.isAfter(now);
+    }
 
     public boolean isOpenForSales(Instant now) {
         return status == EventStatus.PUBLISHED && endsAt.isAfter(now)

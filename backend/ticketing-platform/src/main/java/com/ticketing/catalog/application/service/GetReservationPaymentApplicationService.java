@@ -1,6 +1,8 @@
 package com.ticketing.catalog.application.service;
 
+import com.ticketing.catalog.application.port.EventRepositoryPort;
 import com.ticketing.catalog.application.port.GetReservationPaymentUseCase;
+import com.ticketing.catalog.domain.model.EventStatus;
 import com.ticketing.catalog.application.port.ReservationPayment;
 import com.ticketing.catalog.application.port.TicketRepositoryPort;
 import com.ticketing.catalog.domain.exception.ReservationNotFoundException;
@@ -21,6 +23,8 @@ import java.util.UUID;
 public class GetReservationPaymentApplicationService implements GetReservationPaymentUseCase {
 
     private final TicketRepositoryPort ticketRepositoryPort;
+    private final EventRepositoryPort eventRepositoryPort;
+    private final java.time.Clock clock;
 
     @Override
     public ReservationPayment getPayableReservation(UUID reservationId, String requesterEmail) {
@@ -29,7 +33,10 @@ public class GetReservationPaymentApplicationService implements GetReservationPa
         if (reserved.isEmpty()) {
             throw new ReservationNotPayableException(reservationId, "already " + all.get(0).getStatus());
         }
-        Instant now = Instant.now();
+        if (eventCancelled(reserved.get(0).getEventId())) {
+            throw new ReservationNotPayableException(reservationId, "the event was cancelled");
+        }
+        Instant now = clock.instant();
         if (reserved.stream().anyMatch(t -> t.getReservationExpiresAt() != null && t.getReservationExpiresAt().isBefore(now))) {
             throw new ReservationNotPayableException(reservationId, "the reservation has expired");
         }
@@ -45,7 +52,23 @@ public class GetReservationPaymentApplicationService implements GetReservationPa
      * (cancelled by a failure) cannot be. */
     @Override
     public boolean isPayable(UUID reservationId) {
-        return ticketRepositoryPort.hasReservedTickets(reservationId);
+        if (!ticketRepositoryPort.hasReservedTickets(reservationId)) {
+            return false;
+        }
+        // RB-1: a settlement landing for a cancelled event is not fulfillable - payment records it as REFUND_REQUIRED.
+        return ticketRepositoryPort.findEventIdByReservationId(reservationId).map(id -> !eventCancelled(id)).orElse(true);
+    }
+
+    private boolean eventCancelled(UUID eventId) {
+        return eventRepositoryPort.findByEventId(eventId).map(e -> e.getStatus() == EventStatus.CANCELLED).orElse(false);
+    }
+
+    /** New-payment entry: event FOR SHARE first (L1), then the reservation anchor (L2). */
+    @Override
+    @Transactional
+    public void lockReservationForNewPayment(UUID reservationId) {
+        ticketRepositoryPort.findEventIdByReservationId(reservationId).ifPresent(eventRepositoryPort::lockShared);
+        ticketRepositoryPort.lockReservation(reservationId);
     }
 
     @Override

@@ -10,6 +10,7 @@ import com.ticketing.catalog.domain.exception.InvalidCouponException;
 import com.ticketing.catalog.domain.exception.TicketNotTransferableException;
 import com.ticketing.catalog.domain.exception.EventNotOpenException;
 import com.ticketing.catalog.domain.exception.InvalidEventChangeException;
+import com.ticketing.catalog.domain.exception.InvalidEventInputException;
 import com.ticketing.catalog.domain.exception.InvalidTicketStatusTransitionException;
 import com.ticketing.catalog.domain.exception.ReservationNotFoundException;
 import com.ticketing.catalog.domain.exception.ReservationNotPayableException;
@@ -114,6 +115,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ManagementForbiddenException.class)
     public ResponseEntity<ErrorResponse> handleManagementForbidden(ManagementForbiddenException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ErrorResponse.of(HttpStatus.FORBIDDEN, ex.getMessage()));
+    }
+
+    @ExceptionHandler({InvalidEventInputException.class, org.springframework.http.converter.HttpMessageNotReadableException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+            org.springframework.web.bind.MissingServletRequestParameterException.class})
+    public ResponseEntity<ErrorResponse> handleInvalidInput(Exception ex) {
+        String message = ex instanceof InvalidEventInputException ? ex.getMessage() : "Dữ liệu yêu cầu không hợp lệ.";
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ErrorResponse.of(HttpStatus.BAD_REQUEST, message));
     }
 
     @ExceptionHandler({EventNotOpenException.class, InvalidEventChangeException.class})

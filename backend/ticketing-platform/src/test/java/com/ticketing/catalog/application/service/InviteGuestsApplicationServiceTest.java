@@ -51,14 +51,14 @@ class InviteGuestsApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new InviteGuestsApplicationService(types, tickets, events, signer, outbox);
+        service = new InviteGuestsApplicationService(types, tickets, events, signer, outbox, java.time.Clock.systemUTC());
         Instant now = Instant.now();
         type = TicketType.builder().ticketTypeId(typeId).eventId(eventId).quota(5).issuedCount(1).reservedCount(1)
                 .validFrom(now).validUntil(now.plusSeconds(86400)).maxEntries(2).build();
     }
 
     private void happyStubs() {
-        when(events.findByEventId(eventId)).thenReturn(Optional.of(Event.builder().eventId(eventId).status(EventStatus.DRAFT)
+        when(events.lockShared(eventId)).thenReturn(Optional.of(Event.builder().eventId(eventId).status(EventStatus.DRAFT)
                 .startsAt(Instant.now().plusSeconds(3600)).endsAt(Instant.now().plusSeconds(7200)).build()));
         when(types.findByTicketTypeIdForUpdate(typeId)).thenReturn(Optional.of(type));
     }
@@ -107,7 +107,7 @@ class InviteGuestsApplicationServiceTest {
 
     @Test
     void aTicketTypeOfAnotherEventLooksMissing() {
-        when(events.findByEventId(eventId)).thenReturn(Optional.of(Event.builder().eventId(eventId).status(EventStatus.PUBLISHED)
+        when(events.lockShared(eventId)).thenReturn(Optional.of(Event.builder().eventId(eventId).status(EventStatus.PUBLISHED)
                 .endsAt(Instant.now().plusSeconds(7200)).build()));
         type.setEventId(UUID.randomUUID());
         when(types.findByTicketTypeIdForUpdate(typeId)).thenReturn(Optional.of(type));

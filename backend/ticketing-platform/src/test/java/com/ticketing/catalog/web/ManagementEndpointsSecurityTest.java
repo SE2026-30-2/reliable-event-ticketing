@@ -61,7 +61,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @WebMvcTest(controllers = {EventController.class, TicketTypeController.class, CheckinDeviceController.class,
         CheckinDashboardController.class, ReportController.class})
-@Import({SecurityConfig.class, CorsConfig.class, GlobalExceptionHandler.class, ManagementAccess.class,
+@Import({com.ticketing.shared.config.ClockConfig.class, SecurityConfig.class, CorsConfig.class, GlobalExceptionHandler.class, ManagementAccess.class,
         com.ticketing.shared.web.ratelimit.InMemoryRateLimiter.class,
         com.ticketing.shared.security.CurrentAuthorityTestConfiguration.class})
 class ManagementEndpointsSecurityTest {
@@ -174,8 +174,8 @@ class ManagementEndpointsSecurityTest {
 
     @Test
     void thePublicListingNeedsNoLogin() throws Exception {
-        when(listEvents.listPublicEvents(any())).thenReturn(List.of());
+        when(listEvents.listPublicEvents(any(), any())).thenReturn(List.of());
         mvc.perform(get("/api/event").param("q", "rock")).andExpect(status().isOk());
-        verify(listEvents).listPublicEvents("rock");
+        verify(listEvents).listPublicEvents("rock", null);
     }
 }

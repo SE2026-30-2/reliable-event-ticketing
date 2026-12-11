@@ -8,7 +8,11 @@ import com.ticketing.catalog.application.port.UpdateEventCommand;
 import com.ticketing.catalog.application.port.UpdateEventUseCase;
 import com.ticketing.catalog.domain.exception.EventNotFoundException;
 import com.ticketing.catalog.domain.model.Event;
+import com.ticketing.catalog.domain.model.EventCategory;
 import com.ticketing.catalog.domain.model.EventStatus;
+import com.ticketing.catalog.application.port.EventRepositoryPort;
+import com.ticketing.catalog.domain.exception.InvalidEventInputException;
+import com.ticketing.catalog.web.dto.PageResponse;
 import com.ticketing.catalog.web.dto.CreateEventRequest;
 import com.ticketing.catalog.web.dto.EventResponse;
 import com.ticketing.catalog.web.dto.UpdateEventRequest;
@@ -41,6 +45,7 @@ public class EventController {
     private final ListEventsUseCase listEventsUseCase;
     private final UpdateEventUseCase updateEventUseCase;
     private final ManagementAccess access;
+    private final java.time.Clock clock;
 
     /** ADMIN or ORGANIZER. The creator becomes the event's organizer. */
     @PostMapping("/api/event")
@@ -53,23 +58,82 @@ public class EventController {
         return ResponseEntity.status(HttpStatus.CREATED).body(EventResponse.from(event));
     }
 
-    /** Public: published events that have not ended, soonest first; {@code q} filters name/venue. */
+    private static final int DEFAULT_PAGE_SIZE = 20;
+    private static final int MAX_PAGE_SIZE = 100;
+
+    /**
+     * Public catalog: published, not yet ended, soonest first. Without {@code page}/{@code size} the legacy array
+     * is returned; with either, a {@link PageResponse} (default size 20, clamped to 100).
+     */
     @GetMapping("/api/event")
-    public List<EventResponse> listEvents(@RequestParam(required = false) String q) {
-        return listEventsUseCase.listPublicEvents(q).stream().map(EventResponse::from).toList();
+    public Object listEvents(@RequestParam(required = false) String q, @RequestParam(required = false) String category,
+                             @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
+        EventCategory cat = parseCategory(category);
+        if (page == null && size == null) {
+            return listEventsUseCase.listPublicEvents(q, cat).stream().map(EventResponse::from).toList();
+        }
+        int p = validPage(page);
+        int s = validSize(size);
+        return toPage(listEventsUseCase.listPublicEventsPage(q, cat, p, s), p, s);
     }
 
     /** ADMIN: every event; ORGANIZER: their own - any status (this is where drafts are visible). */
     @GetMapping("/api/manage/events")
-    public List<EventResponse> listManageableEvents(@AuthenticationPrincipal Jwt jwt, Authentication authentication) {
-        return listEventsUseCase.listManageableEvents(access.actor(jwt, authentication)).stream().map(EventResponse::from).toList();
+    public Object listManageableEvents(@RequestParam(required = false) String q, @RequestParam(required = false) String category,
+                                       @RequestParam(required = false) String status,
+                                       @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size,
+                                       @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
+        var actor = access.actor(jwt, authentication);
+        EventCategory cat = parseCategory(category);
+        EventStatus st = parseStatus(status);
+        if (page == null && size == null && q == null && cat == null && st == null) {
+            return listEventsUseCase.listManageableEvents(actor).stream().map(EventResponse::from).toList();
+        }
+        int p = validPage(page);
+        int s = validSize(size);
+        return toPage(listEventsUseCase.listManageableEventsPage(actor, q, st, cat, p, s), p, s);
     }
 
-    /** Public for published events; a draft or cancelled event is 404 unless the caller manages it. */
+    private static PageResponse<EventResponse> toPage(EventRepositoryPort.EventPage result, int page, int size) {
+        return PageResponse.of(result.content().stream().map(EventResponse::from).toList(), page, size, result.totalElements());
+    }
+
+    private static int validPage(Integer page) {
+        if (page == null) return 0;
+        if (page < 0) throw new InvalidEventInputException("page must not be negative");
+        return page;
+    }
+
+    private static int validSize(Integer size) {
+        if (size == null) return DEFAULT_PAGE_SIZE;
+        if (size < 1) throw new InvalidEventInputException("size must be at least 1");
+        return Math.min(size, MAX_PAGE_SIZE);
+    }
+
+    private static EventCategory parseCategory(String value) {
+        if (value == null || value.isBlank()) return null;
+        try {
+            return EventCategory.valueOf(value);
+        } catch (IllegalArgumentException e) {
+            throw new InvalidEventInputException("Unknown category");
+        }
+    }
+
+    private static EventStatus parseStatus(String value) {
+        if (value == null || value.isBlank()) return null;
+        try {
+            return EventStatus.valueOf(value);
+        } catch (IllegalArgumentException e) {
+            throw new InvalidEventInputException("Unknown status");
+        }
+    }
+
+    /** Public while published and not yet ended (the list uses the same cut-off); otherwise 404 unless the caller manages it. */
     @GetMapping("/api/event/{eventId}")
     public EventResponse getEvent(@PathVariable UUID eventId, @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
         Event event = getEventUseCase.getEvent(eventId);
-        if (event.getStatus() != EventStatus.PUBLISHED && !access.canManageWithCurrentAuthority(eventId, jwt)) {
+        boolean publiclyVisible = event.getStatus() == EventStatus.PUBLISHED && event.getEndsAt().isAfter(clock.instant());
+        if (!publiclyVisible && !access.canManageWithCurrentAuthority(eventId, jwt)) {
             throw new EventNotFoundException(eventId);
         }
         return EventResponse.from(event);
@@ -82,6 +146,7 @@ public class EventController {
         return EventResponse.from(updateEventUseCase.updateEvent(new UpdateEventCommand(
                 eventId, request.name(), request.venue(), request.description(), request.bannerUrl(),
                 request.startsAt(), request.endsAt(), request.status(), request.category(),
-                request.salesStartAt(), request.salesEndAt(), request.clearSalesSchedule())));
+                request.salesStartAt(), request.salesEndAt(), request.clearSalesSchedule(),
+                request.cancelReason(), AuthenticatedUser.email(jwt))));
     }
 }

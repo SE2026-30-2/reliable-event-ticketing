@@ -17,4 +17,13 @@ public interface TicketTypeRepositoryPort {
     Optional<TicketType> findByTicketTypeIdForUpdate(UUID ticketTypeId);
 
     List<TicketType> findByEventId(UUID eventId);
+
+    /**
+     * Scalar read (no managed entity is created, so nothing stale can linger in the persistence context) of what a
+     * caller needs BEFORE taking locks: the owning event (lock order L1 before L3) and the bundle size.
+     */
+    Optional<TicketTypePreview> findPreviewByTicketTypeId(UUID ticketTypeId);
+
+    record TicketTypePreview(UUID eventId, int bundleSize) {
+    }
 }

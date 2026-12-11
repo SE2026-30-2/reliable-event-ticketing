@@ -20,4 +20,7 @@ public interface ReservationPricingPort {
     boolean isStillHeld(UUID reservationId);
 
     void lockReservation(UUID reservationId);
+
+    /** Event (FOR SHARE) then reservation; only for initiating a payment. */
+    void lockReservationForNewPayment(UUID reservationId);
 }

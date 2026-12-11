@@ -38,6 +38,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code TestTicketingPlatformApplication} dev runner). Run on demand:
  * {@code mvn test -Dtest=CheckinRecordConcurrencyIT}.
  */
+// Close this class's Spring context (and with it its PostgreSQL/Kafka Testcontainers) as soon as the class finishes, so only
+// one set of containers is alive at a time instead of one per cached context until the JVM exits.
+@org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 @TestPropertySource(properties = {

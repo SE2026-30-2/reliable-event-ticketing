@@ -55,10 +55,12 @@ class ReserveTicketApplicationServiceTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        service = new ReserveTicketApplicationService(ticketTypeRepositoryPort, ticketRepositoryPort, outboxEventPublisherPort, eventRepositoryPort, couponRepositoryPort, waitlistRepositoryPort);
+        service = new ReserveTicketApplicationService(ticketTypeRepositoryPort, ticketRepositoryPort, outboxEventPublisherPort, eventRepositoryPort, couponRepositoryPort, waitlistRepositoryPort, java.time.Clock.systemUTC());
         Field field = ReserveTicketApplicationService.class.getDeclaredField("reservationExpiryMinutes");
         field.setAccessible(true);
         field.set(service, 10L);
+        org.mockito.Mockito.lenient().when(eventRepositoryPort.lockShared(eventId)).thenReturn(Optional.of(
+                com.ticketing.catalog.domain.model.Event.builder().eventId(eventId).build()));
         Field cap = ReserveTicketApplicationService.class.getDeclaredField("maxActivePerEmail");
         cap.setAccessible(true);
         cap.set(service, 10);
@@ -93,6 +95,7 @@ class ReserveTicketApplicationServiceTest {
     void refusesToSellForADraftOrOverEvent() {
         Instant now = Instant.now();
         when(ticketTypeRepositoryPort.findByTicketTypeIdForUpdate(ticketTypeId)).thenReturn(Optional.of(ticketTypeWith(10, 0, 0)));
+        org.mockito.Mockito.lenient().when(ticketTypeRepositoryPort.findPreviewByTicketTypeId(ticketTypeId)).thenReturn(Optional.of(new TicketTypeRepositoryPort.TicketTypePreview(eventId, 1)));
         when(eventRepositoryPort.findByEventId(eventId)).thenReturn(Optional.of(
                 com.ticketing.catalog.domain.model.Event.builder().eventId(eventId).name("E")
                         .startsAt(now.plusSeconds(3600)).endsAt(now.plusSeconds(7200))
@@ -108,6 +111,7 @@ class ReserveTicketApplicationServiceTest {
         openEvent();
         TicketType ticketType = ticketTypeWith(10, 3, 1);
         when(ticketTypeRepositoryPort.findByTicketTypeIdForUpdate(ticketTypeId)).thenReturn(Optional.of(ticketType));
+        org.mockito.Mockito.lenient().when(ticketTypeRepositoryPort.findPreviewByTicketTypeId(ticketTypeId)).thenReturn(Optional.of(new TicketTypeRepositoryPort.TicketTypePreview(eventId, 1)));
         when(ticketRepositoryPort.save(any(Ticket.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ReservationResult result = service.reserveTickets(new ReserveTicketCommand("owner@example.com", ticketTypeId, 2, "Alice", "alice@example.com"));
@@ -139,6 +143,7 @@ class ReserveTicketApplicationServiceTest {
         openEvent();
         TicketType ticketType = ticketTypeWith(5, 3, 1);
         when(ticketTypeRepositoryPort.findByTicketTypeIdForUpdate(ticketTypeId)).thenReturn(Optional.of(ticketType));
+        org.mockito.Mockito.lenient().when(ticketTypeRepositoryPort.findPreviewByTicketTypeId(ticketTypeId)).thenReturn(Optional.of(new TicketTypeRepositoryPort.TicketTypePreview(eventId, 1)));
 
         assertThatThrownBy(() -> service.reserveTickets(new ReserveTicketCommand("owner@example.com", ticketTypeId, 2, "Bob", "bob@example.com")))
                 .isInstanceOf(TicketTypeSoldOutException.class)
@@ -165,7 +170,7 @@ class ReserveTicketApplicationServiceTest {
         TicketType type = ticketTypeWith(20, 0, 0);
         type.setBundleSize(4);
         type.setPriceCents(1_001);
-        when(ticketTypeRepositoryPort.findByTicketTypeId(ticketTypeId)).thenReturn(Optional.of(type));
+        when(ticketTypeRepositoryPort.findPreviewByTicketTypeId(ticketTypeId)).thenReturn(Optional.of(new TicketTypeRepositoryPort.TicketTypePreview(eventId, type.getBundleSize())));
         when(ticketTypeRepositoryPort.findByTicketTypeIdForUpdate(ticketTypeId)).thenReturn(Optional.of(type));
         when(ticketRepositoryPort.save(any(Ticket.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -182,6 +187,7 @@ class ReserveTicketApplicationServiceTest {
         openEvent();
         TicketType type = ticketTypeWith(10, 0, 0);
         when(ticketTypeRepositoryPort.findByTicketTypeIdForUpdate(ticketTypeId)).thenReturn(Optional.of(type));
+        org.mockito.Mockito.lenient().when(ticketTypeRepositoryPort.findPreviewByTicketTypeId(ticketTypeId)).thenReturn(Optional.of(new TicketTypeRepositoryPort.TicketTypePreview(eventId, 1)));
         when(ticketRepositoryPort.save(any(Ticket.class))).thenAnswer(inv -> inv.getArgument(0));
         com.ticketing.catalog.domain.model.Coupon coupon = com.ticketing.catalog.domain.model.Coupon.builder()
                 .couponId(UUID.randomUUID()).eventId(eventId).code("HALF").active(true).maxRedemptions(1).redeemedCount(0)
@@ -204,6 +210,7 @@ class ReserveTicketApplicationServiceTest {
     void aFullyRedeemedCouponStopsTheReservationBeforeAnythingIsHeld() {
         openEvent();
         when(ticketTypeRepositoryPort.findByTicketTypeIdForUpdate(ticketTypeId)).thenReturn(Optional.of(ticketTypeWith(10, 0, 0)));
+        org.mockito.Mockito.lenient().when(ticketTypeRepositoryPort.findPreviewByTicketTypeId(ticketTypeId)).thenReturn(Optional.of(new TicketTypeRepositoryPort.TicketTypePreview(eventId, 1)));
         when(couponRepositoryPort.findByEventIdAndCodeForUpdate(eventId, "GONE")).thenReturn(Optional.of(
                 com.ticketing.catalog.domain.model.Coupon.builder().eventId(eventId).code("GONE").active(true)
                         .maxRedemptions(1).redeemedCount(1)

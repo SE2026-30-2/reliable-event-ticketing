@@ -10,6 +10,12 @@ public interface ReservationPaymentGuardPort {
 
     boolean allowsIssuing(UUID reservationId);
 
+    /**
+     * RB-1: records a captured-but-unfulfillable payment as REFUND_REQUIRED (durable, actionable obligation).
+     * Returns false when the payment is not a real capture (e.g. FREE, amount 0). Caller holds the reservation lock.
+     */
+    boolean markCapturedForRefund(UUID reservationId, String reason);
+
     long latestPaymentId();
 
     List<ReservationCandidate> findPaidReservationsAwaitingIssuance(Instant completedBefore, long afterId, long throughId, int limit);

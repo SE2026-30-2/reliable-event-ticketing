@@ -31,6 +31,12 @@ public interface TicketRepositoryPort {
 
     Optional<UUID> findReservationIdByTicketId(UUID ticketId);
 
+    /** Historical commitment: any ticket of this event in ANY status (tickets are never deleted). */
+    boolean existsByEventId(UUID eventId);
+
+    /** Unlocked lookup of the reservation's event, used only to take the event lock BEFORE the reservation lock. */
+    Optional<UUID> findEventIdByReservationId(UUID reservationId);
+
     /** RESERVED tickets whose reservation window lapsed before {@code before} - see
      * {@code ExpireReservationsJob}. */
     List<Ticket> findExpiredReservations(Instant before);

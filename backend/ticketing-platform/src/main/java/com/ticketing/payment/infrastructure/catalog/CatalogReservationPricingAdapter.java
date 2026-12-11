@@ -34,4 +34,9 @@ public class CatalogReservationPricingAdapter implements ReservationPricingPort 
     public void lockReservation(UUID reservationId) {
         getReservationPaymentUseCase.lockReservation(reservationId);
     }
+
+    @Override
+    public void lockReservationForNewPayment(UUID reservationId) {
+        getReservationPaymentUseCase.lockReservationForNewPayment(reservationId);
+    }
 }

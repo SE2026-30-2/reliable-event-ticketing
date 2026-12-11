@@ -24,6 +24,11 @@ public class PaymentRequestRepositoryAdapter implements PaymentRequestRepository
     }
 
     @Override
+    public boolean markRefundRequiredIfCaptured(UUID reservationId, String reason) {
+        return jpaRepository.markRefundRequiredIfCaptured(reservationId, reason) == 1;
+    }
+
+    @Override
     public boolean saveIfPending(PaymentRequest paymentRequest) {
         return updateSettlement(paymentRequest, PaymentStatus.PENDING);
     }

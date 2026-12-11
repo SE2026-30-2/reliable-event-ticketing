@@ -1,7 +1,11 @@
 package com.ticketing.catalog.application.service;
 
 import com.ticketing.catalog.application.port.ConfirmReservationCommand;
+import com.ticketing.catalog.application.port.CancelReservationCommand;
+import com.ticketing.catalog.application.port.CancelReservationUseCase;
 import com.ticketing.catalog.application.port.ConfirmReservationUseCase;
+import com.ticketing.catalog.application.port.EventRepositoryPort;
+import com.ticketing.catalog.domain.model.EventStatus;
 import com.ticketing.catalog.application.port.QrPayloadSignerPort;
 import com.ticketing.catalog.application.port.ReservationPaymentGuardPort;
 import com.ticketing.catalog.application.port.TicketRepositoryPort;
@@ -44,16 +48,28 @@ public class ConfirmReservationApplicationService implements ConfirmReservationU
     private final QrPayloadSignerPort qrPayloadSignerPort;
     private final OutboxEventPublisherPort outboxEventPublisherPort;
     private final ReservationPaymentGuardPort paymentGuard;
+    private final EventRepositoryPort eventRepositoryPort;
+    private final CancelReservationUseCase cancelReservationUseCase;
 
     @Override
     public void confirmReservation(ConfirmReservationCommand command) {
+        // Lock order L1 -> L2: read the event id unlocked, take the event FOR SHARE, then the reservation anchor.
+        var eventId = ticketRepositoryPort.findEventIdByReservationId(command.reservationId());
+        var event = eventId.flatMap(eventRepositoryPort::lockShared);
         ticketRepositoryPort.lockReservation(command.reservationId());
         if (!paymentGuard.allowsIssuing(command.reservationId())) {
             return;
         }
-        List<Ticket> reservedTickets = ticketRepositoryPort.findByReservationId(command.reservationId()).stream()
+        List<Ticket> allTickets = ticketRepositoryPort.findByReservationId(command.reservationId());
+        List<Ticket> reservedTickets = allTickets.stream()
                 .filter(ticket -> ticket.getStatus() == TicketStatus.RESERVED)
                 .toList();
+        if (event.isPresent() && event.get().getStatus() == EventStatus.CANCELLED && !reservedTickets.isEmpty()
+                && allTickets.stream().noneMatch(t -> t.getStatus() == TicketStatus.ISSUED)) {
+            // RB-1: the event was cancelled before fulfilment. Never grant admission rights for it.
+            resolveUnfulfilledPayment(command);
+            return;
+        }
         if (reservedTickets.isEmpty()) {
             log.info("Reservation {} has no tickets still RESERVED - already resolved or unknown, ignoring",
                     command.reservationId());
@@ -74,6 +90,17 @@ public class ConfirmReservationApplicationService implements ConfirmReservationU
         ticketTypeRepositoryPort.save(ticketType);
 
         log.info("Confirmed reservation {} - issued {} ticket(s)", command.reservationId(), reservedTickets.size());
+    }
+
+    private void resolveUnfulfilledPayment(ConfirmReservationCommand command) {
+        if (paymentGuard.markCapturedForRefund(command.reservationId(), "event cancelled before fulfilment")) {
+            // Durable obligation recorded; the payment no longer protects the hold, so the expiry job releases it.
+            log.warn("Reservation {} is captured but its event was cancelled - payment marked REFUND_REQUIRED", command.reservationId());
+        } else {
+            // Nothing was captured (FREE): simply release the held tickets.
+            cancelReservationUseCase.cancelReservation(new CancelReservationCommand(
+                    command.reservationId(), "event cancelled before fulfilment", true));
+        }
     }
 
     private void issueOne(Ticket ticket, Instant issuedAt) {

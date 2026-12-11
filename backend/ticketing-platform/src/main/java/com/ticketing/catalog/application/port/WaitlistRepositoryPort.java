@@ -15,6 +15,9 @@ public interface WaitlistRepositoryPort {
     /** Row-locked, skipping rows another instance is already working on. */
     Optional<WaitlistEntry> findByEntryIdForUpdateSkipLocked(UUID entryId);
 
+    /** Blocking row lock (L0). Used first by leave so it follows the same order as promotion. */
+    Optional<WaitlistEntry> findByEntryIdForUpdate(UUID entryId);
+
     Optional<WaitlistEntry> findActive(UUID ticketTypeId, String ownerEmail);
 
     long countActiveByOwner(String ownerEmail);

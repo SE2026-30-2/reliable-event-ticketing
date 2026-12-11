@@ -72,6 +72,9 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 
+// Close this class's Spring context (and with it its PostgreSQL/Kafka Testcontainers) as soon as the class finishes, so only
+// one set of containers is alive at a time instead of one per cached context until the JVM exits.
+@org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({TestcontainersConfiguration.class, VnpayPaymentFlowIT.KafkaTestConfig.class, PaymentRecoveryIT.DltTopic.class})
 @TestPropertySource(properties = {
@@ -132,6 +135,9 @@ class PaymentRecoveryIT {
     @Autowired KafkaListenerEndpointRegistry listeners;
     @SpyBean TicketQrSigner qrSigner;
     @MockBean JwtDecoder jwtDecoder;
+    /** Identity is not running in this test, so its authority lookup is substituted (CurrentAuthorityFilter stays active and
+     * still runs on the refund route). The double answers like Identity for an ACTIVE account with the roles of the JWT. */
+    @MockBean com.ticketing.shared.security.CurrentAuthorityClient authorityClient;
     @MockBean JavaMailSender mail;
 
     @DynamicPropertySource
@@ -143,6 +149,10 @@ class PaymentRecoveryIT {
     @BeforeEach
     void setupTokens() {
         when(jwtDecoder.decode(ADMIN_TOKEN)).thenReturn(token(ADMIN_TOKEN, ADMIN, "ADMIN"));
+        when(authorityClient.resolve(org.mockito.ArgumentMatchers.any(Jwt.class))).thenAnswer(invocation -> {
+            Jwt jwt = invocation.getArgument(0);
+            return new com.ticketing.shared.security.CurrentAuthority("ACTIVE", jwt.getClaimAsStringList("roles"), true);
+        });
     }
 
     @AfterAll

@@ -61,6 +61,16 @@ public class TicketRepositoryAdapter implements TicketRepositoryPort {
     }
 
     @Override
+    public boolean existsByEventId(UUID eventId) {
+        return jpaRepository.existsByEventId(eventId);
+    }
+
+    @Override
+    public Optional<UUID> findEventIdByReservationId(UUID reservationId) {
+        return jpaRepository.findEventIdByReservationId(reservationId);
+    }
+
+    @Override
     public List<Ticket> findExpiredReservations(Instant before) {
         return jpaRepository.findByStatusAndReservationExpiresAtBefore(TicketStatus.RESERVED.name(), before).stream()
                 .map(TicketRepositoryAdapter::toDomain).toList();

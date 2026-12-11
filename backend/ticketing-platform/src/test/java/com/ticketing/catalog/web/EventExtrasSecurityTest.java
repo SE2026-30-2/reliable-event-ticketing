@@ -11,7 +11,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
@@ -31,7 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         com.ticketing.shared.security.CurrentAuthorityTestConfiguration.class})
 class EventExtrasSecurityTest {
     @Autowired MockMvc mvc;
-    @MockBean JdbcTemplate jdbc;
+    @MockBean com.ticketing.catalog.application.service.EventImageService images;
     @MockBean ManagementAccess access;
     @MockBean EventAnalyticsService analytics;
 
@@ -41,21 +40,26 @@ class EventExtrasSecurityTest {
         mvc.perform(multipart("/api/manage/event-images").file(file)).andExpect(status().isUnauthorized());
         mvc.perform(multipart("/api/manage/event-images").file(file).with(jwt().jwt(j -> j.claim("roles", java.util.List.of("USER"))).authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isForbidden());
-        verifyNoInteractions(jdbc);
+        verifyNoInteractions(images);
     }
 
     @Test
     void storesOnlyDecodedPngOrJpegAndRejectsDisguisedFiles() throws Exception {
+        UUID stored = UUID.randomUUID();
+        when(images.upload(any(byte[].class), any(), any())).thenAnswer(call -> {
+            byte[] data = call.getArgument(0);
+            if (data.length < 20) throw new com.ticketing.catalog.application.service.ImageNormalizer.InvalidImageException("bad", null);
+            return new com.ticketing.catalog.application.service.EventImageService.Uploaded(stored);
+        });
         mvc.perform(multipart("/api/manage/event-images").file(new MockMultipartFile("file", "fake.png", "image/png", "bad".getBytes()))
                 .with(jwt().jwt(j -> j.claim("roles", java.util.List.of("ORGANIZER"))).authorities(new SimpleGrantedAuthority("ROLE_ORGANIZER")))).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("JPG/PNG")));
-        verifyNoInteractions(jdbc);
         var bytes = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB), "PNG", bytes);
         mvc.perform(multipart("/api/manage/event-images").file(new MockMultipartFile("file", "banner.png", "image/png", bytes.toByteArray()))
                 .with(jwt().jwt(j -> j.claim("roles", java.util.List.of("ORGANIZER"))).authorities(new SimpleGrantedAuthority("ROLE_ORGANIZER"))))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.url").value(org.hamcrest.Matchers.startsWith("/api/event-images/")));
-        verify(jdbc).update(anyString(), any(UUID.class), eq("image/png"), any(byte[].class));
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.url").value("/api/event-images/" + stored))
+                .andExpect(jsonPath("$.thumbnailUrl").value("/api/event-images/" + stored + "?variant=thumbnail"));
     }
 
     @Test

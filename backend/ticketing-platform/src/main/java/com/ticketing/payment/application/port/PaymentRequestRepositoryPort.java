@@ -23,6 +23,9 @@ public interface PaymentRequestRepositoryPort {
 
     Optional<PaymentRequest> findByReservationId(UUID reservationId);
 
+    /** COMPLETED -> REFUND_REQUIRED for a real (non-FREE, amount > 0) capture; false when nothing matched. */
+    boolean markRefundRequiredIfCaptured(UUID reservationId, String reason);
+
     Optional<PaymentRequest> findByTxnRef(String txnRef);
 
     Optional<PaymentRequest> findByPaymentRequestId(UUID paymentRequestId);

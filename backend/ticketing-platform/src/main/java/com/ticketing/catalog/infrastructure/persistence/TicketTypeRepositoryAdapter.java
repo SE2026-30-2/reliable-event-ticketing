@@ -31,6 +31,11 @@ public class TicketTypeRepositoryAdapter implements TicketTypeRepositoryPort {
     }
 
     @Override
+    public Optional<TicketTypePreview> findPreviewByTicketTypeId(UUID ticketTypeId) {
+        return jpaRepository.findPreview(ticketTypeId).map(p -> new TicketTypePreview(p.getEventId(), p.getBundleSize()));
+    }
+
+    @Override
     public List<TicketType> findByEventId(UUID eventId) {
         return jpaRepository.findByEventId(eventId).stream().map(TicketTypeRepositoryAdapter::toDomain).toList();
     }

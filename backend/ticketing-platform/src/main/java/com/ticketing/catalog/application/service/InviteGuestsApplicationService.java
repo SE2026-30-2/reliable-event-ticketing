@@ -43,6 +43,7 @@ public class InviteGuestsApplicationService implements InviteGuestsUseCase {
     private final EventRepositoryPort eventRepositoryPort;
     private final QrPayloadSignerPort qrPayloadSignerPort;
     private final OutboxEventPublisherPort outboxEventPublisherPort;
+    private final java.time.Clock clock;
 
     @Override
     public List<Ticket> inviteGuests(InviteGuestsCommand command) {
@@ -63,8 +64,9 @@ public class InviteGuestsApplicationService implements InviteGuestsUseCase {
             }
         }
 
-        var event = eventRepositoryPort.findByEventId(command.eventId()).orElseThrow(() -> new EventNotFoundException(command.eventId()));
-        if (event.getStatus() == EventStatus.CANCELLED || event.getEndsAt().isBefore(Instant.now())) {
+        // L1 FOR SHARE first: guest issuance is an admission right and must not race a cancellation.
+        var event = eventRepositoryPort.lockShared(command.eventId()).orElseThrow(() -> new EventNotFoundException(command.eventId()));
+        if (event.getStatus() == EventStatus.CANCELLED || !event.isTimeEligible(clock.instant())) {
             throw new EventNotOpenException(event.getEventId());
         }
         TicketType type = ticketTypeRepositoryPort.findByTicketTypeIdForUpdate(command.ticketTypeId())
@@ -76,7 +78,7 @@ public class InviteGuestsApplicationService implements InviteGuestsUseCase {
                     type.getQuota() - type.getIssuedCount() - type.getReservedCount());
         }
 
-        Instant now = Instant.now();
+        Instant now = clock.instant();
         List<Ticket> issued = new ArrayList<>(n);
         for (Guest guest : command.guests()) {
             String email = guest.email().trim().toLowerCase(Locale.ROOT);

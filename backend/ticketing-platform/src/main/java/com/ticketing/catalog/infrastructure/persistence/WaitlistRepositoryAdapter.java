@@ -28,6 +28,11 @@ public class WaitlistRepositoryAdapter implements WaitlistRepositoryPort {
     }
 
     @Override
+    public Optional<WaitlistEntry> findByEntryIdForUpdate(UUID entryId) {
+        return jpa.findByEntryIdForUpdate(entryId).map(WaitlistRepositoryAdapter::toDomain);
+    }
+
+    @Override
     public Optional<WaitlistEntry> findByEntryIdForUpdateSkipLocked(UUID entryId) {
         return jpa.findByEntryIdForUpdateSkipLocked(entryId).map(WaitlistRepositoryAdapter::toDomain);
     }

@@ -153,6 +153,11 @@ class VnpaySyncLoadHarnessTest {
         }
 
         @Override
+        public boolean markRefundRequiredIfCaptured(UUID reservationId, String reason) {
+            return false;
+        }
+
+        @Override
         public Optional<PaymentRequest> findByReservationId(UUID reservationId) {
             return payments.values().stream().filter(payment -> payment.getReservationId().equals(reservationId))
                     .findFirst().map(VnpaySyncLoadHarnessTest::copy);
@@ -261,6 +266,10 @@ class VnpaySyncLoadHarnessTest {
         @Override
         public boolean isStillHeld(UUID reservationId) {
             return true;
+        }
+
+        @Override
+        public void lockReservationForNewPayment(UUID reservationId) {
         }
 
         @Override

@@ -57,6 +57,7 @@ public class ReserveTicketApplicationService implements ReserveTicketUseCase {
     private final EventRepositoryPort eventRepositoryPort;
     private final CouponRepositoryPort couponRepositoryPort;
     private final WaitlistRepositoryPort waitlistRepositoryPort;
+    private final java.time.Clock clock;
 
     /** Cap on tickets one buyer account may hold RESERVED at once - the buyer endpoints are anonymous, so
      * without this one address could lock up an entire ticket type for the whole hold window. */
@@ -70,21 +71,32 @@ public class ReserveTicketApplicationService implements ReserveTicketUseCase {
     public ReservationResult reserveTickets(ReserveTicketCommand command) {
         // Checked before taking the ticket-type row lock: a rejected abuser must not queue behind (or hold up) real buyers.
         String owner = command.ownerEmail().trim().toLowerCase();
-        int previewBundle = ticketTypeRepositoryPort.findByTicketTypeId(command.ticketTypeId()).map(TicketType::getBundleSize).orElse(1);
+        // Scalar projection only: no TicketType entity enters the persistence context before its row lock (F04-03).
+        var preview = ticketTypeRepositoryPort.findPreviewByTicketTypeId(command.ticketTypeId()).orElse(null);
+        int previewBundle = preview == null ? 1 : preview.bundleSize();
         int ticketCount = command.quantity() * Math.max(1, previewBundle);
         long active = ticketRepositoryPort.countActiveReservationsByOwner(owner);
         if (active + ticketCount > maxActivePerEmail) {
             throw new TooManyActiveReservationsException(maxActivePerEmail);
         }
 
+        // Lock order: L1 (event, FOR SHARE) before L3 (ticket type) - never the reverse, so a queued cancel/edit
+        // (FOR NO KEY UPDATE) cannot form a cycle with us. The event is read first from the unlocked preview.
+        if (preview != null) {
+            eventRepositoryPort.lockShared(preview.eventId())
+                    .orElseThrow(() -> new TicketTypeNotFoundException(command.ticketTypeId()));
+        }
         TicketType ticketType = ticketTypeRepositoryPort.findByTicketTypeIdForUpdate(command.ticketTypeId())
                 .orElseThrow(() -> new TicketTypeNotFoundException(command.ticketTypeId()));
+        if (preview == null || !preview.eventId().equals(ticketType.getEventId())) {
+            throw new TicketTypeNotFoundException(command.ticketTypeId());
+        }
         ticketCount = command.quantity() * ticketType.getBundleSize();
 
         // Sales are only open for a PUBLISHED event that has not ended (drafts and cancelled events are closed).
         var event = eventRepositoryPort.findByEventId(ticketType.getEventId())
                 .orElseThrow(() -> new TicketTypeNotFoundException(command.ticketTypeId()));
-        Instant now = Instant.now();
+        Instant now = clock.instant();
         if (!event.isOpenForSales(now)) {
             throw new EventNotOpenException(event.getEventId());
         }

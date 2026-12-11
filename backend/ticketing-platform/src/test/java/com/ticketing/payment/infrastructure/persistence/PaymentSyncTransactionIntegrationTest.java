@@ -68,7 +68,7 @@ import static org.mockito.Mockito.when;
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({PaymentRequestRepositoryAdapter.class, OnlinePaymentApplicationService.class,
         OutboxEventPublisherAdapter.class, PaymentSyncTestConfiguration.class, ReservationPaymentGuardAdapter.class,
-        TicketRepositoryAdapter.class, TicketTypeRepositoryAdapter.class, CouponRepositoryAdapter.class,
+        TicketRepositoryAdapter.class, com.ticketing.catalog.infrastructure.persistence.EventRepositoryAdapter.class, TicketTypeRepositoryAdapter.class, CouponRepositoryAdapter.class,
         CancelReservationApplicationService.class, ConfirmReservationApplicationService.class,
         RefundReservationApplicationService.class, PaymentEventListener.class})
 @TestPropertySource(properties = "ticketing.payment.provider=vnpay")

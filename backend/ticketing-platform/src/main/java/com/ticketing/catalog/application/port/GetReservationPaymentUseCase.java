@@ -16,4 +16,7 @@ public interface GetReservationPaymentUseCase {
     boolean isPayable(UUID reservationId);
 
     void lockReservation(UUID reservationId);
+
+    /** Lock order for initiating a payment: event (FOR SHARE) then reservation. */
+    void lockReservationForNewPayment(UUID reservationId);
 }

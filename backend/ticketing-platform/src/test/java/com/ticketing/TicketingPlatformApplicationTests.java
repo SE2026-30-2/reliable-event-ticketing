@@ -12,6 +12,9 @@ import org.springframework.boot.test.context.SpringBootTest;
  * {@code TestTicketingPlatformApplication} for local dev runs) - same rationale as order-service's own
  * equivalent test.
  */
+// Close this class's Spring context (and with it its PostgreSQL/Kafka Testcontainers) as soon as the class finishes, so only
+// one set of containers is alive at a time instead of one per cached context until the JVM exits.
+@org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest
 class TicketingPlatformApplicationTests {
 

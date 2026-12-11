@@ -25,4 +25,14 @@ public interface SpringDataTicketTypeJpaRepository extends JpaRepository<TicketT
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT t FROM TicketTypeEntity t WHERE t.ticketTypeId = :ticketTypeId")
     Optional<TicketTypeEntity> findByTicketTypeIdForUpdate(@Param("ticketTypeId") UUID ticketTypeId);
+
+    /** Scalar projection: does not load a TicketTypeEntity into the persistence context. */
+    @Query("SELECT t.eventId AS eventId, t.bundleSize AS bundleSize FROM TicketTypeEntity t WHERE t.ticketTypeId = :ticketTypeId")
+    Optional<Preview> findPreview(@Param("ticketTypeId") UUID ticketTypeId);
+
+    interface Preview {
+        UUID getEventId();
+
+        int getBundleSize();
+    }
 }

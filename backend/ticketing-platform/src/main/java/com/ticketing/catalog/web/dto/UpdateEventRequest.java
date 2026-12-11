@@ -1,22 +1,24 @@
 package com.ticketing.catalog.web.dto;
 
+import com.ticketing.catalog.domain.model.EventCategory;
 import com.ticketing.catalog.domain.model.EventStatus;
-import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
 
-/** Every field optional - only what is sent changes. */
+/** Every field optional - only what is sent changes. Length limits are enforced in code points by the service. */
 public record UpdateEventRequest(
-        @Size(max = 255) String name,
-        @Size(max = 255) String venue,
-        @Size(max = 5000) String description,
-        @Size(max = 500) String bannerUrl,
+        String name,
+        String venue,
+        String description,
+        String bannerUrl,
         Instant startsAt,
         Instant endsAt,
         EventStatus status,
-        com.ticketing.catalog.domain.model.EventCategory category,
+        EventCategory category,
         Instant salesStartAt,
         Instant salesEndAt,
-        boolean clearSalesSchedule
+        boolean clearSalesSchedule,
+        /** Required (1..500 characters) when status = CANCELLED. */
+        String cancelReason
 ) {
 }

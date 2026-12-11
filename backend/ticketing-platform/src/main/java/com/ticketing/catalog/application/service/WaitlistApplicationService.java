@@ -40,10 +40,16 @@ public class WaitlistApplicationService implements WaitlistUseCase {
     @Override
     public WaitlistEntry join(JoinWaitlistCommand c) {
         String owner = c.ownerEmail().trim().toLowerCase();
-        // Locked so the sold-out check and the queue insert see the same quota (no joining a line that just emptied).
-        TicketType type = ticketTypeRepositoryPort.findByTicketTypeIdForUpdate(c.ticketTypeId())
+        // Event-first (L1 FOR SHARE) so joining cannot race a cancellation: the eventId comes from a scalar projection
+        // (no TicketType entity enters the persistence context before its lock), then the ticket type is locked so the
+        // sold-out check and the queue insert see the same quota (no joining a line that just emptied).
+        var preview = ticketTypeRepositoryPort.findPreviewByTicketTypeId(c.ticketTypeId())
                 .orElseThrow(() -> new TicketTypeNotFoundException(c.ticketTypeId()));
-        var event = eventRepositoryPort.findByEventId(type.getEventId()).orElseThrow(() -> new TicketTypeNotFoundException(c.ticketTypeId()));
+        var event = eventRepositoryPort.lockShared(preview.eventId())
+                .orElseThrow(() -> new TicketTypeNotFoundException(c.ticketTypeId()));
+        TicketType type = ticketTypeRepositoryPort.findByTicketTypeIdForUpdate(c.ticketTypeId())
+                .filter(t -> t.getEventId().equals(preview.eventId()))
+                .orElseThrow(() -> new TicketTypeNotFoundException(c.ticketTypeId()));
         if (!event.isOpenForSales(Instant.now())) {
             throw new WaitlistException("This event is not open for sales");
         }
@@ -75,7 +81,8 @@ public class WaitlistApplicationService implements WaitlistUseCase {
 
     @Override
     public WaitlistEntry leave(UUID entryId, String ownerEmail) {
-        WaitlistEntry entry = waitlistRepositoryPort.findByEntryId(entryId)
+        // L0 first (same as promotion): lock the entry before cancelReservation takes reservation/ticket-type locks.
+        WaitlistEntry entry = waitlistRepositoryPort.findByEntryIdForUpdate(entryId)
                 .filter(e -> e.getOwnerEmail().equalsIgnoreCase(ownerEmail)) // not yours looks like missing
                 .orElseThrow(() -> new WaitlistEntryNotFoundException(entryId));
         if (entry.getStatus() == WaitlistStatus.WAITING) {

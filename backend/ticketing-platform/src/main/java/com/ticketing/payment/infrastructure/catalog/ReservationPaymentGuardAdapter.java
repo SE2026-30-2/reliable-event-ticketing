@@ -32,6 +32,11 @@ public class ReservationPaymentGuardAdapter implements ReservationPaymentGuardPo
     }
 
     @Override
+    public boolean markCapturedForRefund(UUID reservationId, String reason) {
+        return paymentRequestRepositoryPort.markRefundRequiredIfCaptured(reservationId, reason);
+    }
+
+    @Override
     public long latestPaymentId() {
         return paymentRequestRepositoryPort.latestPaymentId();
     }

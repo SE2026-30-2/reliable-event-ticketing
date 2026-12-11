@@ -31,6 +31,12 @@ public interface SpringDataPaymentRequestJpaRepository extends JpaRepository<Pay
                         @Param("providerPaidAt") String providerPaidAt,
                         @Param("failureReason") String failureReason);
 
+    /** RB-1: a genuine capture (not FREE) that cannot be fulfilled becomes a durable refund obligation. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE PaymentRequestEntity p SET p.status = 'REFUND_REQUIRED', p.failureReason = :reason "
+            + "WHERE p.reservationId = :reservationId AND p.status = 'COMPLETED' AND p.amountCents > 0 AND p.provider <> 'FREE'")
+    int markRefundRequiredIfCaptured(@Param("reservationId") UUID reservationId, @Param("reason") String reason);
+
     Optional<PaymentRequestEntity> findByPaymentRequestId(UUID paymentRequestId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -50,9 +50,10 @@ class WaitlistApplicationServiceTest {
     }
 
     private void soldOutType(int quota, int issued, int reserved) {
+        when(types.findPreviewByTicketTypeId(typeId)).thenReturn(Optional.of(new com.ticketing.catalog.application.port.TicketTypeRepositoryPort.TicketTypePreview(eventId, 1)));
         when(types.findByTicketTypeIdForUpdate(typeId)).thenReturn(Optional.of(TicketType.builder().ticketTypeId(typeId).eventId(eventId)
                 .quota(quota).issuedCount(issued).reservedCount(reserved).bundleSize(1).build()));
-        when(events.findByEventId(eventId)).thenReturn(Optional.of(Event.builder().eventId(eventId).status(EventStatus.PUBLISHED)
+        when(events.lockShared(eventId)).thenReturn(Optional.of(Event.builder().eventId(eventId).status(EventStatus.PUBLISHED)
                 .startsAt(Instant.now().plusSeconds(3600)).endsAt(Instant.now().plusSeconds(7200)).build()));
     }
 
@@ -107,7 +108,7 @@ class WaitlistApplicationServiceTest {
     void leavingAWaitingEntryJustCancelsIt() {
         UUID id = UUID.randomUUID();
         WaitlistEntry e = WaitlistEntry.builder().entryId(id).ownerEmail("buyer@x.com").status(WaitlistStatus.WAITING).build();
-        when(waitlist.findByEntryId(id)).thenReturn(Optional.of(e));
+        when(waitlist.findByEntryIdForUpdate(id)).thenReturn(Optional.of(e));
         when(waitlist.save(any(WaitlistEntry.class))).thenAnswer(inv -> inv.getArgument(0));
         assertThat(service.leave(id, "BUYER@x.com").getStatus()).isEqualTo(WaitlistStatus.CANCELLED);
         verify(cancelReservation, never()).cancelReservation(any());
@@ -118,7 +119,7 @@ class WaitlistApplicationServiceTest {
         UUID id = UUID.randomUUID();
         UUID reservationId = UUID.randomUUID();
         WaitlistEntry e = WaitlistEntry.builder().entryId(id).ownerEmail("buyer@x.com").status(WaitlistStatus.OFFERED).reservationId(reservationId).build();
-        when(waitlist.findByEntryId(id)).thenReturn(Optional.of(e));
+        when(waitlist.findByEntryIdForUpdate(id)).thenReturn(Optional.of(e));
         when(waitlist.save(any(WaitlistEntry.class))).thenAnswer(inv -> inv.getArgument(0));
         service.leave(id, "buyer@x.com");
         verify(cancelReservation).cancelReservation(new CancelReservationCommand(reservationId, "waitlist offer declined"));
@@ -127,11 +128,11 @@ class WaitlistApplicationServiceTest {
     @Test
     void someoneElsesEntryLooksMissingAndFinishedEntriesCannotBeLeft() {
         UUID id = UUID.randomUUID();
-        when(waitlist.findByEntryId(id)).thenReturn(Optional.of(WaitlistEntry.builder().entryId(id).ownerEmail("other@x.com").status(WaitlistStatus.WAITING).build()));
+        when(waitlist.findByEntryIdForUpdate(id)).thenReturn(Optional.of(WaitlistEntry.builder().entryId(id).ownerEmail("other@x.com").status(WaitlistStatus.WAITING).build()));
         assertThatThrownBy(() -> service.leave(id, "buyer@x.com")).isInstanceOf(WaitlistEntryNotFoundException.class);
 
         UUID done = UUID.randomUUID();
-        when(waitlist.findByEntryId(done)).thenReturn(Optional.of(WaitlistEntry.builder().entryId(done).ownerEmail("buyer@x.com").status(WaitlistStatus.CONVERTED).build()));
+        when(waitlist.findByEntryIdForUpdate(done)).thenReturn(Optional.of(WaitlistEntry.builder().entryId(done).ownerEmail("buyer@x.com").status(WaitlistStatus.CONVERTED).build()));
         assertThatThrownBy(() -> service.leave(done, "buyer@x.com")).isInstanceOf(WaitlistException.class);
     }
 }

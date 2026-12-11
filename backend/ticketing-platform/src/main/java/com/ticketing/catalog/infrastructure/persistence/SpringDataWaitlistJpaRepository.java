@@ -12,6 +12,10 @@ import java.util.UUID;
 public interface SpringDataWaitlistJpaRepository extends JpaRepository<WaitlistEntryEntity, Long> {
     Optional<WaitlistEntryEntity> findByEntryId(UUID entryId);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT w FROM WaitlistEntryEntity w WHERE w.entryId = :entryId")
+    Optional<WaitlistEntryEntity> findByEntryIdForUpdate(@Param("entryId") UUID entryId);
+
     /** SKIP LOCKED: two app instances never both promote the same entry. Native because JPQL cannot express it. */
     @Query(value = "SELECT * FROM waitlist_entries WHERE entry_id = :entryId FOR UPDATE SKIP LOCKED", nativeQuery = true)
     Optional<WaitlistEntryEntity> findByEntryIdForUpdateSkipLocked(@Param("entryId") UUID entryId);

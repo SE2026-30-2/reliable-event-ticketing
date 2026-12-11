@@ -49,7 +49,7 @@ public class CancelReservationApplicationService implements CancelReservationUse
                     command.reservationId());
             return;
         }
-        if (paymentGuard.protectsFromCancellation(command.reservationId())) {
+        if (!command.ignorePaymentGuard() && paymentGuard.protectsFromCancellation(command.reservationId())) {
             return;
         }
 

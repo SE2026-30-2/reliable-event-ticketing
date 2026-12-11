@@ -52,6 +52,9 @@ import static org.awaitility.Awaitility.await;
  * IPN parameters built here with the same HMAC scheme and (b) a local HTTP fake for the refund API.
  * Needs Docker: {@code mvn test -Dtest=VnpayPaymentFlowIT}.
  */
+// Close this class's Spring context (and with it its PostgreSQL/Kafka Testcontainers) as soon as the class finishes, so only
+// one set of containers is alive at a time instead of one per cached context until the JVM exits.
+@org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest
 @Import({TestcontainersConfiguration.class, VnpayPaymentFlowIT.KafkaTestConfig.class})
 @TestPropertySource(properties = {

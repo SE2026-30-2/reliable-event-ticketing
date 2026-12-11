@@ -38,7 +38,7 @@ class GetReservationPaymentApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new GetReservationPaymentApplicationService(ticketRepositoryPort);
+        service = new GetReservationPaymentApplicationService(ticketRepositoryPort, org.mockito.Mockito.mock(com.ticketing.catalog.application.port.EventRepositoryPort.class), java.time.Clock.systemUTC());
     }
 
     private Ticket ticket(TicketStatus status, Instant expiresAt) {
