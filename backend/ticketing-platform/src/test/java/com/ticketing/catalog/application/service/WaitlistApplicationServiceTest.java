@@ -135,4 +135,18 @@ class WaitlistApplicationServiceTest {
         when(waitlist.findByEntryIdForUpdate(done)).thenReturn(Optional.of(WaitlistEntry.builder().entryId(done).ownerEmail("buyer@x.com").status(WaitlistStatus.CONVERTED).build()));
         assertThatThrownBy(() -> service.leave(done, "buyer@x.com")).isInstanceOf(WaitlistException.class);
     }
+
+    @Test
+    void decliningAnOfferThatAPaymentProtectsFailsAndKeepsTheEntryOffered() {
+        UUID id = UUID.randomUUID();
+        UUID reservationId = UUID.randomUUID();
+        WaitlistEntry e = WaitlistEntry.builder().entryId(id).ownerEmail("buyer@x.com").status(WaitlistStatus.OFFERED).reservationId(reservationId).build();
+        when(waitlist.findByEntryIdForUpdate(id)).thenReturn(Optional.of(e));
+        when(cancelReservation.cancelReservation(any())).thenReturn(com.ticketing.catalog.application.port.CancelOutcome.PROTECTED);
+
+        assertThatThrownBy(() -> service.leave(id, "buyer@x.com")).isInstanceOf(WaitlistException.class);
+
+        assertThat(e.getStatus()).isEqualTo(WaitlistStatus.OFFERED); // never silently cancelled
+        verify(waitlist, never()).save(any(WaitlistEntry.class));
+    }
 }

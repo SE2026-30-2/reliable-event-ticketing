@@ -38,6 +38,11 @@ public class WaitlistRepositoryAdapter implements WaitlistRepositoryPort {
     }
 
     @Override
+    public List<UUID> findEntryIdsByStatus(WaitlistStatus status) {
+        return jpa.findEntryIdsByStatus(status.name());
+    }
+
+    @Override
     public Optional<WaitlistEntry> findActive(UUID ticketTypeId, String ownerEmail) {
         return jpa.findActive(ticketTypeId, ownerEmail).map(WaitlistRepositoryAdapter::toDomain);
     }

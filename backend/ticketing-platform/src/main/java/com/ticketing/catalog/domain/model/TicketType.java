@@ -35,6 +35,6 @@ public class TicketType {
     private int maxEntries = 1;
 
     public boolean hasRemainingQuota(int requested) {
-        return issuedCount + reservedCount + requested <= quota;
+        return (long) issuedCount + reservedCount + requested <= quota; // long: counters near Integer.MAX_VALUE must not wrap into a pass
     }
 }

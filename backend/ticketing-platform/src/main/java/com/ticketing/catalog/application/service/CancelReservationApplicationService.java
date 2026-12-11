@@ -1,5 +1,6 @@
 package com.ticketing.catalog.application.service;
 
+import com.ticketing.catalog.application.port.CancelOutcome;
 import com.ticketing.catalog.application.port.CancelReservationCommand;
 import com.ticketing.catalog.application.port.CancelReservationUseCase;
 import com.ticketing.catalog.application.port.CouponRepositoryPort;
@@ -39,7 +40,7 @@ public class CancelReservationApplicationService implements CancelReservationUse
     private final ReservationPaymentGuardPort paymentGuard;
 
     @Override
-    public void cancelReservation(CancelReservationCommand command) {
+    public CancelOutcome cancelReservation(CancelReservationCommand command) {
         ticketRepositoryPort.lockReservation(command.reservationId());
         List<Ticket> reservedTickets = ticketRepositoryPort.findByReservationId(command.reservationId()).stream()
                 .filter(ticket -> ticket.getStatus() == TicketStatus.RESERVED)
@@ -47,10 +48,10 @@ public class CancelReservationApplicationService implements CancelReservationUse
         if (reservedTickets.isEmpty()) {
             log.info("Reservation {} has no tickets still RESERVED - already resolved or unknown, ignoring",
                     command.reservationId());
-            return;
+            return CancelOutcome.NOTHING_TO_RELEASE;
         }
         if (!command.ignorePaymentGuard() && paymentGuard.protectsFromCancellation(command.reservationId())) {
-            return;
+            return CancelOutcome.PROTECTED;
         }
 
         UUID ticketTypeId = reservedTickets.get(0).getTicketTypeId();
@@ -77,5 +78,6 @@ public class CancelReservationApplicationService implements CancelReservationUse
 
         log.info("Cancelled reservation {} ({} ticket(s)): {}",
                 command.reservationId(), reservedTickets.size(), command.reason());
+        return CancelOutcome.CANCELLED;
     }
 }

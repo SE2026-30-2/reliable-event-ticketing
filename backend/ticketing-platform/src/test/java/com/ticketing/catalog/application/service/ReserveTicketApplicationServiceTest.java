@@ -48,6 +48,9 @@ class ReserveTicketApplicationServiceTest {
     @Mock
     private com.ticketing.catalog.application.port.WaitlistRepositoryPort waitlistRepositoryPort;
 
+    @Mock
+    private com.ticketing.catalog.application.port.ReservationLockPort locks;
+
     private ReserveTicketApplicationService service;
 
     private final UUID ticketTypeId = UUID.randomUUID();
@@ -55,7 +58,7 @@ class ReserveTicketApplicationServiceTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        service = new ReserveTicketApplicationService(ticketTypeRepositoryPort, ticketRepositoryPort, outboxEventPublisherPort, eventRepositoryPort, couponRepositoryPort, waitlistRepositoryPort, java.time.Clock.systemUTC());
+        service = new ReserveTicketApplicationService(ticketTypeRepositoryPort, ticketRepositoryPort, outboxEventPublisherPort, eventRepositoryPort, couponRepositoryPort, waitlistRepositoryPort, java.time.Clock.systemUTC(), locks);
         Field field = ReserveTicketApplicationService.class.getDeclaredField("reservationExpiryMinutes");
         field.setAccessible(true);
         field.set(service, 10L);
@@ -85,24 +88,29 @@ class ReserveTicketApplicationServiceTest {
 
     private void openEvent() {
         Instant now = Instant.now();
-        when(eventRepositoryPort.findByEventId(eventId)).thenReturn(Optional.of(
+        when(eventRepositoryPort.lockShared(eventId)).thenReturn(Optional.of(
                 com.ticketing.catalog.domain.model.Event.builder().eventId(eventId).name("E")
                         .startsAt(now.plusSeconds(3600)).endsAt(now.plusSeconds(7200))
                         .status(com.ticketing.catalog.domain.model.EventStatus.PUBLISHED).build()));
     }
 
     @Test
-    void refusesToSellForADraftOrOverEvent() {
+    void aDraftEventIsHiddenSoItIsA404ButCancelledOrFinishedEventsAreA409() {
         Instant now = Instant.now();
-        when(ticketTypeRepositoryPort.findByTicketTypeIdForUpdate(ticketTypeId)).thenReturn(Optional.of(ticketTypeWith(10, 0, 0)));
         org.mockito.Mockito.lenient().when(ticketTypeRepositoryPort.findPreviewByTicketTypeId(ticketTypeId)).thenReturn(Optional.of(new TicketTypeRepositoryPort.TicketTypePreview(eventId, 1)));
-        when(eventRepositoryPort.findByEventId(eventId)).thenReturn(Optional.of(
-                com.ticketing.catalog.domain.model.Event.builder().eventId(eventId).name("E")
-                        .startsAt(now.plusSeconds(3600)).endsAt(now.plusSeconds(7200))
-                        .status(com.ticketing.catalog.domain.model.EventStatus.DRAFT).build()));
-
-        assertThatThrownBy(() -> service.reserveTickets(new ReserveTicketCommand("o@example.com", ticketTypeId, 1, "A", "a@example.com")))
-                .isInstanceOf(com.ticketing.catalog.domain.exception.EventNotOpenException.class);
+        for (var status : new com.ticketing.catalog.domain.model.EventStatus[] {
+                com.ticketing.catalog.domain.model.EventStatus.DRAFT, com.ticketing.catalog.domain.model.EventStatus.CANCELLED,
+                com.ticketing.catalog.domain.model.EventStatus.COMPLETED}) {
+            when(eventRepositoryPort.lockShared(eventId)).thenReturn(Optional.of(
+                    com.ticketing.catalog.domain.model.Event.builder().eventId(eventId).name("E")
+                            .startsAt(now.plusSeconds(3600)).endsAt(now.plusSeconds(7200)).status(status).build()));
+            var thrown = assertThatThrownBy(() -> service.reserveTickets(new ReserveTicketCommand("o@example.com", ticketTypeId, 1, "A", "a@example.com")));
+            if (status == com.ticketing.catalog.domain.model.EventStatus.DRAFT) {
+                thrown.isInstanceOf(com.ticketing.catalog.domain.exception.TicketTypeNotFoundException.class);
+            } else {
+                thrown.isInstanceOf(com.ticketing.catalog.domain.exception.EventNotOpenException.class);
+            }
+        }
         verify(ticketTypeRepositoryPort, never()).save(any());
     }
 
@@ -155,6 +163,8 @@ class ReserveTicketApplicationServiceTest {
 
     @Test
     void refusesToHoldMoreThanTheCapForOneEmailWithoutTouchingTheTicketTypeLock() {
+        openEvent();
+        when(ticketTypeRepositoryPort.findPreviewByTicketTypeId(ticketTypeId)).thenReturn(Optional.of(new TicketTypeRepositoryPort.TicketTypePreview(eventId, 1)));
         when(ticketRepositoryPort.countActiveReservationsByOwner("hoarder@example.com")).thenReturn(9L);
 
         assertThatThrownBy(() -> service.reserveTickets(new ReserveTicketCommand("Hoarder@Example.com", ticketTypeId, 2, "H", "someone-else@example.com")))
@@ -162,6 +172,36 @@ class ReserveTicketApplicationServiceTest {
 
         verify(ticketTypeRepositoryPort, never()).findByTicketTypeIdForUpdate(any()); // the lock is never taken
         verifyNoMoreInteractions(outboxEventPublisherPort);
+    }
+
+    @Test
+    void takesTheAccountLockBeforeTheEventGateAndCountsPhysicalTicketsWithCheckedMath() {
+        openEvent();
+        when(ticketTypeRepositoryPort.findPreviewByTicketTypeId(ticketTypeId)).thenReturn(Optional.of(new TicketTypeRepositoryPort.TicketTypePreview(eventId, 4)));
+        when(ticketRepositoryPort.countActiveReservationsByOwner("o@example.com")).thenReturn(7L);
+
+        // 1 bundle of 4 on top of 7 held = 11 physical tickets > 10: a quantity counts bundles x bundleSize, not reservations
+        assertThatThrownBy(() -> service.reserveTickets(new ReserveTicketCommand(" O@Example.com ", ticketTypeId, 1, "A", "a@example.com")))
+                .isInstanceOf(com.ticketing.catalog.domain.exception.TooManyActiveReservationsException.class);
+
+        var order = org.mockito.Mockito.inOrder(locks, eventRepositoryPort);
+        order.verify(locks).applyLockTimeout();
+        order.verify(locks).lockAccount("o@example.com"); // A strictly before G/L1
+        order.verify(eventRepositoryPort).lockShared(eventId);
+    }
+
+    @Test
+    void aClosedEventIsA409EvenWhenTheAccountIsAlsoOverItsCap() {
+        Instant now = Instant.now();
+        when(ticketTypeRepositoryPort.findPreviewByTicketTypeId(ticketTypeId)).thenReturn(Optional.of(new TicketTypeRepositoryPort.TicketTypePreview(eventId, 1)));
+        when(eventRepositoryPort.lockShared(eventId)).thenReturn(Optional.of(
+                com.ticketing.catalog.domain.model.Event.builder().eventId(eventId).name("E")
+                        .startsAt(now.plusSeconds(3600)).endsAt(now.plusSeconds(7200))
+                        .status(com.ticketing.catalog.domain.model.EventStatus.CANCELLED).build()));
+
+        assertThatThrownBy(() -> service.reserveTickets(new ReserveTicketCommand("o@example.com", ticketTypeId, 99, "A", "a@example.com")))
+                .isInstanceOf(com.ticketing.catalog.domain.exception.EventNotOpenException.class);
+        verify(ticketRepositoryPort, never()).countActiveReservationsByOwner(any());
     }
 
     @Test

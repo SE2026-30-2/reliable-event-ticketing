@@ -89,7 +89,11 @@ public class WaitlistApplicationService implements WaitlistUseCase {
             entry.setStatus(WaitlistStatus.CANCELLED);
         } else if (entry.getStatus() == WaitlistStatus.OFFERED) {
             // Declining an offer gives its held tickets straight back to the next in line.
-            cancelReservationUseCase.cancelReservation(new CancelReservationCommand(entry.getReservationId(), "waitlist offer declined"));
+            var outcome = cancelReservationUseCase.cancelReservation(new CancelReservationCommand(entry.getReservationId(), "waitlist offer declined"));
+            if (outcome == com.ticketing.catalog.application.port.CancelOutcome.PROTECTED) {
+                // A payment is in flight or captured: the offer cannot be declined, and the entry must stay OFFERED.
+                throw new WaitlistException("This offer is already being paid for and cannot be declined");
+            }
             entry.setStatus(WaitlistStatus.CANCELLED);
         } else {
             throw new WaitlistException("This entry is already " + entry.getStatus());

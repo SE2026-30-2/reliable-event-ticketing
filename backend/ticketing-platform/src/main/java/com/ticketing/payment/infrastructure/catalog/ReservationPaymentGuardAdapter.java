@@ -17,11 +17,19 @@ public class ReservationPaymentGuardAdapter implements ReservationPaymentGuardPo
 
     private final PaymentRequestRepositoryPort paymentRequestRepositoryPort;
 
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
+
     @Override
     public boolean protectsFromCancellation(UUID reservationId) {
         return paymentRequestRepositoryPort.findStatusByReservationId(reservationId)
                 .filter(status -> status == PaymentStatus.PENDING || status == PaymentStatus.COMPLETED)
                 .isPresent();
+    }
+
+    @Override
+    public java.util.Optional<String> paymentStatus(UUID reservationId) {
+        return paymentRequestRepositoryPort.findStatusByReservationId(reservationId).map(Enum::name);
     }
 
     @Override
@@ -34,6 +42,25 @@ public class ReservationPaymentGuardAdapter implements ReservationPaymentGuardPo
     @Override
     public boolean markCapturedForRefund(UUID reservationId, String reason) {
         return paymentRequestRepositoryPort.markRefundRequiredIfCaptured(reservationId, reason);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<HoldCandidate> findReleasableHolds(Instant now, long afterAnchorId, int limit) {
+        List<Object[]> rows = entityManager.createNativeQuery("""
+                SELECT t.reservation_id, MIN(t.id) AS anchor_id
+                FROM tickets t JOIN events e ON e.event_id = t.event_id
+                WHERE t.status = 'RESERVED' AND t.reservation_id IS NOT NULL
+                  AND (t.reservation_expires_at <= ?1 OR e.status = 'CANCELLED')
+                  AND NOT EXISTS (SELECT 1 FROM payment_requests p WHERE p.reservation_id = t.reservation_id
+                                  AND p.status IN ('PENDING', 'COMPLETED'))
+                GROUP BY t.reservation_id
+                HAVING MIN(t.id) > ?2
+                ORDER BY anchor_id
+                LIMIT ?3
+                """)
+                .setParameter(1, now).setParameter(2, afterAnchorId).setParameter(3, limit).getResultList();
+        return rows.stream().map(r -> new HoldCandidate((UUID) r[0], ((Number) r[1]).longValue())).toList();
     }
 
     @Override

@@ -36,5 +36,8 @@ public interface WaitlistRepositoryPort {
 
     List<WaitlistEntry> findByStatus(WaitlistStatus status);
 
+    /** Ids only: no entity enters the persistence context before its row lock is taken. */
+    List<UUID> findEntryIdsByStatus(WaitlistStatus status);
+
     List<WaitlistEntry> findByOwner(String ownerEmail, int limit);
 }

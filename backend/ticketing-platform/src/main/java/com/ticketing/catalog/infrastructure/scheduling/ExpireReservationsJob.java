@@ -1,14 +1,11 @@
 package com.ticketing.catalog.infrastructure.scheduling;
 
-import com.ticketing.catalog.application.port.CancelReservationCommand;
-import com.ticketing.catalog.application.port.CancelReservationUseCase;
 import com.ticketing.catalog.application.port.ConfirmReservationCommand;
 import com.ticketing.catalog.application.port.ConfirmReservationUseCase;
 import com.ticketing.catalog.application.port.RefundReservationUseCase;
 import com.ticketing.catalog.application.port.ReservationPaymentGuardPort;
 import com.ticketing.catalog.application.port.ReservationPaymentGuardPort.ReservationCandidate;
-import com.ticketing.catalog.application.port.TicketRepositoryPort;
-import com.ticketing.catalog.domain.model.Ticket;
+import com.ticketing.catalog.application.service.ReservationExpiryService;
 import com.ticketing.shared.application.IdBatchCursor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,10 +13,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
-import java.util.List;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Sweeps RESERVED tickets whose reservation window lapsed with no payment outcome ever arriving
@@ -33,25 +27,51 @@ import java.util.stream.Collectors;
 public class ExpireReservationsJob {
 
     private static final int RECOVERY_BATCH_SIZE = 32;
-    private final TicketRepositoryPort ticketRepositoryPort;
-    private final CancelReservationUseCase cancelReservationUseCase;
+    private final ReservationExpiryService expiry;
     private final ReservationPaymentGuardPort payments;
     private final ConfirmReservationUseCase confirmReservation;
     private final RefundReservationUseCase refundReservation;
     private final IdBatchCursor issuanceCursor = new IdBatchCursor(RECOVERY_BATCH_SIZE);
     private final IdBatchCursor revocationCursor = new IdBatchCursor(RECOVERY_BATCH_SIZE);
 
+    @org.springframework.beans.factory.annotation.Value("${ticketing.reservation.expiry-batch-size:50}")
+    private int batchSize = 50;
+
+    @org.springframework.beans.factory.annotation.Value("${ticketing.reservation.expiry-max-batches-per-run:20}")
+    private int maxBatchesPerRun = 20;
+
+    /** Bounded, keyset-paged sweep; each hold is released in its own transaction and a failing one never blocks the rest. */
     @Scheduled(fixedDelay = 60_000)
     public void expireStaleReservations() {
-        List<Ticket> expired = ticketRepositoryPort.findExpiredReservations(Instant.now());
-        if (expired.isEmpty()) {
-            return;
+        int released = 0;
+        int skipped = 0;
+        int failed = 0;
+        long after = 0;
+        for (int batch = 0; batch < maxBatchesPerRun; batch++) {
+            var candidates = expiry.candidates(after, batchSize);
+            if (candidates.isEmpty()) {
+                break;
+            }
+            for (var candidate : candidates) {
+                after = Math.max(after, candidate.anchorId());
+                try {
+                    if (expiry.releaseIfEligible(candidate.reservationId()) == ReservationExpiryService.Result.RELEASED) {
+                        released++;
+                    } else {
+                        skipped++;
+                    }
+                } catch (RuntimeException e) {
+                    failed++;
+                    log.warn("Could not release reservation {}", candidate.reservationId(), e);
+                }
+            }
+            if (candidates.size() < batchSize) {
+                break;
+            }
         }
-        Set<UUID> reservationIds = expired.stream().map(Ticket::getReservationId).collect(Collectors.toSet());
-        for (UUID reservationId : reservationIds) {
-            cancelReservationUseCase.cancelReservation(new CancelReservationCommand(reservationId, "reservation expired"));
+        if (released + skipped + failed > 0) {
+            log.info("Expiry sweep: released {}, skipped {}, failed {}", released, skipped, failed);
         }
-        log.info("Checked {} expired reservation(s) ({} ticket(s))", reservationIds.size(), expired.size());
     }
 
     @Scheduled(fixedDelay = 60_000, initialDelay = 60_000, scheduler = "catalogRecoveryScheduler")

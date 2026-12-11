@@ -28,6 +28,13 @@ public interface SpringDataTicketJpaRepository extends JpaRepository<TicketEntit
             nativeQuery = true)
     Optional<Long> lockReservation(@Param("reservationId") UUID reservationId);
 
+    @Query(value = """
+            SELECT EXISTS (SELECT 1 FROM tickets WHERE reservation_id = :reservationId)
+               AND NOT EXISTS (SELECT 1 FROM tickets WHERE reservation_id = :reservationId
+                               AND (owner_email IS NULL OR lower(owner_email) <> lower(:ownerEmail)))
+            """, nativeQuery = true)
+    boolean isReservationOwnedBy(@Param("reservationId") UUID reservationId, @Param("ownerEmail") String ownerEmail);
+
     boolean existsByReservationIdAndStatus(UUID reservationId, String status);
 
     boolean existsByEventId(UUID eventId);
@@ -38,7 +45,9 @@ public interface SpringDataTicketJpaRepository extends JpaRepository<TicketEntit
     @Query("SELECT t.reservationId FROM TicketEntity t WHERE t.ticketId = :ticketId")
     Optional<UUID> findReservationIdByTicketId(@Param("ticketId") UUID ticketId);
 
-    long countByOwnerEmailIgnoreCaseAndStatus(String ownerEmail, String status);
+    /** Physical tickets in the given status for a normalized owner; matches idx_tickets_reserved_owner (lower(owner_email)). */
+    @Query("SELECT COUNT(t) FROM TicketEntity t WHERE lower(t.ownerEmail) = :ownerEmail AND t.status = :status")
+    long countByNormalizedOwnerAndStatus(@Param("ownerEmail") String ownerEmail, @Param("status") String status);
 
     Page<TicketEntity> findByOwnerEmailIgnoreCase(String ownerEmail, Pageable pageable);
 

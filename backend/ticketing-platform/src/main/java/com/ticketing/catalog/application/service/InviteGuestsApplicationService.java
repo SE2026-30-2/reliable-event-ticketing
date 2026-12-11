@@ -40,6 +40,7 @@ public class InviteGuestsApplicationService implements InviteGuestsUseCase {
 
     private final TicketTypeRepositoryPort ticketTypeRepositoryPort;
     private final TicketRepositoryPort ticketRepositoryPort;
+    private final com.ticketing.catalog.application.port.WaitlistRepositoryPort waitlistRepositoryPort;
     private final EventRepositoryPort eventRepositoryPort;
     private final QrPayloadSignerPort qrPayloadSignerPort;
     private final OutboxEventPublisherPort outboxEventPublisherPort;
@@ -76,6 +77,14 @@ public class InviteGuestsApplicationService implements InviteGuestsUseCase {
         if (!type.hasRemainingQuota(n)) {
             throw new TicketTypeSoldOutException(type.getTicketTypeId(), n,
                     type.getQuota() - type.getIssuedCount() - type.getReservedCount());
+        }
+        // AC-GST-01-05: quota that is free belongs first to the people already waiting for it (same rule as a public
+        // reservation). All-or-none: nothing has been written yet, so a refusal leaves quota and tickets untouched.
+        int remaining = type.getQuota() - type.getIssuedCount() - type.getReservedCount();
+        long waiting = waitlistRepositoryPort.sumWaitingQuantityFitting(type.getTicketTypeId(), remaining / type.getBundleSize())
+                * type.getBundleSize();
+        if (waiting > 0 && remaining - waiting < n) {
+            throw new TicketTypeSoldOutException(type.getTicketTypeId(), n, (int) Math.max(0, remaining - waiting));
         }
 
         Instant now = clock.instant();

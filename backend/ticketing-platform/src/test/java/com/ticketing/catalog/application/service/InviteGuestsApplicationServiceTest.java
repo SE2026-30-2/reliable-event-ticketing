@@ -40,6 +40,7 @@ class InviteGuestsApplicationServiceTest {
 
     @Mock private TicketTypeRepositoryPort types;
     @Mock private TicketRepositoryPort tickets;
+    @Mock private com.ticketing.catalog.application.port.WaitlistRepositoryPort waitlist;
     @Mock private EventRepositoryPort events;
     @Mock private QrPayloadSignerPort signer;
     @Mock private OutboxEventPublisherPort outbox;
@@ -51,7 +52,7 @@ class InviteGuestsApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new InviteGuestsApplicationService(types, tickets, events, signer, outbox, java.time.Clock.systemUTC());
+        service = new InviteGuestsApplicationService(types, tickets, waitlist, events, signer, outbox, java.time.Clock.systemUTC());
         Instant now = Instant.now();
         type = TicketType.builder().ticketTypeId(typeId).eventId(eventId).quota(5).issuedCount(1).reservedCount(1)
                 .validFrom(now).validUntil(now.plusSeconds(86400)).maxEntries(2).build();
@@ -112,5 +113,26 @@ class InviteGuestsApplicationServiceTest {
         type.setEventId(UUID.randomUUID());
         when(types.findByTicketTypeIdForUpdate(typeId)).thenReturn(Optional.of(type));
         assertThatThrownBy(() -> service.inviteGuests(cmd(new Guest("A", "a@x.com")))).isInstanceOf(TicketTypeNotFoundException.class);
+    }
+
+    @Test
+    void tcGst0105_quotaFreedForTheWaitlistIsNotGivenAwayToGuestsAllOrNone() {
+        happyStubs();                       // quota 5, issued 1, reserved 1 -> 3 free
+        when(waitlist.sumWaitingQuantityFitting(typeId, 3)).thenReturn(2L); // two seats are owed to people in line
+        assertThatThrownBy(() -> service.inviteGuests(cmd(new Guest("A", "a@x.com"), new Guest("B", "b@x.com"))))
+                .isInstanceOf(TicketTypeSoldOutException.class);
+        verify(tickets, never()).save(any());
+        verify(outbox, never()).publish(any(), any(), any(), any());
+        assertThat(type.getIssuedCount()).isEqualTo(1);
+    }
+
+    @Test
+    void guestsMayTakeWhatIsLeftAfterTheWaitlistShare() {
+        happyStubs();
+        when(waitlist.sumWaitingQuantityFitting(typeId, 3)).thenReturn(2L); // 3 free - 2 owed = 1 available
+        when(signer.sign(any())).thenReturn("qr");
+        when(tickets.save(any(Ticket.class))).thenAnswer(inv -> inv.getArgument(0));
+        assertThat(service.inviteGuests(cmd(new Guest("A", "a@x.com")))).hasSize(1);
+        assertThat(type.getIssuedCount()).isEqualTo(2);
     }
 }

@@ -51,6 +51,11 @@ public class TicketRepositoryAdapter implements TicketRepositoryPort {
     }
 
     @Override
+    public boolean isReservationOwnedBy(UUID reservationId, String ownerEmail) {
+        return ownerEmail != null && jpaRepository.isReservationOwnedBy(reservationId, ownerEmail.trim());
+    }
+
+    @Override
     public boolean hasReservedTickets(UUID reservationId) {
         return jpaRepository.existsByReservationIdAndStatus(reservationId, TicketStatus.RESERVED.name());
     }
@@ -78,7 +83,7 @@ public class TicketRepositoryAdapter implements TicketRepositoryPort {
 
     @Override
     public long countActiveReservationsByOwner(String ownerEmail) {
-        return jpaRepository.countByOwnerEmailIgnoreCaseAndStatus(ownerEmail, TicketStatus.RESERVED.name());
+        return jpaRepository.countByNormalizedOwnerAndStatus(ownerEmail.trim().toLowerCase(), TicketStatus.RESERVED.name());
     }
 
     @Override

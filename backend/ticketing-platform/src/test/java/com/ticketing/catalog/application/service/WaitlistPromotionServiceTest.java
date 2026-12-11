@@ -111,7 +111,10 @@ class WaitlistPromotionServiceTest {
         lapsed.setReservationId(UUID.randomUUID());
         WaitlistEntry open = entry(WaitlistStatus.OFFERED);
         open.setReservationId(UUID.randomUUID());
-        when(waitlist.findByStatus(WaitlistStatus.OFFERED)).thenReturn(List.of(paid, lapsed, open));
+        when(waitlist.findEntryIdsByStatus(WaitlistStatus.OFFERED)).thenReturn(List.of(paid.getEntryId(), lapsed.getEntryId(), open.getEntryId()));
+        for (WaitlistEntry e : List.of(paid, lapsed, open)) {
+            when(waitlist.findByEntryIdForUpdate(e.getEntryId())).thenReturn(Optional.of(e));
+        }
         when(tickets.findByReservationId(paid.getReservationId())).thenReturn(List.of(Ticket.builder().status(TicketStatus.ISSUED).build()));
         when(tickets.findByReservationId(lapsed.getReservationId())).thenReturn(List.of(Ticket.builder().status(TicketStatus.CANCELLED).build()));
         when(tickets.findByReservationId(open.getReservationId())).thenReturn(List.of(Ticket.builder().status(TicketStatus.RESERVED).build()));
@@ -126,7 +129,7 @@ class WaitlistPromotionServiceTest {
     @Test
     void giveUpOnlyTouchesEntriesStillWaiting() {
         WaitlistEntry e = entry(WaitlistStatus.WAITING);
-        when(waitlist.findByEntryId(e.getEntryId())).thenReturn(Optional.of(e));
+        when(waitlist.findByEntryIdForUpdate(e.getEntryId())).thenReturn(Optional.of(e));
         service().giveUp(e.getEntryId(), "event closed");
         assertThat(e.getStatus()).isEqualTo(WaitlistStatus.EXPIRED);
         assertThat(e.getFailureReason()).isEqualTo("event closed");

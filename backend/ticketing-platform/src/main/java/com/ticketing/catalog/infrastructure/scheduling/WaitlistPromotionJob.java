@@ -2,6 +2,7 @@ package com.ticketing.catalog.infrastructure.scheduling;
 
 import com.ticketing.catalog.application.service.WaitlistPromotionService;
 import com.ticketing.catalog.domain.exception.TicketTypeSoldOutException;
+import com.ticketing.catalog.domain.exception.TooManyActiveReservationsException;
 import com.ticketing.catalog.domain.model.WaitlistEntry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +32,11 @@ public class WaitlistPromotionJob {
                     promotion.promote(entry.getEntryId());
                 } catch (TicketTypeSoldOutException stillNoRoom) {
                     // keeps its place; a smaller entry behind it may still fit
+                } catch (TooManyActiveReservationsException overCapForNow) {
+                    // F04-22/BATCH-04: a full account cap is temporary (holds expire or get paid) - keep the place in line.
+                    log.info("Waitlist entry {} kept: its account is at the reservation cap for now", entry.getEntryId());
+                } catch (org.springframework.dao.PessimisticLockingFailureException busy) {
+                    log.info("Waitlist entry {} kept: lock wait exceeded, will retry next run", entry.getEntryId());
                 } catch (RuntimeException unservable) {
                     log.warn("Dropping waitlist entry {}: {}", entry.getEntryId(), unservable.getMessage());
                     promotion.giveUp(entry.getEntryId(), unservable.getMessage());

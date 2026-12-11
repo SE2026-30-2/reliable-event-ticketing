@@ -27,6 +27,12 @@ public interface TicketRepositoryPort {
     /** Lock the reservation's first ticket until the surrounding transaction ends. */
     void lockReservation(UUID reservationId);
 
+    /**
+     * True when the reservation has tickets and every one belongs to {@code ownerEmail}. Scalar query: no Ticket entity
+     * enters the persistence context, so a later lockReservation + findByReservationId reads fresh state, never a stale copy.
+     */
+    boolean isReservationOwnedBy(UUID reservationId, String ownerEmail);
+
     boolean hasReservedTickets(UUID reservationId);
 
     Optional<UUID> findReservationIdByTicketId(UUID ticketId);

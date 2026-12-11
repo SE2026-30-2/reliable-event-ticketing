@@ -31,12 +31,20 @@ class CouponApplicationServiceTest {
 
     @Mock private CouponRepositoryPort coupons;
     @Mock private TicketTypeRepositoryPort types;
+    @Mock private com.ticketing.catalog.application.port.EventRepositoryPort events;
+
+    private void publishedEvent() {
+        var now = java.time.Instant.now();
+        org.mockito.Mockito.lenient().when(events.findByEventId(eventId)).thenReturn(Optional.of(com.ticketing.catalog.domain.model.Event.builder()
+                .eventId(eventId).status(com.ticketing.catalog.domain.model.EventStatus.PUBLISHED).startsAt(now.plusSeconds(60)).endsAt(now.plusSeconds(3600)).build()));
+    }
 
     private final UUID eventId = UUID.randomUUID();
     private final UUID typeId = UUID.randomUUID();
 
     private CouponApplicationService service() {
-        return new CouponApplicationService(coupons, types);
+        publishedEvent();
+        return new CouponApplicationService(coupons, types, events, java.time.Clock.systemUTC());
     }
 
     private CreateCouponCommand create(String code, CouponType type, long value, UUID ticketTypeId) {
@@ -93,5 +101,20 @@ class CouponApplicationServiceTest {
         when(types.findByTicketTypeId(typeId)).thenReturn(Optional.of(TicketType.builder().ticketTypeId(typeId).eventId(eventId).priceCents(2_000).bundleSize(1).build()));
         when(coupons.findByEventIdAndCode(eventId, "NOPE")).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service().quote(typeId, 1, "nope")).isInstanceOf(InvalidCouponException.class).hasMessageContaining("unknown");
+    }
+
+    @Test
+    void quoteForADraftCancelledOrFinishedEventLooksLikeAMissingTicketType() {
+        var now = java.time.Instant.now();
+        when(types.findByTicketTypeId(typeId)).thenReturn(Optional.of(TicketType.builder().ticketTypeId(typeId).eventId(eventId).priceCents(2_000).bundleSize(1).build()));
+        var service = service();
+        for (var status : new com.ticketing.catalog.domain.model.EventStatus[] {com.ticketing.catalog.domain.model.EventStatus.DRAFT, com.ticketing.catalog.domain.model.EventStatus.CANCELLED}) {
+            when(events.findByEventId(eventId)).thenReturn(Optional.of(com.ticketing.catalog.domain.model.Event.builder().eventId(eventId).status(status)
+                    .startsAt(now.plusSeconds(60)).endsAt(now.plusSeconds(3600)).build()));
+            assertThatThrownBy(() -> service.quote(typeId, 1, null)).isInstanceOf(com.ticketing.catalog.domain.exception.TicketTypeNotFoundException.class);
+        }
+        when(events.findByEventId(eventId)).thenReturn(Optional.of(com.ticketing.catalog.domain.model.Event.builder().eventId(eventId)
+                .status(com.ticketing.catalog.domain.model.EventStatus.PUBLISHED).startsAt(now.minusSeconds(7200)).endsAt(now.minusSeconds(3600)).build()));
+        assertThatThrownBy(() -> service.quote(typeId, 1, null)).isInstanceOf(com.ticketing.catalog.domain.exception.TicketTypeNotFoundException.class);
     }
 }

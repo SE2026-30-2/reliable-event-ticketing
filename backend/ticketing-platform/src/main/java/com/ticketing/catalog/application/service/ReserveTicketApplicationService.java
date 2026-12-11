@@ -1,5 +1,6 @@
 package com.ticketing.catalog.application.service;
 
+import com.ticketing.catalog.application.port.ReservationLockPort;
 import com.ticketing.catalog.application.port.ReservationResult;
 import com.ticketing.catalog.application.port.ReserveTicketCommand;
 import com.ticketing.catalog.application.port.ReserveTicketUseCase;
@@ -58,6 +59,7 @@ public class ReserveTicketApplicationService implements ReserveTicketUseCase {
     private final CouponRepositoryPort couponRepositoryPort;
     private final WaitlistRepositoryPort waitlistRepositoryPort;
     private final java.time.Clock clock;
+    private final ReservationLockPort locks;
 
     /** Cap on tickets one buyer account may hold RESERVED at once - the buyer endpoints are anonymous, so
      * without this one address could lock up an entire ticket type for the whole hold window. */
@@ -69,37 +71,38 @@ public class ReserveTicketApplicationService implements ReserveTicketUseCase {
 
     @Override
     public ReservationResult reserveTickets(ReserveTicketCommand command) {
-        // Checked before taking the ticket-type row lock: a rejected abuser must not queue behind (or hold up) real buyers.
+        // D-11: bound every lock wait of this transaction (-> 503 and a clean rollback, never a false business conflict).
+        locks.applyLockTimeout();
         String owner = command.ownerEmail().trim().toLowerCase();
         // Scalar projection only: no TicketType entity enters the persistence context before its row lock (F04-03).
-        var preview = ticketTypeRepositoryPort.findPreviewByTicketTypeId(command.ticketTypeId()).orElse(null);
-        int previewBundle = preview == null ? 1 : preview.bundleSize();
-        int ticketCount = command.quantity() * Math.max(1, previewBundle);
-        long active = ticketRepositoryPort.countActiveReservationsByOwner(owner);
-        if (active + ticketCount > maxActivePerEmail) {
-            throw new TooManyActiveReservationsException(maxActivePerEmail);
-        }
-
-        // Lock order: L1 (event, FOR SHARE) before L3 (ticket type) - never the reverse, so a queued cancel/edit
-        // (FOR NO KEY UPDATE) cannot form a cycle with us. The event is read first from the unlocked preview.
-        if (preview != null) {
-            eventRepositoryPort.lockShared(preview.eventId())
-                    .orElseThrow(() -> new TicketTypeNotFoundException(command.ticketTypeId()));
-        }
-        TicketType ticketType = ticketTypeRepositoryPort.findByTicketTypeIdForUpdate(command.ticketTypeId())
+        var preview = ticketTypeRepositoryPort.findPreviewByTicketTypeId(command.ticketTypeId())
                 .orElseThrow(() -> new TicketTypeNotFoundException(command.ticketTypeId()));
-        if (preview == null || !preview.eventId().equals(ticketType.getEventId())) {
+
+        // Lock hierarchy: L0 (waitlist entry, held by the promoter) -> A (account) -> G/L1 (event) -> L3 (ticket type).
+        // A serialises every path that can raise this account's RESERVED count; the cap itself is evaluated later, at
+        // its place in the validation precedence (404 -> 409 lifecycle/window -> 429 cap -> 409 quota -> 409 waitlist -> 400 coupon).
+        locks.lockAccount(owner);
+        var event = eventRepositoryPort.lockShared(preview.eventId())
+                .orElseThrow(() -> new TicketTypeNotFoundException(command.ticketTypeId()));
+        // D-09: a DRAFT event is hidden from buyers - it must look exactly like a missing one (404), not leak as a 409.
+        if (event.getStatus() == com.ticketing.catalog.domain.model.EventStatus.DRAFT) {
             throw new TicketTypeNotFoundException(command.ticketTypeId());
         }
-        ticketCount = command.quantity() * ticketType.getBundleSize();
-
-        // Sales are only open for a PUBLISHED event that has not ended (drafts and cancelled events are closed).
-        var event = eventRepositoryPort.findByEventId(ticketType.getEventId())
-                .orElseThrow(() -> new TicketTypeNotFoundException(command.ticketTypeId()));
         Instant now = clock.instant();
         if (!event.isOpenForSales(now)) {
             throw new EventNotOpenException(event.getEventId());
         }
+        assertWithinAccountCap(owner, command.quantity(), preview.bundleSize());
+
+        TicketType ticketType = ticketTypeRepositoryPort.findByTicketTypeIdForUpdate(command.ticketTypeId())
+                .orElseThrow(() -> new TicketTypeNotFoundException(command.ticketTypeId()));
+        if (!preview.eventId().equals(ticketType.getEventId())) {
+            throw new TicketTypeNotFoundException(command.ticketTypeId());
+        }
+        if (ticketType.getBundleSize() != preview.bundleSize()) { // edited between preview and lock: re-judge the cap
+            assertWithinAccountCap(owner, command.quantity(), ticketType.getBundleSize());
+        }
+        int ticketCount = Math.multiplyExact(command.quantity(), ticketType.getBundleSize());
 
         if (!ticketType.hasRemainingQuota(ticketCount)) {
             int remaining = ticketType.getQuota() - ticketType.getIssuedCount() - ticketType.getReservedCount();
@@ -145,6 +148,15 @@ public class ReserveTicketApplicationService implements ReserveTicketUseCase {
         log.info("Reserved {} ticket(s) of type {} under reservation {}{}", ticketCount, ticketType.getTicketTypeId(), reservationId,
                 coupon == null ? "" : " with coupon " + coupon.getCode());
         return new ReservationResult(reservationId, reserved, price.totalCents(), price.discountCents());
+    }
+
+    /** The cap counts physical RESERVED tickets of the account (not reservations or bundles); caller holds lock A. */
+    private void assertWithinAccountCap(String owner, int quantity, int bundleSize) {
+        long wanted = Math.multiplyExact((long) quantity, (long) Math.max(1, bundleSize));
+        long active = ticketRepositoryPort.countActiveReservationsByOwner(owner);
+        if (Math.addExact(active, wanted) > maxActivePerEmail) {
+            throw new TooManyActiveReservationsException(maxActivePerEmail);
+        }
     }
 
     private Ticket reserveOne(TicketType ticketType, ReserveTicketCommand command, UUID reservationId,

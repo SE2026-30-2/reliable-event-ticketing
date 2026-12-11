@@ -28,7 +28,7 @@ public class Ticket {
     private String statusReason;
     /** Groups every ticket created by one reserve call - what a payment outcome correlates against. */
     private UUID reservationId;
-    /** Null once the ticket leaves RESERVED (issued, cancelled, or otherwise terminal). */
+    /** Deadline set when the hold was created. It is kept as history after the ticket leaves RESERVED (issued or cancelled); it only matters while status is RESERVED. */
     private Instant reservationExpiresAt;
     /** Null until the ticket is ISSUED - a RESERVED ticket has no issuance moment yet. */
     private Instant issuedAt;

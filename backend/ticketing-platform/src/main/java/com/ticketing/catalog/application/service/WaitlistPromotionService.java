@@ -88,7 +88,8 @@ public class WaitlistPromotionService {
     /** The entry can never be fulfilled (event closed, account over its hold cap...): take it off the list. */
     @Transactional
     public void giveUp(UUID entryId, String reason) {
-        waitlistRepositoryPort.findByEntryId(entryId).filter(e -> e.getStatus() == WaitlistStatus.WAITING).ifPresent(e -> {
+        // L0: lock the entry so a concurrent leave/promote cannot be overwritten with a stale status.
+        waitlistRepositoryPort.findByEntryIdForUpdate(entryId).filter(e -> e.getStatus() == WaitlistStatus.WAITING).ifPresent(e -> {
             e.setStatus(WaitlistStatus.EXPIRED);
             e.setFailureReason(reason.length() > 250 ? reason.substring(0, 250) : reason);
             waitlistRepositoryPort.save(e);
@@ -99,7 +100,13 @@ public class WaitlistPromotionService {
     @Transactional
     public int settleOffers() {
         int settled = 0;
-        for (WaitlistEntry entry : waitlistRepositoryPort.findByStatus(WaitlistStatus.OFFERED)) {
+        for (UUID entryId : waitlistRepositoryPort.findEntryIdsByStatus(WaitlistStatus.OFFERED)) {
+            // L0 before looking at the hold: a leave() in flight must not be overwritten by this sweep.
+            WaitlistEntry entry = waitlistRepositoryPort.findByEntryIdForUpdate(entryId)
+                    .filter(e -> e.getStatus() == WaitlistStatus.OFFERED).orElse(null);
+            if (entry == null) {
+                continue;
+            }
             List<Ticket> tickets = ticketRepositoryPort.findByReservationId(entry.getReservationId());
             boolean anyIssued = tickets.stream().anyMatch(t -> t.getStatus() == TicketStatus.ISSUED);
             boolean stillHeld = tickets.stream().anyMatch(t -> t.getStatus() == TicketStatus.RESERVED);

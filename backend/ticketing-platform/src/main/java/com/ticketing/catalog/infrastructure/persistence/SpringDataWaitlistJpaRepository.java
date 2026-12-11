@@ -39,5 +39,8 @@ public interface SpringDataWaitlistJpaRepository extends JpaRepository<WaitlistE
 
     List<WaitlistEntryEntity> findByStatus(String status);
 
+    @Query("SELECT w.entryId FROM WaitlistEntryEntity w WHERE w.status = :status")
+    List<UUID> findEntryIdsByStatus(@Param("status") String status);
+
     List<WaitlistEntryEntity> findByOwnerEmailOrderByCreatedAtDesc(String ownerEmail, Pageable pageable);
 }

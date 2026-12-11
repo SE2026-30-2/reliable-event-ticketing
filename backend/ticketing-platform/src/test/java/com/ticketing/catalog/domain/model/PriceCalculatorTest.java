@@ -41,11 +41,38 @@ class PriceCalculatorTest {
     }
 
     @Test
-    void aBundleSplitsItsUnitPriceAcrossItsTicketsToTheExactCent() {
-        var r = PriceCalculator.price(1_000, 3, 2, null); // 1000 / 3 = 333 remainder 1
+    void aReservationsTotalIsSplitAcrossAllItsTicketsToTheExactCent() {
+        var r = PriceCalculator.price(1_000, 3, 2, null); // total 2000 over 6 tickets: base 333, first 2 carry +1 (PD-16)
         assertThat(r.ticketCount()).isEqualTo(6);
-        assertThat(r.perTicketCents()).containsExactly(334L, 333L, 333L, 334L, 333L, 333L);
+        assertThat(r.perTicketCents()).containsExactly(334L, 334L, 333L, 333L, 333L, 333L);
         assertThat(r.perTicketCents().stream().mapToLong(Long::longValue).sum()).isEqualTo(r.totalCents()).isEqualTo(2_000);
+    }
+
+    @Test
+    void tcMon06CanonicalPd16Allocation() {
+        var r = PriceCalculator.price(10_001, 2, 2, null);
+        assertThat(r.totalCents()).isEqualTo(20_002);
+        assertThat(r.perTicketCents()).containsExactly(5_001L, 5_001L, 5_000L, 5_000L);
+        assertThat(r.perTicketCents()).isNotEqualTo(java.util.List.of(5_001L, 5_000L, 5_001L, 5_000L));
+    }
+
+    @Test
+    void percentDiscountNeverOverflowsAndIsFlooredPerUnit() {
+        long huge = Long.MAX_VALUE / 3;
+        assertThat(coupon(CouponType.PERCENT, 100).discountFor(huge)).isEqualTo(huge);
+        assertThat(coupon(CouponType.PERCENT, 33).discountFor(1_999)).isEqualTo(659); // floor(659.67)
+    }
+
+    @Test
+    void overflowIsAnErrorNotAWrongPrice() {
+        assertThatThrownBy(() -> PriceCalculator.price(Long.MAX_VALUE / 2 + 1, 1, 2, null)).isInstanceOf(ArithmeticException.class);
+    }
+
+    @Test
+    void freeReservationAllocatesZeroToEveryTicket() {
+        var r = PriceCalculator.price(0, 4, 2, null);
+        assertThat(r.perTicketCents()).containsOnly(0L).hasSize(8);
+        assertThat(r.totalCents()).isZero();
     }
 
     @Test

@@ -37,7 +37,7 @@ public class GetReservationPaymentApplicationService implements GetReservationPa
             throw new ReservationNotPayableException(reservationId, "the event was cancelled");
         }
         Instant now = clock.instant();
-        if (reserved.stream().anyMatch(t -> t.getReservationExpiresAt() != null && t.getReservationExpiresAt().isBefore(now))) {
+        if (reserved.stream().anyMatch(t -> t.getReservationExpiresAt() != null && !now.isBefore(t.getReservationExpiresAt()))) {
             throw new ReservationNotPayableException(reservationId, "the reservation has expired");
         }
 

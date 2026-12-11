@@ -33,6 +33,8 @@ public class CouponApplicationService implements ManageCouponsUseCase, QuoteTick
 
     private final CouponRepositoryPort couponRepositoryPort;
     private final TicketTypeRepositoryPort ticketTypeRepositoryPort;
+    private final com.ticketing.catalog.application.port.EventRepositoryPort eventRepositoryPort;
+    private final java.time.Clock clock;
 
     @Override
     public Coupon createCoupon(CreateCouponCommand c) {
@@ -88,12 +90,17 @@ public class CouponApplicationService implements ManageCouponsUseCase, QuoteTick
     public PriceQuote quote(UUID ticketTypeId, int quantity, String couponCode) {
         TicketType type = ticketTypeRepositoryPort.findByTicketTypeId(ticketTypeId)
                 .orElseThrow(() -> new TicketTypeNotFoundException(ticketTypeId));
+        // The quote is public: it must not reveal prices or coupon codes of drafts, cancelled or finished events (same 404 as a missing type).
+        Instant now = clock.instant();
+        eventRepositoryPort.findByEventId(type.getEventId())
+                .filter(event -> event.getStatus() == com.ticketing.catalog.domain.model.EventStatus.PUBLISHED && event.isTimeEligible(now))
+                .orElseThrow(() -> new TicketTypeNotFoundException(ticketTypeId));
         Coupon coupon = null;
         String applied = null;
         if (couponCode != null && !couponCode.isBlank()) {
             coupon = couponRepositoryPort.findByEventIdAndCode(type.getEventId(), couponCode.trim().toUpperCase(Locale.ROOT))
                     .orElseThrow(() -> new InvalidCouponException("unknown code"));
-            coupon.assertUsableFor(type, Instant.now());
+            coupon.assertUsableFor(type, now);
             applied = coupon.getCode();
         }
         PriceCalculator.Result price = PriceCalculator.price(type.getPriceCents(), type.getBundleSize(), quantity, coupon);

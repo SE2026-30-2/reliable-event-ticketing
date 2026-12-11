@@ -55,7 +55,10 @@ public class Coupon {
 
     /** What this coupon takes off one unit priced {@code unitPriceCents}; never more than the price. */
     public long discountFor(long unitPriceCents) {
-        long off = discountType == CouponType.PERCENT ? unitPriceCents * discountValue / 100 : discountValue;
+        // floor(p * v / 100) without overflowing p * v: p = 100q + r  =>  q*v + floor(r*v/100)
+        long off = discountType == CouponType.PERCENT
+                ? Math.addExact(Math.multiplyExact(unitPriceCents / 100, discountValue), (unitPriceCents % 100) * discountValue / 100)
+                : discountValue;
         return Math.min(off, unitPriceCents);
     }
 }
