@@ -213,7 +213,7 @@ check(
 )
 
 check("30 unique business rules", len({r["id"] for r in read_json("business-rules.json")["rules"]}) == 30)
-gap_template = read_json("codex-handoff/gap-analysis-template.json")
+gap_template = read_json("ai-handoff/gap-analysis-template.json")
 layer_set = {"DB", "BE", "API", "WEB", "MOBILE", "QA"}
 check(
     "420 exact FR/layer skeleton rows, all UNKNOWN",
@@ -268,7 +268,7 @@ except ImportError:
 else:
     try:
         jsonschema.validate(
-            gap_template, read_json("codex-handoff/gap-analysis.schema.json")
+            gap_template, read_json("ai-handoff/gap-analysis.schema.json")
         )
     except Exception as error:  # schema errors should be visible as a failed check
         schema_status = "FAIL"

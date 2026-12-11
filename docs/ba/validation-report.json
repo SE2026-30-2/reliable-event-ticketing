@@ -110,8 +110,8 @@
     },
     {
       "check": "Gap JSON Schema validation",
-      "status": "SKIPPED",
-      "details": "jsonschema package is unavailable (ModuleNotFoundError)."
+      "status": "PASS",
+      "details": "Template validates against the checked-in JSON Schema."
     },
     {
       "check": "Manifest counts match canonical",
@@ -134,13 +134,13 @@
       "details": ""
     }
   ],
-  "passed": 25,
+  "passed": 26,
   "failed": 0,
-  "skipped": 1,
+  "skipped": 0,
   "total": 26,
   "schema_validation": {
-    "status": "SKIPPED",
-    "details": "jsonschema package is unavailable (ModuleNotFoundError)."
+    "status": "PASS",
+    "details": "Template validates against the checked-in JSON Schema."
   },
-  "result": "PASS_WITH_SKIPS"
+  "result": "PASS"
 }

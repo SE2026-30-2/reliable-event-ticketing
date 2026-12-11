@@ -12,7 +12,7 @@
 5. [Screens](09-Data-Screens.md), [data dictionary](25-Data-Dictionary.md), [validation/errors](26-Validation-Errors.md), [contract deltas](27-Contract-Delta.md).
 6. [AC](06-Acceptance.md), [backlog](07-Backlog.md), [RTM](08-RTM.md), [quality protocols](24-Quality-Acceptance.md), [UAT](15-UAT-Execution.md).
 7. [Scope gaps](19-Scope-Gaps.md), [change control](11-Change-Review.md), [AI evidence](10-AI-Evidence.md), [review](21-v20-Review.md), [change history](28-v21-Change-History.md).
-8. [Codex audit spec](codex-handoff/01-AUDIT-SPECIFICATION.md), [read-only prompt](codex-handoff/02-AUDIT-PROMPT.md). Later implementation and verification prompts are separate and require appropriate authorization.
+8. [Codex audit spec](ai-handoff/01-AUDIT-SPECIFICATION.md), [read-only prompt](ai-handoff/02-AUDIT-PROMPT.md). Later implementation and verification prompts are separate and require appropriate authorization.
 
 ## Lecture 03 Lab 1 trace
 | Required output (slide24) | Document / evidence |
@@ -28,7 +28,7 @@ Lecture03 slide16 quality review in 21-v20-Review; slide18 traceability through 
 ## Machine-readable files
 - [requirements.json](requirements.json): canonical 70 FR, 277 AC, 12 NFR and 18 decisions. v2.1.1 adds ten identity AC while preserving all existing FR/AC IDs.
 - [features.json](features.json), [machine-readable-ac.json](machine-readable-ac.json), [business-rules.json](business-rules.json), [permissions.json](permissions.json), [requirements-traceability.csv](requirements-traceability.csv). Projections; avoid editing independently.
-- [gap template](codex-handoff/gap-analysis-template.json) and [schema](codex-handoff/gap-analysis.schema.json): 70×6 initial layer rows UNKNOWN, AC/NFR NOT_RUN. Not audit output.
+- [gap template](ai-handoff/gap-analysis-template.json) and [schema](ai-handoff/gap-analysis.schema.json): 70×6 initial layer rows UNKNOWN, AC/NFR NOT_RUN. Not audit output.
 - `python3 docs/ba/validate_baseline.py` from repository root (or `python3 validate_baseline.py` here) checks internal IDs, projection consistency, link targets, manifest and initial statuses; not application tests.
 
 ## Integrity tooling patch 2.0.1
