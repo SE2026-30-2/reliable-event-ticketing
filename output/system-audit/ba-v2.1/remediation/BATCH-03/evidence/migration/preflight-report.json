@@ -1,0 +1,45 @@
+{
+  "generatedAt": "2026-12-10T16:21:15Z",
+  "mode": "READ-ONLY (default_transaction_read_only=on) against main ticketing_platform",
+  "flywayMaxApplied": 13,
+  "cancelColumnsPresent": 0,
+  "counts": {
+    "events": 3,
+    "ticket_types": 6,
+    "tickets": 29,
+    "payment_requests": 10,
+    "coupons": 0,
+    "waitlist_entries": 0
+  },
+  "guardViolations": {
+    "unsupported_status": 0,
+    "unsupported_category": 0,
+    "ends_not_after_starts": 0,
+    "negative_price": 0,
+    "empty_validity_window": 0,
+    "ticket_type_name_over_120": 0
+  },
+  "categoryBackfill": {
+    "nullCategoryRows": 0
+  },
+  "eventsByStatus": {
+    "PUBLISHED": 3
+  },
+  "eventsByCategory": {
+    "MUSIC": 1,
+    "SPORTS": 1,
+    "SEMINAR": 1
+  },
+  "paymentsByStatusProvider": [
+    {
+      "status": "FAILED",
+      "provider": "MOCK",
+      "count": 2
+    },
+    {
+      "status": "COMPLETED",
+      "provider": "MOCK",
+      "count": 8
+    }
+  ]
+}

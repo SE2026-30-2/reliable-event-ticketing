@@ -1,0 +1,454 @@
+{
+ "generatedAt": "2026-12-11T00:48:23.176905+07:00",
+ "columns": [
+  [
+   "event_images",
+   "image_id",
+   "uuid",
+   "NO",
+   ""
+  ],
+  [
+   "event_images",
+   "content_type",
+   "character varying",
+   "NO",
+   ""
+  ],
+  [
+   "event_images",
+   "content",
+   "bytea",
+   "YES",
+   ""
+  ],
+  [
+   "event_images",
+   "created_at",
+   "timestamp with time zone",
+   "NO",
+   "CURRENT_TIMESTAMP"
+  ],
+  [
+   "event_images",
+   "status",
+   "character varying",
+   "NO",
+   "'LEGACY'::character varying"
+  ],
+  [
+   "event_images",
+   "bucket",
+   "character varying",
+   "YES",
+   ""
+  ],
+  [
+   "event_images",
+   "object_key",
+   "character varying",
+   "YES",
+   ""
+  ],
+  [
+   "event_images",
+   "thumbnail_object_key",
+   "character varying",
+   "YES",
+   ""
+  ],
+  [
+   "event_images",
+   "size_bytes",
+   "bigint",
+   "YES",
+   ""
+  ],
+  [
+   "event_images",
+   "thumbnail_size_bytes",
+   "bigint",
+   "YES",
+   ""
+  ],
+  [
+   "event_images",
+   "sha256",
+   "character",
+   "YES",
+   ""
+  ],
+  [
+   "event_images",
+   "thumbnail_sha256",
+   "character",
+   "YES",
+   ""
+  ],
+  [
+   "event_images",
+   "original_filename",
+   "character varying",
+   "YES",
+   ""
+  ],
+  [
+   "event_images",
+   "uploaded_by",
+   "character varying",
+   "YES",
+   ""
+  ],
+  [
+   "event_images",
+   "updated_at",
+   "timestamp with time zone",
+   "NO",
+   "CURRENT_TIMESTAMP"
+  ],
+  [
+   "events",
+   "id",
+   "bigint",
+   "NO",
+   "nextval('events_id_seq'::regclass)"
+  ],
+  [
+   "events",
+   "event_id",
+   "uuid",
+   "NO",
+   "gen_random_uuid()"
+  ],
+  [
+   "events",
+   "name",
+   "character varying",
+   "NO",
+   ""
+  ],
+  [
+   "events",
+   "venue",
+   "character varying",
+   "YES",
+   ""
+  ],
+  [
+   "events",
+   "starts_at",
+   "timestamp with time zone",
+   "NO",
+   ""
+  ],
+  [
+   "events",
+   "ends_at",
+   "timestamp with time zone",
+   "NO",
+   ""
+  ],
+  [
+   "events",
+   "status",
+   "character varying",
+   "NO",
+   "'DRAFT'::character varying"
+  ],
+  [
+   "events",
+   "created_at",
+   "timestamp with time zone",
+   "NO",
+   "now()"
+  ],
+  [
+   "events",
+   "organizer_id",
+   "character varying",
+   "YES",
+   ""
+  ],
+  [
+   "events",
+   "description",
+   "text",
+   "YES",
+   ""
+  ],
+  [
+   "events",
+   "banner_url",
+   "character varying",
+   "YES",
+   ""
+  ],
+  [
+   "events",
+   "category",
+   "character varying",
+   "NO",
+   "'OTHER'::character varying"
+  ],
+  [
+   "events",
+   "sales_start_at",
+   "timestamp with time zone",
+   "YES",
+   ""
+  ],
+  [
+   "events",
+   "sales_end_at",
+   "timestamp with time zone",
+   "YES",
+   ""
+  ],
+  [
+   "events",
+   "cancelled_at",
+   "timestamp with time zone",
+   "YES",
+   ""
+  ],
+  [
+   "events",
+   "cancel_reason",
+   "character varying",
+   "YES",
+   ""
+  ],
+  [
+   "events",
+   "cancelled_by",
+   "character varying",
+   "YES",
+   ""
+  ],
+  [
+   "ticket_types",
+   "id",
+   "bigint",
+   "NO",
+   "nextval('ticket_types_id_seq'::regclass)"
+  ],
+  [
+   "ticket_types",
+   "ticket_type_id",
+   "uuid",
+   "NO",
+   "gen_random_uuid()"
+  ],
+  [
+   "ticket_types",
+   "event_id",
+   "uuid",
+   "NO",
+   ""
+  ],
+  [
+   "ticket_types",
+   "name",
+   "character varying",
+   "NO",
+   ""
+  ],
+  [
+   "ticket_types",
+   "price_cents",
+   "bigint",
+   "NO",
+   "0"
+  ],
+  [
+   "ticket_types",
+   "quota",
+   "integer",
+   "NO",
+   ""
+  ],
+  [
+   "ticket_types",
+   "issued_count",
+   "integer",
+   "NO",
+   "0"
+  ],
+  [
+   "ticket_types",
+   "reserved_count",
+   "integer",
+   "NO",
+   "0"
+  ],
+  [
+   "ticket_types",
+   "valid_from",
+   "timestamp with time zone",
+   "NO",
+   ""
+  ],
+  [
+   "ticket_types",
+   "valid_until",
+   "timestamp with time zone",
+   "NO",
+   ""
+  ],
+  [
+   "ticket_types",
+   "created_at",
+   "timestamp with time zone",
+   "NO",
+   "now()"
+  ],
+  [
+   "ticket_types",
+   "max_entries",
+   "integer",
+   "NO",
+   "1"
+  ],
+  [
+   "ticket_types",
+   "bundle_size",
+   "integer",
+   "NO",
+   "1"
+  ]
+ ],
+ "checkConstraints": [
+  [
+   "events",
+   "chk_events_cancel_metadata",
+   "t",
+   "CHECK ((((status)::text = 'CANCELLED'::text) OR ((cancelled_at IS NULL) AND (cancel_reason IS NULL) AND (cancelled_by IS NULL))))"
+  ],
+  [
+   "events",
+   "chk_events_category",
+   "t",
+   "CHECK (((category)::text = ANY ((ARRAY['MUSIC'::character varying, 'SPORTS'::character varying, 'SEMINAR'::character varying, 'ARTS'::character varying, 'COMMUNITY'::character varying, 'OTHER'::character varying])::text[])))"
+  ],
+  [
+   "events",
+   "chk_events_status",
+   "t",
+   "CHECK (((status)::text = ANY ((ARRAY['DRAFT'::character varying, 'PUBLISHED'::character varying, 'CANCELLED'::character varying, 'COMPLETED'::character varying])::text[])))"
+  ],
+  [
+   "events",
+   "chk_events_window",
+   "t",
+   "CHECK ((ends_at > starts_at))"
+  ],
+  [
+   "events",
+   "event_sales_window",
+   "t",
+   "CHECK ((((sales_start_at IS NULL) AND (sales_end_at IS NULL)) OR ((sales_start_at IS NOT NULL) AND (sales_end_at IS NOT NULL) AND (sales_end_at > sales_start_at) AND (sales_end_at <= ends_at))))"
+  ],
+  [
+   "ticket_types",
+   "chk_bundle_size",
+   "t",
+   "CHECK (((bundle_size >= 1) AND (bundle_size <= 20)))"
+  ],
+  [
+   "ticket_types",
+   "chk_issued_plus_reserved_le_quota",
+   "t",
+   "CHECK (((issued_count + reserved_count) <= quota))"
+  ],
+  [
+   "ticket_types",
+   "chk_max_entries",
+   "t",
+   "CHECK (((max_entries >= 1) AND (max_entries <= 50)))"
+  ],
+  [
+   "ticket_types",
+   "chk_quota_nonneg",
+   "t",
+   "CHECK ((quota >= 0))"
+  ],
+  [
+   "ticket_types",
+   "chk_reserved_nonneg",
+   "t",
+   "CHECK ((reserved_count >= 0))"
+  ],
+  [
+   "ticket_types",
+   "chk_ticket_types_price",
+   "t",
+   "CHECK ((price_cents >= 0))"
+  ],
+  [
+   "ticket_types",
+   "chk_ticket_types_window",
+   "t",
+   "CHECK ((valid_until > valid_from))"
+  ],
+  [
+   "event_images",
+   "chk_event_images_ready",
+   "t",
+   "CHECK ((((status)::text <> 'READY'::text) OR ((size_bytes > 0) AND (sha256 IS NOT NULL) AND (thumbnail_object_key IS NOT NULL) AND (thumbnail_size_bytes > 0) AND (thumbnail_sha256 IS NOT NULL))))"
+  ],
+  [
+   "event_images",
+   "chk_event_images_status",
+   "t",
+   "CHECK (((status)::text = ANY ((ARRAY['LEGACY'::character varying, 'PENDING'::character varying, 'READY'::character varying, 'FAILED'::character varying])::text[])))"
+  ],
+  [
+   "event_images",
+   "chk_event_images_storage",
+   "t",
+   "CHECK (((((status)::text = 'LEGACY'::text) AND (content IS NOT NULL)) OR (((status)::text <> 'LEGACY'::text) AND (content IS NULL) AND (bucket IS NOT NULL) AND (object_key IS NOT NULL))))"
+  ]
+ ],
+ "indexes": [
+  [
+   "event_images",
+   "event_images_pkey"
+  ],
+  [
+   "event_images",
+   "idx_event_images_unfinished"
+  ],
+  [
+   "events",
+   "events_event_id_key"
+  ],
+  [
+   "events",
+   "events_pkey"
+  ],
+  [
+   "events",
+   "idx_events_organizer"
+  ],
+  [
+   "events",
+   "idx_events_organizer_lower"
+  ],
+  [
+   "events",
+   "idx_events_public"
+  ],
+  [
+   "ticket_types",
+   "idx_ticket_types_event"
+  ],
+  [
+   "ticket_types",
+   "ticket_types_pkey"
+  ],
+  [
+   "ticket_types",
+   "ticket_types_ticket_type_id_key"
+  ]
+ ]
+}

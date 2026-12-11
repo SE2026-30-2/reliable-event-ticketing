@@ -1,0 +1,330 @@
+{
+  "capturedAt": "2026-12-10T16:21:23Z",
+  "flywayVersions": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+  ],
+  "columns": [
+    {
+      "table": "events",
+      "column": "id",
+      "type": "bigint",
+      "maxLength": null,
+      "nullable": "NO",
+      "default": "nextval('events_id_seq'::regclass)"
+    },
+    {
+      "table": "events",
+      "column": "event_id",
+      "type": "uuid",
+      "maxLength": null,
+      "nullable": "NO",
+      "default": "gen_random_uuid()"
+    },
+    {
+      "table": "events",
+      "column": "name",
+      "type": "character varying",
+      "maxLength": 255,
+      "nullable": "NO",
+      "default": null
+    },
+    {
+      "table": "events",
+      "column": "venue",
+      "type": "character varying",
+      "maxLength": 255,
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "table": "events",
+      "column": "starts_at",
+      "type": "timestamp with time zone",
+      "maxLength": null,
+      "nullable": "NO",
+      "default": null
+    },
+    {
+      "table": "events",
+      "column": "ends_at",
+      "type": "timestamp with time zone",
+      "maxLength": null,
+      "nullable": "NO",
+      "default": null
+    },
+    {
+      "table": "events",
+      "column": "status",
+      "type": "character varying",
+      "maxLength": 20,
+      "nullable": "NO",
+      "default": "'DRAFT'::character varying"
+    },
+    {
+      "table": "events",
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "maxLength": null,
+      "nullable": "NO",
+      "default": "now()"
+    },
+    {
+      "table": "events",
+      "column": "organizer_id",
+      "type": "character varying",
+      "maxLength": 255,
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "table": "events",
+      "column": "description",
+      "type": "text",
+      "maxLength": null,
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "table": "events",
+      "column": "banner_url",
+      "type": "character varying",
+      "maxLength": 500,
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "table": "events",
+      "column": "category",
+      "type": "character varying",
+      "maxLength": 40,
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "table": "events",
+      "column": "sales_start_at",
+      "type": "timestamp with time zone",
+      "maxLength": null,
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "table": "events",
+      "column": "sales_end_at",
+      "type": "timestamp with time zone",
+      "maxLength": null,
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "table": "ticket_types",
+      "column": "id",
+      "type": "bigint",
+      "maxLength": null,
+      "nullable": "NO",
+      "default": "nextval('ticket_types_id_seq'::regclass)"
+    },
+    {
+      "table": "ticket_types",
+      "column": "ticket_type_id",
+      "type": "uuid",
+      "maxLength": null,
+      "nullable": "NO",
+      "default": "gen_random_uuid()"
+    },
+    {
+      "table": "ticket_types",
+      "column": "event_id",
+      "type": "uuid",
+      "maxLength": null,
+      "nullable": "NO",
+      "default": null
+    },
+    {
+      "table": "ticket_types",
+      "column": "name",
+      "type": "character varying",
+      "maxLength": 100,
+      "nullable": "NO",
+      "default": null
+    },
+    {
+      "table": "ticket_types",
+      "column": "price_cents",
+      "type": "bigint",
+      "maxLength": null,
+      "nullable": "NO",
+      "default": "0"
+    },
+    {
+      "table": "ticket_types",
+      "column": "quota",
+      "type": "integer",
+      "maxLength": null,
+      "nullable": "NO",
+      "default": null
+    },
+    {
+      "table": "ticket_types",
+      "column": "issued_count",
+      "type": "integer",
+      "maxLength": null,
+      "nullable": "NO",
+      "default": "0"
+    },
+    {
+      "table": "ticket_types",
+      "column": "reserved_count",
+      "type": "integer",
+      "maxLength": null,
+      "nullable": "NO",
+      "default": "0"
+    },
+    {
+      "table": "ticket_types",
+      "column": "valid_from",
+      "type": "timestamp with time zone",
+      "maxLength": null,
+      "nullable": "NO",
+      "default": null
+    },
+    {
+      "table": "ticket_types",
+      "column": "valid_until",
+      "type": "timestamp with time zone",
+      "maxLength": null,
+      "nullable": "NO",
+      "default": null
+    },
+    {
+      "table": "ticket_types",
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "maxLength": null,
+      "nullable": "NO",
+      "default": "now()"
+    },
+    {
+      "table": "ticket_types",
+      "column": "max_entries",
+      "type": "integer",
+      "maxLength": null,
+      "nullable": "NO",
+      "default": "1"
+    },
+    {
+      "table": "ticket_types",
+      "column": "bundle_size",
+      "type": "integer",
+      "maxLength": null,
+      "nullable": "NO",
+      "default": "1"
+    }
+  ],
+  "constraints": [
+    {
+      "table": "events",
+      "name": "event_sales_window",
+      "definition": "CHECK ((((sales_start_at IS NULL) AND (sales_end_at IS NULL)) OR ((sales_start_at IS NOT NULL) AND (sales_end_at IS NOT NULL) AND (sales_end_at > sales_start_at) AND (sales_end_at <= ends_at))))"
+    },
+    {
+      "table": "events",
+      "name": "events_event_id_key",
+      "definition": "UNIQUE (event_id)"
+    },
+    {
+      "table": "events",
+      "name": "events_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table": "ticket_types",
+      "name": "chk_bundle_size",
+      "definition": "CHECK (((bundle_size >= 1) AND (bundle_size <= 20)))"
+    },
+    {
+      "table": "ticket_types",
+      "name": "chk_issued_plus_reserved_le_quota",
+      "definition": "CHECK (((issued_count + reserved_count) <= quota))"
+    },
+    {
+      "table": "ticket_types",
+      "name": "chk_max_entries",
+      "definition": "CHECK (((max_entries >= 1) AND (max_entries <= 50)))"
+    },
+    {
+      "table": "ticket_types",
+      "name": "chk_quota_nonneg",
+      "definition": "CHECK ((quota >= 0))"
+    },
+    {
+      "table": "ticket_types",
+      "name": "chk_reserved_nonneg",
+      "definition": "CHECK ((reserved_count >= 0))"
+    },
+    {
+      "table": "ticket_types",
+      "name": "ticket_types_event_id_fkey",
+      "definition": "FOREIGN KEY (event_id) REFERENCES events(event_id)"
+    },
+    {
+      "table": "ticket_types",
+      "name": "ticket_types_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table": "ticket_types",
+      "name": "ticket_types_ticket_type_id_key",
+      "definition": "UNIQUE (ticket_type_id)"
+    }
+  ],
+  "indexes": [
+    {
+      "table": "events",
+      "name": "events_event_id_key",
+      "definition": "CREATE UNIQUE INDEX events_event_id_key ON public.events USING btree (event_id)"
+    },
+    {
+      "table": "events",
+      "name": "events_pkey",
+      "definition": "CREATE UNIQUE INDEX events_pkey ON public.events USING btree (id)"
+    },
+    {
+      "table": "events",
+      "name": "idx_events_organizer",
+      "definition": "CREATE INDEX idx_events_organizer ON public.events USING btree (organizer_id)"
+    },
+    {
+      "table": "events",
+      "name": "idx_events_public",
+      "definition": "CREATE INDEX idx_events_public ON public.events USING btree (status, ends_at)"
+    },
+    {
+      "table": "ticket_types",
+      "name": "idx_ticket_types_event",
+      "definition": "CREATE INDEX idx_ticket_types_event ON public.ticket_types USING btree (event_id)"
+    },
+    {
+      "table": "ticket_types",
+      "name": "ticket_types_pkey",
+      "definition": "CREATE UNIQUE INDEX ticket_types_pkey ON public.ticket_types USING btree (id)"
+    },
+    {
+      "table": "ticket_types",
+      "name": "ticket_types_ticket_type_id_key",
+      "definition": "CREATE UNIQUE INDEX ticket_types_ticket_type_id_key ON public.ticket_types USING btree (ticket_type_id)"
+    }
+  ]
+}

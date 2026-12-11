@@ -1,0 +1,47 @@
+DO
+ALTER TABLE
+UPDATE 0
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+APPLY_OK
+Output format is unaligned.
+?column?|?column?
+constraints_validated|events.chk_events_cancel_metadata validated=true
+constraints_validated|events.chk_events_category validated=true
+constraints_validated|events.chk_events_status validated=true
+constraints_validated|events.chk_events_window validated=true
+constraints_validated|ticket_types.chk_bundle_size validated=true
+constraints_validated|ticket_types.chk_issued_plus_reserved_le_quota validated=true
+constraints_validated|ticket_types.chk_max_entries validated=true
+constraints_validated|ticket_types.chk_quota_nonneg validated=true
+constraints_validated|ticket_types.chk_reserved_nonneg validated=true
+constraints_validated|ticket_types.chk_ticket_types_price validated=true
+constraints_validated|ticket_types.chk_ticket_types_window validated=true
+(11 rows)
+?column?|count|count|count
+events|3|0|0
+(1 row)
+?column?|count
+ticket_types|6
+(1 row)
+?column?|count
+tickets|29
+(1 row)
+?column?|character_maximum_length
+name_len|120
+(1 row)
+?column?|indexname
+index|idx_events_organizer_lower
+(1 row)
+BEGIN
+UPDATE 6
+?column?|count
+ticket_types_update_ok|6
+(1 row)
+ROLLBACK
+psql:/tmp/post.sql:14: NOTICE:  price<0 rejected
+psql:/tmp/post.sql:14: NOTICE:  cancel metadata on non-cancelled rejected
+DO

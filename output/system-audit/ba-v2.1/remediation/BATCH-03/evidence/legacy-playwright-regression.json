@@ -1,0 +1,13 @@
+{
+  "generatedAt": "2026-12-11",
+  "method": "Legacy BATCH-02 Playwright suites executed on the final working tree and, earlier, on the committed baseline e9d5445 (git archive extract on a separate port).",
+  "suites": {
+    "regression config (auth incl. live ADMIN login, buyer-flow, payment-vnpay, hardware-checkin, navigation, permissions, screen14-18)": "114 passed",
+    "screen13": "10 passed",
+    "BATCH-03 live": "29 passed"
+  },
+  "openPreExisting": 0,
+  "baselineFailures": 7,
+  "note": "The 7 failures present at baseline were analysed individually (docs/qa/batch-03/legacy-playwright-disposition.md): all stale fixtures against hardened BATCH-02 behaviour; no product defect; fixtures corrected without weakening security assertions. Three further regressions caused by BATCH-03 (permissions query string, buyer mock ignoring server-side filters, event-card selector) were fixed earlier.",
+  "additionalBatch03DrivenUpdates": "navigation (2), screen14 (9), screen15 (2): fixtures updated to the BATCH-03 contract (paged server-side list, minimal PATCH, public /home, cancel reason, relative banner, fallback label); see docs/qa/batch-03/legacy-playwright-disposition.md"
+}

@@ -1,0 +1,341 @@
+{
+  "generatedAt": "2026-12-11T06:12:59.363Z",
+  "baseline": "BA v2.1.1 / BATCH-03 (Standard Dataset v2.0)",
+  "note": "Captured from the running React Web app over the real dataset. Test-created ZZ-E2E records are removed afterwards. No credentials/tokens are rendered.",
+  "environment": "local dev: Web 5173, Identity 8087, Ticketing 8091, RustFS object storage, PostgreSQL",
+  "screenshots": [
+    {
+      "id": "WEB03-01",
+      "scenario": "Homepage populated with real catalog events (thumbnail renditions)",
+      "route": "/home",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:11:46.332Z",
+      "file": "WEB03-01-desktop.png"
+    },
+    {
+      "id": "WEB03-02",
+      "scenario": "Server-side pagination: page 2 of 3",
+      "route": "/home?page=2",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:11:46.897Z",
+      "file": "WEB03-02-desktop.png"
+    },
+    {
+      "id": "WEB03-03",
+      "scenario": "Category filter: Âm nhạc",
+      "route": "/home?category=MUSIC",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:11:48.015Z",
+      "file": "WEB03-03-desktop.png"
+    },
+    {
+      "id": "WEB03-04",
+      "scenario": "Search results for \"Marathon\"",
+      "route": "/home?q=Marathon",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:11:48.674Z",
+      "file": "WEB03-04-desktop.png"
+    },
+    {
+      "id": "WEB03-05",
+      "scenario": "Empty state for a search without results",
+      "route": "/home?q=zzzzqqqq-khong-ton-tai",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:11:49.167Z",
+      "file": "WEB03-05-desktop.png"
+    },
+    {
+      "id": "WEB03-06",
+      "scenario": "Catalog error state with retry",
+      "route": "/home",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:11:50.105Z",
+      "file": "WEB03-06-desktop.png"
+    },
+    {
+      "id": "WEB03-07",
+      "scenario": "Image fallback when the storage backend is unavailable",
+      "route": "/home",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:11:51.370Z",
+      "file": "WEB03-07-desktop.png"
+    },
+    {
+      "id": "WEB03-08",
+      "scenario": "Event detail with banner, schedule, venue and ticket types",
+      "route": "/event/a3d7fe0d-2bd6-4a97-b500-133c098fee2e",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:11:52.483Z",
+      "file": "WEB03-08-desktop.png"
+    },
+    {
+      "id": "WEB03-08",
+      "scenario": "Event detail",
+      "route": "/event/a3d7fe0d-2bd6-4a97-b500-133c098fee2e",
+      "viewport": "mobile",
+      "size": "390x844",
+      "capturedAt": "2026-12-11T06:11:53.204Z",
+      "file": "WEB03-08-mobile.png"
+    },
+    {
+      "id": "WEB03-08",
+      "scenario": "Event detail",
+      "route": "/event/a3d7fe0d-2bd6-4a97-b500-133c098fee2e",
+      "viewport": "tablet",
+      "size": "768x1024",
+      "capturedAt": "2026-12-11T06:11:52.866Z",
+      "file": "WEB03-08-tablet.png"
+    },
+    {
+      "id": "WEB03-09",
+      "scenario": "Anonymous visitor cannot open a DRAFT event",
+      "route": "/event/a433a655-9f53-4c81-828d-5ab9df594a3a",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:11:54.405Z",
+      "file": "WEB03-09-desktop.png"
+    },
+    {
+      "id": "WEB03-10",
+      "scenario": "Responsive homepage catalog",
+      "route": "/home",
+      "viewport": "mobile",
+      "size": "390x844",
+      "capturedAt": "2026-12-11T06:11:55.966Z",
+      "file": "WEB03-10-mobile.png"
+    },
+    {
+      "id": "WEB03-10",
+      "scenario": "Responsive homepage catalog",
+      "route": "/home",
+      "viewport": "tablet",
+      "size": "768x1024",
+      "capturedAt": "2026-12-11T06:11:55.350Z",
+      "file": "WEB03-10-tablet.png"
+    },
+    {
+      "id": "WEB03-11",
+      "scenario": "Organizer event list (owned events, server-side page)",
+      "route": "/manage",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:12:07.688Z",
+      "file": "WEB03-11-desktop.png"
+    },
+    {
+      "id": "WEB03-11",
+      "scenario": "Organizer event list",
+      "route": "/manage",
+      "viewport": "mobile",
+      "size": "390x844",
+      "capturedAt": "2026-12-11T06:12:08.879Z",
+      "file": "WEB03-11-mobile.png"
+    },
+    {
+      "id": "WEB03-11",
+      "scenario": "Organizer event list",
+      "route": "/manage",
+      "viewport": "tablet",
+      "size": "768x1024",
+      "capturedAt": "2026-12-11T06:12:08.527Z",
+      "file": "WEB03-11-tablet.png"
+    },
+    {
+      "id": "WEB03-12",
+      "scenario": "Organizer filter: DRAFT",
+      "route": "/manage",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:12:08.163Z",
+      "file": "WEB03-12-desktop.png"
+    },
+    {
+      "id": "WEB03-13",
+      "scenario": "Invalid image rejected with an error message",
+      "route": "/manage",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:12:10.788Z",
+      "file": "WEB03-13-desktop.png"
+    },
+    {
+      "id": "WEB03-14",
+      "scenario": "Create-event form with banner preview",
+      "route": "/manage",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:12:11.329Z",
+      "file": "WEB03-14-desktop.png"
+    },
+    {
+      "id": "WEB03-15",
+      "scenario": "Edit-event form with replacement banner preview",
+      "route": "/manage",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:12:13.086Z",
+      "file": "WEB03-15-desktop.png"
+    },
+    {
+      "id": "WEB03-16",
+      "scenario": "Ticket type created for the test event",
+      "route": "/manage/events/ca87c864-9d63-41dc-b9db-9f9b59b958b6?tab=types",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:12:14.838Z",
+      "file": "WEB03-16-desktop.png"
+    },
+    {
+      "id": "WEB03-17",
+      "scenario": "Event published",
+      "route": "/manage",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:12:16.675Z",
+      "file": "WEB03-17-desktop.png"
+    },
+    {
+      "id": "WEB03-18",
+      "scenario": "Storage outage: clear error, form preserved, nothing created",
+      "route": "/manage",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:12:19.006Z",
+      "file": "WEB03-18-desktop.png"
+    },
+    {
+      "id": "WEB03-19",
+      "scenario": "Cancellation dialog: reason is mandatory",
+      "route": "/manage",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:12:21.542Z",
+      "file": "WEB03-19-desktop.png"
+    },
+    {
+      "id": "WEB03-20",
+      "scenario": "Cancelled events listing",
+      "route": "/manage",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:12:22.257Z",
+      "file": "WEB03-20-desktop.png"
+    },
+    {
+      "id": "WEB03-21",
+      "scenario": "Admin: global event list with pagination",
+      "route": "/manage",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:12:24.913Z",
+      "file": "WEB03-21-desktop.png"
+    },
+    {
+      "id": "WEB03-21",
+      "scenario": "Admin event list",
+      "route": "/manage",
+      "viewport": "mobile",
+      "size": "390x844",
+      "capturedAt": "2026-12-11T06:12:26.484Z",
+      "file": "WEB03-21-mobile.png"
+    },
+    {
+      "id": "WEB03-21",
+      "scenario": "Admin event list",
+      "route": "/manage",
+      "viewport": "tablet",
+      "size": "768x1024",
+      "capturedAt": "2026-12-11T06:12:26.145Z",
+      "file": "WEB03-21-tablet.png"
+    },
+    {
+      "id": "WEB03-22",
+      "scenario": "Admin: category filter SPORTS",
+      "route": "/manage",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:12:25.297Z",
+      "file": "WEB03-22-desktop.png"
+    },
+    {
+      "id": "WEB03-23",
+      "scenario": "Admin: lifecycle filter CANCELLED",
+      "route": "/manage",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:12:25.778Z",
+      "file": "WEB03-23-desktop.png"
+    },
+    {
+      "id": "WEB03-24",
+      "scenario": "Admin: event management detail",
+      "route": "/manage/events/ca87c864-9d63-41dc-b9db-9f9b59b958b6",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:12:27.048Z",
+      "file": "WEB03-24-desktop.png"
+    },
+    {
+      "id": "WEB03-25",
+      "scenario": "Empty result for a filtered URL (q + category)",
+      "route": "/home?q=zzzzqqqq-khong-ton-tai&category=ARTS",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:12:05.697Z",
+      "file": "WEB03-25-desktop.png"
+    },
+    {
+      "id": "WEB03-26",
+      "scenario": "Edit form keeps typed values when the server refuses a locked date (409)",
+      "route": "/manage/events/6e5975d1-e530-4fef-8160-43e51ea0bdb7",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:12:31.744Z",
+      "file": "WEB03-26-desktop.png"
+    },
+    {
+      "id": "WEB03-27",
+      "scenario": "Cancel dialog responsive layout",
+      "route": "/manage",
+      "viewport": "desktop",
+      "size": "1280x900",
+      "capturedAt": "2026-12-11T06:12:47.498Z",
+      "file": "WEB03-27-desktop.png"
+    },
+    {
+      "id": "WEB03-27",
+      "scenario": "Cancel dialog responsive layout",
+      "route": "/manage",
+      "viewport": "mobile",
+      "size": "375x800",
+      "capturedAt": "2026-12-11T06:12:46.161Z",
+      "file": "WEB03-27-mobile.png"
+    },
+    {
+      "id": "WEB03-27",
+      "scenario": "Cancel dialog responsive layout",
+      "route": "/manage",
+      "viewport": "tablet",
+      "size": "768x1024",
+      "capturedAt": "2026-12-11T06:12:46.819Z",
+      "file": "WEB03-27-tablet.png"
+    },
+    {
+      "id": "WEB03-28",
+      "scenario": "Checkout of a free reservation (money presentation)",
+      "route": "/checkout/66c6b29f-a83e-4b38-ba5b-7e06e9c50dc6",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "capturedAt": "2026-12-11T06:12:55.516Z",
+      "file": "WEB03-28-desktop.png"
+    }
+  ]
+}

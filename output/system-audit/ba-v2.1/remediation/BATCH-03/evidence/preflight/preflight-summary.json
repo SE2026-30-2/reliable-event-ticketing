@@ -1,0 +1,37 @@
+{
+  "stage": "WP03-00H migration preflight",
+  "baseline_revision": "e9d5445012d3259d92dfb43406e5997957799ad8",
+  "main_database": "ticketing_platform (read-only queries only; no migration applied; Flyway still V1..V13)",
+  "isolated_databases": [
+    {"name": "bt03_preflight_20261210", "purpose": "draft V14 apply rehearsal; dropped afterwards"},
+    {"name": "bt03_guard_20261210", "purpose": "guard-and-fail negative test with one injected negative price; dropped afterwards"}
+  ],
+  "note": "Both isolated databases were created before the 'use main DB for read-only inspection' directive and were deleted. Queries in preflight-queries-pre-migration.txt were run against the guard copy before the violator was injected and are identical in outcome to the earlier run against the main-data copy.",
+  "applied_migrations": ["V1","V2","V3","V4","V5","V6","V7","V8","V9","V10","V11","V12","V13"],
+  "next_available_version": "V14",
+  "data_counts": {"events": 3, "ticket_types": 6, "tickets": 29, "tickets_issued": 12, "tickets_cancelled": 17, "payments_mock_completed": 8, "payments_mock_failed": 2, "event_images": 0, "coupons": 0, "waitlist_entries": 0},
+  "checks": {
+    "category_null": 0,
+    "unsupported_category (PD-14 set MUSIC,SPORTS,SEMINAR,ARTS,COMMUNITY,OTHER)": 0,
+    "unsupported_status": 0,
+    "legacy_cancelled_events": 0,
+    "ticket_types_negative_price_or_invalid_limits": 0,
+    "ticket_types_counter_inconsistency": 0,
+    "event_sales_window_violations": 0,
+    "events_end_not_after_start": 0,
+    "organizer_id_malformed_or_mixed_case": 0,
+    "unsafe_legacy_banner_urls": 0,
+    "orphan_ticket_types": 0,
+    "duplicate_ticket_type_names_per_event": 0,
+    "max_event_name_length": 26,
+    "max_ticket_type_name_length": 13
+  },
+  "informational": {
+    "ticket_types_with_validity_window_outside_event_window": 6,
+    "events_with_issued_or_cancelled_history": ["46d897b4-d6c6-4023-a8dc-56817e1a4733", "63633edd-03dd-45d8-8246-3cc1af6f5426", "c543a2f4-7e2b-46b9-aacb-e365156449f2"],
+    "category_name_semantic_mismatch_events": ["46d897b4-d6c6-4023-a8dc-56817e1a4733", "63633edd-03dd-45d8-8246-3cc1af6f5426"],
+    "note": "Not violations of the schema or an approved AC; see 09-Standard-Dataset-v2-Design.md (D-16)."
+  },
+  "draft_migration_rehearsal": {"result": "APPLIED_ON_ISOLATED_COPY", "constraints_validated": 11, "financial_style_update_on_all_ticket_types": "OK (6 rows)", "negative_checks": ["price<0 rejected", "cancel metadata on non-cancelled event rejected"], "guard_and_fail": "PROVEN: 'BATCH-03 guard: 1 ticket type(s) with negative price'; transaction aborted; no column added; injected row unchanged"},
+  "affected_record_identifiers": "none (no violating rows on the main-data copy)"
+}

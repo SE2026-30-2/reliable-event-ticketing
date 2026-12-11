@@ -22,19 +22,30 @@ Mọi response có header `X-Correlation-Id` (gửi header này lên để dùng
 | | Endpoint | Auth |
 |---|---|---|
 | Tạo event | `POST /api/event` | 🔑 |
-| Liệt kê công khai | `GET /api/event?q=` | 🔓 |
-| Sự kiện tôi quản lý | `GET /api/manage/events` | 🔑 (ADMIN: tất cả) |
-| Chi tiết | `GET /api/event/{eventId}` | 🔓 (nháp/đã hủy: chỉ người quản lý, còn lại `404`) |
+| Liệt kê công khai | `GET /api/event?q=&category=&page=&size=` | 🔓 |
+| Sự kiện tôi quản lý | `GET /api/manage/events?q=&status=&category=&page=&size=` | 🔑 (ADMIN: tất cả; ORGANIZER: của mình) |
+| Chi tiết | `GET /api/event/{eventId}` | 🔓 (chỉ khi `PUBLISHED` và chưa kết thúc; nháp/đã hủy/đã kết thúc: chỉ người quản lý với quyền hiện hành, còn lại `404`) |
 | Sửa / xuất bản / hủy | `PATCH /api/event/{eventId}` | 🔑 (đúng chủ) |
 
-`POST /api/event` body: `{ "name": string, "venue"?, "description"?, "bannerUrl"?, "startsAt": instant (tương lai), "endsAt": instant, "status"?: "DRAFT" | "PUBLISHED" (mặc định PUBLISHED) }` → `201`. Người tạo là chủ sự kiện (lấy từ JWT, không từ body); **email chủ không lộ trong response**:
+`POST /api/event` body: `{ "name": string (≤160 code point), "venue"? (≤200), "description"? (≤4000), "bannerUrl"?, "startsAt": instant (tương lai), "endsAt": instant (> startsAt), "status"?: "DRAFT" | "PUBLISHED" (mặc định PUBLISHED), "category"?: MUSIC | SPORTS | SEMINAR | ARTS | COMMUNITY | OTHER (mặc định OTHER), "salesStartAt"?, "salesEndAt"? (cùng có hoặc cùng không; `salesStartAt < salesEndAt ≤ endsAt`) }` → `201`. `bannerUrl`: HTTPS hợp lệ hoặc `/api/event-images/{uuid}` (≤500); `data:`, `file:`, `ftp:`, `javascript:`, `//host`, HTTP khác bị `400` (`http://localhost` chỉ khi `ticketing.catalog.banner.allow-local-http=true`, mặc định tắt). Server không tải URL. Người tạo là chủ sự kiện (lấy từ JWT, không từ body); **email chủ không lộ trong response**:
 
 ```json
 { "eventId": "uuid", "name": "Rock Night", "venue": "Hanoi Arena", "description": "…", "bannerUrl": null,
-  "startsAt": "2030-12-01T18:00:00Z", "endsAt": "2030-12-01T23:00:00Z", "status": "PUBLISHED" }
+  "startsAt": "2030-12-01T18:00:00Z", "endsAt": "2030-12-01T23:00:00Z", "status": "PUBLISHED",
+  "category": "MUSIC", "salesStartAt": null, "salesEndAt": null, "createdAt": "…", "cancelledAt": null, "cancelReason": null }
 ```
 
-`GET /api/event` chỉ trả sự kiện `PUBLISHED` chưa kết thúc, sớm nhất trước, tối đa 100; `q` lọc không phân biệt hoa thường theo tên/địa điểm (ký tự `%` `_` được thoát). `PATCH` mọi trường tùy chọn (chỉ phần gửi lên đổi); đổi trạng thái hợp lệ: `DRAFT → PUBLISHED | CANCELLED`, `PUBLISHED → CANCELLED`, còn lại `409`.
+Response không có `organizerId`/email chủ và không có người hủy. Banner cũ không an toàn (http:, javascript:…) được trả `bannerUrl = null`; giá trị trong DB không bị sửa.
+
+`GET /api/event` chỉ trả sự kiện `PUBLISHED` có `endsAt > now`, sớm nhất trước (`startsAt ASC, id ASC`). Không có `page`/`size`: mảng cũ (tối đa 100). Có `page` (từ 0) và/hoặc `size` (mặc định 20, kẹp tối đa 100): `{ content, page, size, totalElements, totalPages, first, last }`; `page < 0`, `size < 1` hoặc không phải số → `400`; trang vượt cuối → `content=[]` với `totalElements` đúng. `q` (cắt khoảng trắng, không phân biệt hoa thường, khớp tên hoặc địa điểm; `%` `_` `\` là ký tự thường), `category` (đúng tên enum viết hoa, sai → `400`). Điều kiện lọc dùng chung cho dữ liệu và tổng số.
+
+`GET /api/manage/events`: ORGANIZER chỉ thấy sự kiện của mình (so khớp email không phân biệt hoa thường), ADMIN thấy tất cả, mọi trạng thái; sắp xếp `startsAt DESC, id DESC`; `status` và `q` lọc trước khi phân trang. Không tham số: mảng cũ. USER `403`, chưa đăng nhập `401`; Identity lỗi → `503` (đóng an toàn).
+
+`PATCH /api/event/{eventId}`: mọi trường tùy chọn, chỉ phần gửi lên đổi. Đổi trạng thái hợp lệ: `DRAFT → PUBLISHED | CANCELLED`, `PUBLISHED → CANCELLED`, còn lại `409`; `status=CANCELLED` bắt buộc `cancelReason` (1..500 code point, sai → `400`); hủy lần hai là no-op (giữ nguyên `cancelledAt`/`cancelReason`/người hủy). Khi đã có bất kỳ vé nào (mọi trạng thái) `startsAt`/`endsAt` bị khóa (`409`; gửi lại đúng thời điểm cũ ở bất kỳ định dạng nào không phải thay đổi). Sự kiện đã `CANCELLED`, `COMPLETED` hoặc đã kết thúc (kể cả nháp) không sửa/xuất bản/hủy/thêm loại vé được (`409`). Lịch bán: `salesStartAt` và `salesEndAt` phải gửi cùng nhau (thiếu một mốc → `400`); `clearSalesSchedule=true` xóa lịch (không kèm mốc mới). Thời điểm làm tròn xuống micro giây. Lỗi dữ liệu → `400`, vi phạm quy tắc trạng thái → `409`, sự kiện không thuộc về bạn → `404`.
+
+### Ảnh bìa
+
+`POST /api/manage/event-images` (multipart `file`, ADMIN/ORGANIZER) → `201 Created` (header `Location` = url) `{ "url": "/api/event-images/{uuid}", "thumbnailUrl": "…?variant=thumbnail" }`; chỉ PNG/JPEG giải mã được, ≤5 MiB (vượt → `413` `ErrorResponse`), ≤20.000.000 pixel; ảnh được chuẩn hóa JPEG (banner ≤1600×900, thumbnail ≤480×270) và lưu trong object storage riêng tư. `GET /api/event-images/{uuid}[?variant=thumbnail|banner]` công khai, `X-Content-Type-Options: nosniff`, cache bất biến; id lạ → `404`; storage lỗi → `503`.
 
 ## Ticket types
 
@@ -43,7 +54,7 @@ Mọi response có header `X-Correlation-Id` (gửi header này lên để dùng
 | Tạo | `POST /api/event/{eventId}/ticket-types` | 🔑 |
 | Liệt kê | `GET /api/event/{eventId}/ticket-types` | 🔓 |
 
-Body: `{ "name", "priceCents": ≥0, "quota": ≥1, "validFrom", "validUntil", "maxEntries"?: 1..50, "bundleSize"?: 1..20 }` — `validFrom/validUntil` là khung check-in, được ký cố định vào QR của mọi vé thuộc loại này; `maxEntries` = số lượt vào mỗi vé (ký vào QR, claim `me`); `bundleSize` = số vé bán chung một đơn vị giá. **`priceCents` đếm theo 1/100 đồng** (VNPay): vé 50.000 ₫ = `5000000`. Chỉ chủ sự kiện/ADMIN tạo được (`404` nếu không). `201`:
+Body: `{ "name" (≤120 code point), "priceCents": **bắt buộc**, số nguyên 0..floor((2^53−1)/10), thiếu/âm/thập phân/chuỗi → `400`, "quota": ≥1, "validFrom", "validUntil", "maxEntries"?: 1..50, "bundleSize"?: 1..20 }` — `validUntil > validFrom` (nếu không `400`), `bundleSize ≤ quota`, giá trị ngoài miền bị `400` (không clamp); `validFrom/validUntil` là khung check-in, được ký cố định vào QR của mọi vé thuộc loại này; `maxEntries` = số lượt vào mỗi vé (ký vào QR, claim `me`); `bundleSize` = số vé bán chung một đơn vị giá. **`priceCents` đếm theo 1/100 đồng** (VNPay): vé 50.000 ₫ = `5000000`. Chỉ chủ sự kiện/ADMIN tạo được (`404` nếu không; USER `403`; chưa đăng nhập `401`); sự kiện đã hủy/hoàn tất/đã kết thúc → `409`. `201`:
 
 ```json
 { "ticketTypeId": "uuid", "eventId": "uuid", "name": "GA", "priceCents": 100000,

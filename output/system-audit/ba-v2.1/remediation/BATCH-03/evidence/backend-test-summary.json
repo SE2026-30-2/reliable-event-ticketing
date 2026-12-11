@@ -1,0 +1,1240 @@
+{
+ "executedAt": "2026-12-11 (final working tree; mvnw -B -ntp verify -Pintegration-tests BUILD SUCCESS)",
+ "command": "mvnw -B -ntp verify -Pintegration-tests (ticketing-platform); mvnw -B -ntp verify (identity-service)",
+ "ticketing": {
+  "totals": {
+   "tests": 425,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "unit": 243,
+   "integration": 182
+  },
+  "suites": [
+   {
+    "suite": "com.ticketing.TicketingPlatformApplicationTests",
+    "kind": "unit",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "contextLoads"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.application.service.CancelReservationApplicationServiceTest",
+    "kind": "unit",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "isANoOpWhenNoTicketsAreStillReserved",
+     "cancellingAReservationThatUsedACouponGivesTheRedemptionBack",
+     "expiryLeavesReservedTicketsAloneWhilePaymentProtectsThem",
+     "cancelsEveryReservedTicketAndReleasesReservedCountWithoutTouchingIssuedCount"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.application.service.ConfirmReservationApplicationServiceTest",
+    "kind": "unit",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "isANoOpWhenNoTicketsAreStillReserved",
+     "delayedCompletionCannotIssueAfterRefund",
+     "issuesEveryReservedTicketAndMovesQuotaFromReservedToIssued"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.application.service.CouponApplicationServiceTest",
+    "kind": "unit",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "createsAnUpperCasedActiveCoupon",
+     "quoteAppliesAValidCouponAndReportsTheDiscount",
+     "settingActiveOnAnotherEventsCouponLooksMissing",
+     "rejectsBadCodesAndValuesAndDuplicates",
+     "aTicketTypeOfAnotherEventCannotBeAttached",
+     "quoteWithAnUnknownCodeIsRejectedWithAReason"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.application.service.EventAccessApplicationServiceTest",
+    "kind": "unit",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "aPlainBuyerOrAnonymousCallerManagesNothing",
+     "anOrganizerCannotManageLegacyEventsWithoutAnOrganizer",
+     "assertLooksLikeNotFoundForMissingAndForForbiddenAlike",
+     "organizerManagesOnlyTheirOwnEventsCaseInsensitively",
+     "adminManagesEverythingIncludingEventsWithNoOrganizer"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.application.service.EventApplicationServiceTest",
+    "kind": "unit",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "draftCanBePublishedAndPublishedCanBeCancelledButNotBack",
+     "partialUpdatesPreserveScheduleAndExplicitClearRestoresDefaultSales",
+     "createDefaultsToPublishedAndRecordsTheOrganizerLowerCased",
+     "cannotEditFinalStateEvenWithoutChangingStatus",
+     "aPublishedEventCannotGoBackToDraft",
+     "rejectsPartialOrBackwardsSalesWindowsAndClosingAfterEvent",
+     "updateChangesOnlyTheFieldsSentAndValidatesTheTimeRange",
+     "salesWindowControlsActualAvailabilityIncludingBoundaries",
+     "createRejectsTerminalStatusesAndBackwardsTimes",
+     "organizerListsOwnEventsAdminListsAll"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.application.service.GetReservationPaymentApplicationServiceTest",
+    "kind": "unit",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "aLegacyReservationWithNoOwnerBelongsToNobody",
+     "anExpiredButNotYetSweptReservationCannotBePaid",
+     "anAlreadyResolvedReservationCannotBePaidAgain",
+     "aReservationBelongingToSomeoneElseLooksExactlyLikeAMissingOne",
+     "amountIsTheSumOfWhatEachReservedTicketWasSoldFor",
+     "unknownReservationIsNotFound"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.application.service.InviteGuestsApplicationServiceTest",
+    "kind": "unit",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "issuesAFreeSignedTicketPerGuestAgainstTheQuotaEvenForADraftEvent",
+     "allOrNothingWhenTheQuotaCannotCoverTheList",
+     "aTicketTypeOfAnotherEventLooksMissing",
+     "rejectsEmptyDuplicateAndMalformedGuestLists"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.application.service.RefundReservationApplicationServiceTest",
+    "kind": "unit",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "redeliveredRefundEventIsIdempotent",
+     "refundBeforeIssueReleasesTheHeldReservation",
+     "refundsIssuedTicketsAndPublishesVoidedEventsButSkipsOthers"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.application.service.ResendTicketApplicationServiceTest",
+    "kind": "unit",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "someoneElsesTicketIsNeverResent",
+     "anIssuedTicketIsRequeuedForEmailWithItsExactQrPayload",
+     "aTicketThatIsNotIssuedCannotBeResent"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.application.service.ReserveTicketApplicationServiceTest",
+    "kind": "unit",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "refusesToHoldMoreThanTheCapForOneEmailWithoutTouchingTheTicketTypeLock",
+     "aFullyRedeemedCouponStopsTheReservationBeforeAnythingIsHeld",
+     "aBundleCreatesBundleSizeTicketsPerUnitWithTheUnitPriceSplitAcrossThem",
+     "aCouponDiscountsEveryTicketAndConsumesOneRedemptionPerReservation",
+     "reservesRequestedQuantityAndIncrementsReservedCount",
+     "refusesToSellForADraftOrOverEvent",
+     "rejectsRequestExceedingRemainingQuotaCountingBothIssuedAndReserved"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.application.service.TicketQueryApplicationServiceTest",
+    "kind": "unit",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "aLegacyTicketWithNoOwnerIsInvisibleToEveryBuyer",
+     "anAdminSeesAnyTicketIncludingLegacyAnonymousOnes",
+     "anotherBuyerGetsTheSameNotFoundAsForAMissingTicket",
+     "theOwnerSeesTheirTicketRegardlessOfEmailCase",
+     "myTicketsQueriesByTheNormalizedOwner"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.application.service.TransferTicketApplicationServiceTest",
+    "kind": "unit",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "closedShortlyBeforeTheEventStarts",
+     "canBeDisabled",
+     "refusedWhenTheTicketWasAlreadyScannedIn",
+     "voidsTheOldTicketIssuesANewOneWithANewQrAndKeepsTheReservationAndEntryLimit",
+     "someoneElsesTicketLooksMissing",
+     "onlyIssuedTicketsAndNotToYourselfAndNotBeyondTheLimit"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.application.service.VoidTicketApplicationServiceTest",
+    "kind": "unit",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "rejectsVoidingATicketThatDoesNotExist",
+     "rejectsVoidingATicketThatIsAlreadyVoidOrRefunded",
+     "transitionsIssuedTicketToVoidAndWritesOutboxEvent"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.application.service.WaitlistApplicationServiceTest",
+    "kind": "unit",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "refusesWhenTicketsAreAvailableRightNow",
+     "someoneElsesEntryLooksMissingAndFinishedEntriesCannotBeLeft",
+     "joinsAWaitingListOnlyWhenTheRequestedQuantityIsNotAvailable",
+     "oneLivePlaceInLinePerTicketTypeAndACapPerAccount",
+     "decliningAnOfferReleasesItsHeldTickets",
+     "leavingAWaitingEntryJustCancelsIt",
+     "quotaAlreadySpokenForByPeopleAheadDoesNotCountAsAvailable"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.application.service.WaitlistPromotionServiceTest",
+    "kind": "unit",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "noRoomPropagatesSoTheTransactionRollsBackAndTheEntryKeepsItsPlace",
+     "promotingReservesAsTheWaitlistMarksTheEntryOfferedAndEmailsTheLink",
+     "settleMarksPaidOffersConvertedAndLapsedOnesExpired",
+     "anEntryThatIsNoLongerWaitingOrIsLockedElsewhereIsSkipped",
+     "giveUpOnlyTouchesEntriesStillWaiting"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.domain.model.PriceCalculatorTest",
+    "kind": "unit",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "percentDiscountRoundsDownPerUnitLeavingNoCentsUnaccounted",
+     "couponValidityRules",
+     "withoutACouponItIsPriceTimesQuantity",
+     "aBundleSplitsItsUnitPriceAcrossItsTicketsToTheExactCent",
+     "aCouponAppliesToTheWholeBundleUnit",
+     "fixedDiscountIsPerUnitAndNeverTakesMoreThanThePrice"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.infrastructure.scheduling.ExpireReservationsJobTest",
+    "kind": "unit",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "delegatesEachExpiredReservationOnceForALockedCancellationCheck"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.infrastructure.security.RsaKeyProviderTest",
+    "kind": "unit",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "hardFailsInsteadOfSilentlyGeneratingANewKeyWhenRequireExistingKeyIsTrueAndFileIsMissing(Path)",
+     "generatesAndPersistsAKeyOnFirstBootWhenRequireExistingKeyIsFalse(Path)",
+     "reloadsTheSameKeyAcrossRestartsInsteadOfGeneratingANewOne(Path)"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.infrastructure.security.TicketQrSignerTest",
+    "kind": "unit",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "singleUseTicketsCarryNoMaxEntriesClaimSoTheQrStaysSmall",
+     "producesThreeDotSeparatedSegmentsWithTheFixedKidPrefix",
+     "multiEntryTicketsSignTheirEntryLimitIntoTheQr",
+     "tamperedPayloadFailsVerification",
+     "signatureVerifiesAgainstTheProvidersOwnPublicKey"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.web.BuyerEndpointsSecurityTest",
+    "kind": "unit",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "transferRequiresLoginAndUsesTheJwtSubjectAsTheSender",
+     "paymentIsAttributedToTheCallerSoOthersCannotPayForOrReadYourReservation",
+     "transferRejectsAnInvalidRecipientEmail",
+     "someoneElsesTicketIsA404NotA403",
+     "anAdminIsRecognisedFromTheRolesClaimAuthority",
+     "anonymousCallersCannotReservePayReadOrListTickets",
+     "aBuyerCannotUseAdminOnlyEndpoints",
+     "theTicketOwnerIsTheJwtSubjectNotAnythingInTheBody",
+     "myTicketsAreQueriedByTheCallerAndResendIsAccepted"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.web.CatalogWriteStaleAuthorityTest",
+    "kind": "unit",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "ownershipDecisionUsesCurrentRolesNotJwtClaims",
+     "lockedAccountIsRejectedOnEveryWriteRoute",
+     "jwtClaimingAdminIsRejectedOnEveryWriteRouteWhenAdminWasRevoked",
+     "identityAuthorityOutageFailsClosedWith503OnEveryWriteRoute",
+     "jwtClaimingOrganizerIsRejectedOnEveryWriteRouteWhenOrganizerWasRevoked"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.web.EventApiContractTest",
+    "kind": "unit",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "managementListSendsFiltersToTheServiceAndReturnsAPage",
+     "publicListKeepsTheLegacyArrayWithoutPagingParameters",
+     "publicListPagesWithDefaultsAndClampsTheSizeToOneHundred",
+     "malformedOrUnreadableEventBodiesAre400AndNeverReachTheService",
+     "aServiceInputRejectionIs400WithTheErrorContractAndALifecycleConflictIs409",
+     "invalidPagingOrFilterParametersAre400",
+     "patchRejectsBadEnumsAndDatesAndPassesTheReasonAndActorToTheService",
+     "zeroPriceIsValidAndServiceOutcomesMapTo400And409",
+     "ticketTypeBodiesWithMissingNegativeOrMalformedValuesAre400"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.web.EventAuthorityRoutesTest",
+    "kind": "unit",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "managementRoutesFailClosedWhenIdentityIsUnavailable",
+     "aPublishedEventStaysReadableWhenIdentityIsDown",
+     "aLockedAccountCannotUseTheManagementRoutes",
+     "anActiveOwnerReadsTheirDraftAndTheCancelledDetail",
+     "aRevokedOrganizerOrAdminCannotUseTheManagementRoutes",
+     "anonymousCallersAreRejectedOnTheManagementRoutes",
+     "protectedDraftReadsFailClosedWith503WhenIdentityIsDownAndNeverLeak",
+     "draftAndCancelledEventsAreNeverShownToAnonymousCallers",
+     "everyRoleBearingSecurityConfigRouteIsCoveredByTheCurrentAuthorityFilter",
+     "aRevokedOwnerCanNoLongerReadTheirDraft"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.web.EventExtrasSecurityTest",
+    "kind": "unit",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "storesOnlyDecodedPngOrJpegAndRejectsDisguisedFiles",
+     "analyticsRequiresAnAuthorizedEventOwner",
+     "imageUploadRequiresManagementRoleEvenForValidFiles",
+     "publicViewRecordingDoesNotExposeManagementAnalytics"
+    ]
+   },
+   {
+    "suite": "com.ticketing.catalog.web.ManagementEndpointsSecurityTest",
+    "kind": "unit",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "anOrganizerManagingSomeoneElsesEventGetsA404ForEveryManagementRoute",
+     "anOrganizerCreatesAnEventOwnedByTheirOwnAccount",
+     "anOrganizerCannotRegisterOrListPlatformWideDevices",
+     "anAdminMayRegisterAPlatformWideDeviceAndSeesEveryEventInTheManageList",
+     "aDraftEventIsInvisibleToThePublicButVisibleToItsManager",
+     "aPlainBuyerCannotUseAnyManagementEndpoint",
+     "thePublicListingNeedsNoLogin"
+    ]
+   },
+   {
+    "suite": "com.ticketing.checkin.application.service.DeviceApplicationServiceTest",
+    "kind": "unit",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "registerDeviceHashesTheGeneratedKeyAndReturnsTheRawKeyOnlyOnce",
+     "revokeDeviceThrowsWhenDeviceDoesNotExist",
+     "revokeDeviceSetsStatusAndTimestamp"
+    ]
+   },
+   {
+    "suite": "com.ticketing.checkin.application.service.SubmitCheckinApplicationServiceTest",
+    "kind": "unit",
+    "tests": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "recordsDuplicateWhenTicketAlreadyAccepted",
+     "rejectsWhenDeviceKeyMatchesNoDevice",
+     "acceptsAFreshValidScanFromAnActiveDevice",
+     "rejectsWhenDeviceIsRevokedEvenIfQrIsGenuine",
+     "rejectsAVoidedTicketEvenWithAGenuineInWindowSignature",
+     "rejectsADeviceRegisteredForADifferentEvent",
+     "returnsReplayWithoutReprocessingWhenIdempotencyKeyAlreadySeen",
+     "aTicketVoidedBetweenTheCacheCheckAndTheInsertIsReportedAsVoidedNotDuplicate",
+     "passesTheSignedMaxEntriesToTheAtomicInsertAndExplainsExhaustion",
+     "rejectsATicketOutsideItsValidityWindow",
+     "rejectsAnUnverifiableQrPayload",
+     "acceptsADeviceRegisteredForTheTicketsOwnEvent"
+    ]
+   },
+   {
+    "suite": "com.ticketing.notification.TicketEmailDeliveryIntegrationTest",
+    "kind": "unit",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "smtpFailureReachesKafkaAndTheSameEventCanSucceedOnRedelivery",
+     "concurrentRedeliveriesSendOnlyOneEmail",
+     "anExplicitResendForTheSameTicketUsesItsOwnEventId"
+    ]
+   },
+   {
+    "suite": "com.ticketing.payment.application.service.CreatePaymentRequestApplicationServiceTest",
+    "kind": "unit",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "verifiedOwnerStillStartsAnEligibleNewMockPayment",
+     "refusesForceOutcomeWhenTheDemoHookIsDisabled",
+     "repeatedRequestForSameReservationReturnsExistingOutcomeWithoutChargingAgain",
+     "unverifiedOwnerCannotStartANewPaymentAndNothingIsChargedSavedOrPublished",
+     "ownershipFailureWinsOverVerificationFailure",
+     "someoneElsesReservationIsRejectedEvenWhenAPaymentAlreadyExists",
+     "chargeSucceedsCreatesCompletedRequestAndPublishesPaymentCompleted",
+     "rejectsAnUnpayableReservationBeforeChargingAnything",
+     "unverifiedOwnerStillRecoversTheirExistingPaymentWithoutAnyNewCharge",
+     "chargeFailsCreatesFailedRequestAndPublishesPaymentFailed"
+    ]
+   },
+   {
+    "suite": "com.ticketing.payment.application.service.GetAdminPaymentApplicationServiceTest",
+    "kind": "unit",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "globalLookupDoesNotDependOnOnlineProviderOrBuyerOwnership",
+     "missingIdentifiersReturnDomainNotFound"
+    ]
+   },
+   {
+    "suite": "com.ticketing.payment.application.service.OnlinePaymentApplicationServiceTest",
+    "kind": "unit",
+    "tests": 18,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "ipnWithWrongAmountIsRejectedAndLeavesPaymentPending",
+     "ipnWithBadSignatureChangesNothing",
+     "reconcileLeavesFreshPaymentsAlone",
+     "syncOfSomeoneElsesPaymentIsRefusedBeforeAskingTheProvider",
+     "syncSettlesFromProviderQuery",
+     "syncKeepsPendingWhenTheProviderIsUnreachable",
+     "syncFindsConfirmedLateChargeForATimedOutPayment",
+     "paidButReservationGoneBecomesRefundRequiredWithNoTicketEvent",
+     "syncPropagatesOutboxFailureAfterSettlement",
+     "reconcileFailsAPaymentPastItsDeadlineThatTheProviderNeverSaw",
+     "syncDoesNotReopenAnOldExpiredPayment",
+     "duplicateIpnDeliveryIsANoOpAnswered02",
+     "syncDoesNotFailAPaymentThatIsMerelyStillOpen",
+     "failedIpnFailsPaymentAndPublishesPaymentFailed",
+     "ipnUnknownOrderIs01",
+     "syncDoesNotPublishWhenAnotherSettlementAlreadyWon",
+     "successfulIpnCompletesPaymentAndPublishesPaymentCompleted",
+     "syncDoesNotReturnSuccessWhenSettlementPersistenceFails"
+    ]
+   },
+   {
+    "suite": "com.ticketing.payment.application.service.VnpaySyncLoadHarnessTest",
+    "kind": "unit",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "sixtyConcurrentSyncTasksMeetP95AndEmitOneEventPerPayment"
+    ]
+   },
+   {
+    "suite": "com.ticketing.payment.infrastructure.persistence.PaymentRequestSettlementRepositoryTest",
+    "kind": "unit",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "onlyOnePendingSettlementCanWin"
+    ]
+   },
+   {
+    "suite": "com.ticketing.payment.infrastructure.persistence.PaymentSyncTransactionIntegrationTest",
+    "kind": "unit",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "failedPaymentAcceptsOneLateSuccessForRefundWithoutPublishingCompletion",
+     "concurrentSyncCallsForOnePaymentPublishOneEventAndKeepOneTerminalState",
+     "expiredReservationStaysHeldFromPendingPaymentThroughCompletion",
+     "refundPreventsIssuanceRegardlessOfEventOrder(boolean)[1]",
+     "refundPreventsIssuanceRegardlessOfEventOrder(boolean)[2]",
+     "outboxFailureRollsBackThenASecondSyncSettlesExactlyOnce"
+    ]
+   },
+   {
+    "suite": "com.ticketing.payment.infrastructure.vnpay.VnpayGatewayTest",
+    "kind": "unit",
+    "tests": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "queryRetriesRequestTimeoutWithinTheRetryBudget(boolean)[1]",
+     "queryRetriesRequestTimeoutWithinTheRetryBudget(boolean)[2]",
+     "queryDoesNotRetryMalformedResponses",
+     "startupFailsFastWhenCredentialsAreMissing",
+     "queryDoesNotRetryHttpClientErrorsOrProviderBusinessErrors",
+     "queryReportsSuccessAndSendsASignedRequestWithTheOriginalDate",
+     "paymentUrlCarriesSignedParamsAndIsDeterministic",
+     "refundRequiresAConfirmedFullRefundForTheSamePayment",
+     "anUnsignedOrForgedApiResponseIsNeverTrusted",
+     "queryMapsNotFoundPendingAndFailed",
+     "verifyCallbackRequiresValidSignatureAndBothCodesZeroForSuccess",
+     "refundDoesNotRetryHttpServerErrors"
+    ]
+   },
+   {
+    "suite": "com.ticketing.payment.infrastructure.vnpay.VnpayQueryRetryPropertyTest",
+    "kind": "unit",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "queryRetriesTransientHttpFailuresButNeverExceedsThreeAttempts"
+    ]
+   },
+   {
+    "suite": "com.ticketing.payment.infrastructure.vnpay.VnpaySignerTest",
+    "kind": "unit",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "canonicalQueryIsSortedEncodedAndDropsEmptyValues",
+     "queryHashMatchesIndependentComputation",
+     "pipeHashMatchesIndependentComputationAndTreatsMissingAsEmpty",
+     "verifyAcceptsGoodHashAnyCaseAndRejectsTamperingAndMissing",
+     "hashFieldsThemselvesAreExcludedFromTheSignedString"
+    ]
+   },
+   {
+    "suite": "com.ticketing.payment.web.AdminPaymentControllerTest",
+    "kind": "unit",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "adminReceivesNotFoundAndMalformedIdsAreRejected",
+     "anonymousBuyersAndOrganizersCannotProbeEitherLookup",
+     "adminReadsAnotherBuyersFreeOrMockPaymentByEitherIdentifier"
+    ]
+   },
+   {
+    "suite": "com.ticketing.payment.web.CurrentAuthoritySecurityTest",
+    "kind": "unit",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "authorityServiceFailureReturns503BeforePaymentLookup",
+     "staleJwtAdminRoleIsRejectedBeforePaymentLookup"
+    ]
+   },
+   {
+    "suite": "com.ticketing.payment.web.PaymentControllerTest",
+    "kind": "unit",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "ipnPersistenceFailurePropagatesOutOfController"
+    ]
+   },
+   {
+    "suite": "com.ticketing.payment.web.PaymentInitiationVerificationTest",
+    "kind": "unit",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "lockedAccountWithOldJwtIsRejectedBeforeTheUseCase",
+     "currentlyVerifiedOwnerReachesTheUseCaseWithVerifiedTrue",
+     "authorityOutageFailsClosedWith503BeforeTheUseCase",
+     "staleVerifiedJwtClaimDoesNotOverrideCurrentUnverifiedAuthority"
+    ]
+   },
+   {
+    "suite": "com.ticketing.reporting.application.CsvWriterTest",
+    "kind": "unit",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "quotesCommasQuotesAndNewlines",
+     "neutralisesSpreadsheetFormulaInjectionInBuyerControlledText",
+     "startsWithABomSoExcelReadsVietnameseAsUtf8",
+     "realNegativeNumbersStayNumbersButNegativeLookingTextIsDefused",
+     "nullsAreEmptyAndRowsEndWithCrLf"
+    ]
+   },
+   {
+    "suite": "com.ticketing.shared.application.IdBatchCursorTest",
+    "kind": "unit",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "revisitsOldRowsEvenWhenNewRowsKeepArrivingDuringASweep"
+    ]
+   },
+   {
+    "suite": "com.ticketing.shared.security.CurrentAuthorityClientBoundedFailureTest",
+    "kind": "unit",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "releasesThePermitAfterServerErrorAndResponseTimeout",
+     "rejectsRequestsAboveTheBoundAndReleasesThePermitAfterSuccess"
+    ]
+   },
+   {
+    "suite": "com.ticketing.shared.security.CurrentAuthorityClientTest",
+    "kind": "unit",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "forwardsOnlyTheBearerJwtAndServiceCredentialAndReadsCurrentProjection",
+     "preservesAccountDenialAndMapsDependencyFailuresTo503",
+     "mapsMalformedAuthorityProjectionTo503"
+    ]
+   },
+   {
+    "suite": "com.ticketing.shared.security.CurrentAuthorityFilterTest",
+    "kind": "unit",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "leavesPublicCatalogAndDeviceCredentialPathsIndependent",
+     "replacesStaleAdminClaimWithCurrentUserRoleBeforeProtectedControllerRuns",
+     "convertsIdentityOutageTo503WithoutContinuingTheChain",
+     "currentEmailVerificationStateOverridesTheSignedSnapshot"
+    ]
+   },
+   {
+    "suite": "com.ticketing.shared.web.CorrelationIdFilterTest",
+    "kind": "unit",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "reusesASafeCallerSuppliedId",
+     "replacesAnUnsafeIdInsteadOfWritingItIntoTheLogs",
+     "generatesAnIdExposesItInMdcDuringTheRequestAndClearsItAfterwards"
+    ]
+   },
+   {
+    "suite": "com.ticketing.shared.web.ratelimit.RateLimitFilterTest",
+    "kind": "unit",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "ignoresForwardedForUnlessTrustedSoClientsCannotPickTheirOwnBucket",
+     "doesNotLimitReadsOrOtherEndpoints",
+     "blocksTheRequestOverTheLimitWithRetryAfterAndLeavesOtherClientsAlone",
+     "theWindowResetsAfterItElapses"
+    ]
+   },
+   {
+    "suite": "com.ticketing.CanonicalConcurrencyIT",
+    "kind": "integration",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "TC_CONC_08_dateChangeVersusGuestInvitationFollowsOneOfTheTwoSerialOrders",
+     "TC_CONC_01_dateChangeVersusReservationFollowsOneOfTheTwoSerialOrders"
+    ]
+   },
+   {
+    "suite": "com.ticketing.CanonicalConcurrencyMatrixIT",
+    "kind": "integration",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "M1_editRacingCancelEndsCancelledAndTheEditIsEitherAppliedFirstOrRefused",
+     "M3_buyerCancellingAHoldRacingEventCancellationReleasesTheQuotaExactlyOnce",
+     "M6_aFailedEditReleasesItsLocksSoTheNextOperationIsNotBlocked",
+     "M5_twoTransfersOfTheSameTicketProduceExactlyOneNewTicket",
+     "M2_twoConcurrentEditsBothCompleteWithoutDeadlock",
+     "M4_transferRacingEventCancellationKeepsExactlyOneValidTicketAndNeverDeadlocks"
+    ]
+   },
+   {
+    "suite": "com.ticketing.CanonicalEventApiIT",
+    "kind": "integration",
+    "tests": 84,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "TC_EVT_06_S5_shorteningEndsAtBelowSalesEndIsRejected",
+     "TC_EVT_09_S2_httpsAndAppImagePathsAreAccepted",
+     "TC_EVT_05_S1_manageListOrdersByStartsAtDescThenIdDesc",
+     "TC_TYP_01_S3_priceUpperBoundIsFloorOfMaxSafeIntegerOverTen",
+     "TC_EVT_03_S5_retryAfterCancelRespectsOwnershipAndKeepsMetadata",
+     "TC_CONC_03_concurrentCancelAndRenameNeverResurrectTheEvent",
+     "TC_TYP_01_02_invalidTicketTypeInputIsRejectedWithoutClamping",
+     "TC_TYP_01_S4_nameLimitIs120CodePointsAndBlankIsRejected",
+     "TC_EVT_06_S3_terminalOrExpiredEventsRejectEveryPatch",
+     "TC_EVT_06_01_patchOfNameOnlyChangesTheName",
+     "localHttpBannerIsRejectedByTheDefaultConfiguration",
+     "TC_EVT_03_S3_expiredEventsCannotBeCancelled",
+     "TC_TYP_01_S7_buyerIs403AndAnonymousIs401",
+     "TC_EVT_09_S3_legacyHttpBannerIsHiddenButNeverRewrittenInTheDatabase",
+     "TC_EVT_08_S1_categoryDefaultsToOtherAndCanBeChanged",
+     "TC_EVT_04_S7_anEndedEventCannotBeReservedAndLeavesNoTicketRows",
+     "TC_DB_05_legacyCancelledEventKeepsNullMetadataAndStaysWritable",
+     "TC_EVT_08_01_categoryFilterIsServerSideAndPaged",
+     "TC_EVT_01_S3_statusAndJsonErrorsAreUniform400",
+     "TC_EVT_06_S1_resendingTheSameInstantInAnyFormatIsNotADateChange",
+     "TC_EVT_01_S1_statusDefaultsToPublishedAndCategoryToOther",
+     "TC_EVT_07_02_invalidSalesScheduleIsRejectedAndKeepsTheOldOne",
+     "TC_EVT_03_S2_reasonIsRequiredAndLimitedTo500CodePoints",
+     "TC_EVT_01_S4_anonymousCreateIs401",
+     "TC_EVT_06_S2_anyHistoricalTicketStateLocksTheDates",
+     "TC_REG_07_couponAndGuestRuleErrorsKeepTheirExistingConflictStatus",
+     "TC_EVT_07_03_changingTheScheduleLeavesExistingHoldsUntouched",
+     "TC_EVT_06_03_datesAreLockedWhileHistoryExistsButOtherFieldsEdit",
+     "TC_TYP_01_03_foreignOrganizerCannotCreateTypes",
+     "TC_EVT_06_02_foreignUpdateIs404AndNonPositiveWindowIs400",
+     "TC_EVT_01_02_invalidDatesAreRejectedWithoutWriting",
+     "TC_EVT_09_S5_savingAnHttpsBannerPerformsNoOutboundRequest",
+     "TC_EVT_07_S2_databaseRejectsAnInvalidSalesWindow",
+     "TC_EVT_05_S5_mixedCaseOrganizerIdStillMatchesTheOwner",
+     "TC_EVT_08_02_unknownOrLowercaseCategoryIs400OnCreateFilterAndPatch",
+     "TC_EVT_06_S6_legacyLongNameOnlyFailsWhenTheNameItselfChanges",
+     "TC_EVT_04_02_anonymousDetailOfDraftAndCancelledIs404WithoutPii",
+     "TC_OWN_03_eventWithoutOwnerIsManageableByAdminOnly",
+     "TC_EVT_01_S2_lengthLimitsCountUnicodeCodePoints",
+     "TC_EVT_04_S3_searchTreatsWildcardsLiterallyIgnoresCaseTrimsAndMatchesVenue",
+     "TC_EVT_02_02_anotherOrganizerCannotPublish",
+     "TC_EVT_02_03_cancelledAndCompletedCannotBePublished",
+     "TC_EVT_03_S4_adminCancelIsAttributedButNotExposed",
+     "TC_OWN_02_adminCreatedEventBelongsToTheAdmin",
+     "TC_TYP_01_S6_ticketTypesCannotBeAddedToTerminalOrExpiredEvents",
+     "TC_EVT_02_01_publishDraftMakesItPublic",
+     "TC_EVT_01_01_createDraftIsOwnedByCallerAndHiddenFromAnonymous",
+     "TC_EVT_05_03_adminSeesAllAndOrganizerCannotTouchAnotherOrganizersEvent",
+     "TC_TYP_01_S8_databaseRejectsEachNewCheckConstraint",
+     "TC_EVT_07_S3_endsAtCannotDropBelowTheSalesClose",
+     "TC_AUTH_07_draftAndCancelledReadsFollowTheCurrentAuthorityOfTheOwner",
+     "TC_TYP_01_S2_zeroPriceIsFreeAndNegativeIsRejected",
+     "TC_EVT_06_S4_noSeparatePastLimitForStartsAtOnPatch",
+     "TC_TYP_01_S1_missingPriceIs400",
+     "TC_EVT_04_01_pagingReturnsUniquePublishedEventsAndExactTotals",
+     "TC_TYP_01_01_ticketTypeIsCreatedWithCountersAtZero",
+     "TC_EVT_07_01_salesScheduleIsStoredExactly",
+     "TC_EVT_04_S2_pagingParametersAreClampedOrRejected",
+     "TC_EVT_09_S1_unsafeBannerUrlsAreRejected",
+     "TC_AUTH_06_revokedLockedOrUnreachableIdentityNeverReachesManagementRoutesOrWritesImages",
+     "TC_DB_11_longTextAndLegacyBannerSurviveByteForByte",
+     "TC_EVT_01_03_roleAndOwnerComeFromTheTokenNotTheBody",
+     "TC_EVT_05_S4_anonymousManageListIs401",
+     "TC_OWN_01_ownerEmailComesFromTheTokenTrimmedAndLowercased",
+     "TC_EVT_03_S1_cancelLeavesTicketsPaymentsAndCountersUntouched",
+     "TC_EVT_08_S2_manageCategoryFilterKeepsOwnershipScope",
+     "TC_EVT_04_S5_draftIsVisibleToItsOwnerOnly",
+     "TC_EVT_08_03_changingTheFilterRequestsPageZeroFromTheServer",
+     "TC_EVT_04_S4_filterTotalsMatchDataAndOrderIsStableAcrossPages",
+     "TC_ERR_03_exceptionToStatusMappingForEventAndTicketTypeEntryPoints",
+     "TC_EVT_02_S2_publishIsIdempotentAdminMayPublishAndNoTypesIsAllowed",
+     "TC_EVT_03_01_cancelRecordsMetadataAndHidesTheEvent",
+     "TC_EVT_02_S1_expiredDraftCannotBePublishedAtTheBoundary",
+     "TC_EVT_05_01_organizerSeesOnlyOwnEventsInAnyStatus",
+     "TC_EVT_04_03_publicVisibilityEndsExactlyAtEndsAt",
+     "TC_EVT_04_S6_publicResponseShapeHasNoOrganizerOrCancelActor",
+     "TC_EVT_03_02_anotherOrganizerCannotCancel",
+     "TC_TYP_01_S5_entriesAndBundleDefaultToOne",
+     "TC_EVT_03_03_secondCancelKeepsOriginalMetadataAndPublishAfterIs409",
+     "TC_DB_07_mixedCaseOrganizerIdIsNotRewrittenAndStillMatches",
+     "TC_EVT_05_02_buyerCannotListManagedEvents",
+     "TC_EVT_05_S3_statusAndTextFilterApplyBeforePaging",
+     "TC_DB_10_timestampsRoundTripAtMicrosecondPrecision",
+     "TC_EVT_07_S1_clearSalesScheduleSemantics"
+    ]
+   },
+   {
+    "suite": "com.ticketing.CanonicalEventImageIT",
+    "kind": "integration",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "TC_EVT_09_03_buyerCannotUploadAndUnsafeSchemesAreNotStored",
+     "TC_EVT_09_S6_anonymousUploadIs401AndUnknownImageIs404",
+     "TC_EVT_09_S4_localHttpBannerIsAcceptedOnlyWhenTheFlagIsOn",
+     "TC_EVT_09_01_uploadedImageIsServedWithSafeHeadersAndUsableAsBanner",
+     "TC_EVT_09_02_uploadLimitsAndDisguisedFilesAreEnforced"
+    ]
+   },
+   {
+    "suite": "com.ticketing.CanonicalLateIpnIT",
+    "kind": "integration",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "TC_FIN_02_ipnRacingCancellationNeverLosesCapturedFundsAndNeverIssuesAfterTheCancel",
+     "TC_FIN_02_aSuccessfulIpnAfterCancellationIsRecordedAsRefundRequiredNeverIssuesAndIsIdempotent"
+    ]
+   },
+   {
+    "suite": "com.ticketing.CanonicalUploadLimitIT",
+    "kind": "integration",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "TC_ERR_04_oversizedUploadIs413WithTheErrorContractAndCreatesNothing"
+    ]
+   },
+   {
+    "suite": "com.ticketing.EventAdmissionContentionIT",
+    "kind": "integration",
+    "tests": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "anotherEventKeepsSellingWhileTheFirstEventIsBeingCancelled",
+     "aRolledBackTransactionReleasesTheAdmissionGate",
+     "cancelRacingFulfilmentNeverIssuesAfterCancellationAndKeepsEveryCaptureAsAnObligation",
+     "concurrentRepeatedCancellationsAllSucceedAndKeepOneSetOfMetadata",
+     "exclusiveGateIsMeasured",
+     "steadyStateThroughputAndLatencyByGateMode",
+     "sharedGateCancelsUnderSustainedTrafficWithinTheEngineeringTargets",
+     "cancelRacingTicketTypeCreationCreatesNoTypeAfterTheCancellation",
+     "cancelRacingGuestIssuanceAdmitsNoGuestAfterTheCancellation",
+     "cancelRacingPaymentInitiationStartsNoNewPaymentAfterTheCancellation",
+     "sharedGateWithMoreWorkersThanConnectionsStillCancelsAndIsCorrect",
+     "baselineWithoutTheGateIsMeasuredAndStaysCorrect"
+    ]
+   },
+   {
+    "suite": "com.ticketing.EventImageStorageIT",
+    "kind": "integration",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "invalidImagesAreRejectedWithoutAnyWrite",
+     "publicGetServesBannerAndThumbnailFromObjectStorageWithSecurityHeaders",
+     "storageOutageFailsTheUploadWithoutAnyFallbackToPostgres",
+     "largeImagesAreScaledDownToBannerAndThumbnailBounds",
+     "cleanupReclaimsOnlyOldUnfinishedRowsAndNeverReadyOnes",
+     "uploadStoresNormalisedBannerAndThumbnailWithVerifiedMetadata",
+     "aMetadataFailureAfterTheObjectsAreWrittenIsCompensated",
+     "everyUploadGetsItsOwnIdentityEvenForIdenticalContent",
+     "readyMetadataWithAMissingObjectIsNotFoundAndAnOutageIsServiceUnavailable",
+     "legacyRowsStayServableAtTheirOriginalUrl"
+    ]
+   },
+   {
+    "suite": "com.ticketing.EventLifecyclePostgresIT",
+    "kind": "integration",
+    "tests": 18,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "aFreeReservationOfACancelledEventIsReleasedAndNeverTurnedIntoARefund",
+     "cancelRecordsMetadataAndRetryKeepsTheOriginalValues",
+     "aReserveWaitingOnTheTicketTypeLockSeesTheCommittedCountersAndLosesNoUpdate",
+     "capturedButUnfulfilledPaymentBecomesARefundObligationWhenTheEventIsCancelled",
+     "pagedCatalogUsesTheSamePredicateForCountAndDataWithStableSort",
+     "datesAreLockedOnceAnyTicketExistsButOtherFieldsStayEditable",
+     "laterSharedRequestQueuesBehindAWaitingCancelAndNothingDeadlocks",
+     "aReservationAlreadyFulfilledIsNeverReclassifiedByACancellation",
+     "nothingNewCanBeSoldOrIssuedForACancelledEvent",
+     "aPendingPaymentKeepsProtectingItsHoldAfterTheEventIsCancelled",
+     "anEditHoldingTheEventLockBlocksTicketTypeCreationUntilItCommits",
+     "v14ColumnsAndConstraintsExistAndRejectInvalidRows",
+     "cancelRacingManyReservationsNeverAdmitsASaleAfterCancellationAndNeverDeadlocks",
+     "anEndedEventCannotBeEditedPublishedOrCancelled",
+     "joiningTheWaitlistRacingACancellationNeverCreatesAnEntryAfterTheCancellation",
+     "cancellationUnderSaturatingReservationLoadIsDeadlockFreeAndCompletesOnceLoadDrops",
+     "cancelWithoutAValidReasonIs400AndChangesNothing",
+     "cancellationUnderPacedReservationLoadCompletesAndNothingIsSoldAfterIt"
+    ]
+   },
+   {
+    "suite": "com.ticketing.LifecycleIT",
+    "kind": "integration",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "theWaitlistOffersFreedQuotaToThePersonInLineAndKeepsOtherBuyersFromSnipingIt",
+     "aMultiEntryPassAdmitsItsEntriesThenReportsAllUsed",
+     "aTransferKillsTheOldQrAtTheGateAndTheNewOneWorksAndAScannedTicketCannotBeTransferred",
+     "aFullyDiscountedBundleOrderCompletesWithoutAProviderAndIssuesEveryTicket",
+     "theOrganizerReportAddsUpPaymentsGuestsAndCheckInsAndTheCsvDefusesFormulas"
+    ]
+   },
+   {
+    "suite": "com.ticketing.MigrationV14GuardIT",
+    "kind": "integration",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "anUnsupportedCategoryStopsTheMigration",
+     "aNegativeLegacyPriceStopsTheMigrationAndIsNeverRewritten",
+     "anEventThatEndsBeforeItStartsStopsTheMigration",
+     "anEmptyValidityWindowStopsTheMigrationAndIsNeverRewritten",
+     "anUnsupportedEventStatusStopsTheMigrationWithoutChangingAnything",
+     "aCompatibleLegacyDatasetMigratesAndOnlyNullCategoriesAreBackfilled"
+    ]
+   },
+   {
+    "suite": "com.ticketing.MigrationV15StorageIT",
+    "kind": "integration",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "legacyRowsKeepTheirBytesAndIdentifiersAndStayLegacy",
+     "theNewShapeIsEnforcedByConstraints"
+    ]
+   },
+   {
+    "suite": "com.ticketing.PaymentRecoveryIT",
+    "kind": "integration",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "reconciliationRefundsALateChargeWithNoIpn",
+     "reconciliationIssuesAPaidReservationAfterKafkaMovesTheEventToDlt",
+     "concurrentRefundsWithoutATicketRowSubmitOnlyOnce",
+     "refundWithLostAcknowledgementIsReconciledWithoutSubmittingAgain",
+     "paidRefundFromThePreviousVersionIsRejectedBeforeTheCacheIsRepaired",
+     "refundRevokesTicketsAndCheckinEvenWhenKafkaListenerIsPaused"
+    ]
+   },
+   {
+    "suite": "com.ticketing.ReservationPaymentFlowIT",
+    "kind": "integration",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "aPaidReservationBecomesIssuedTicketsWithSignedQrAndMovedQuota",
+     "outboxCleanupDeletesOldPublishedRowsButNeverUnpublishedOnes",
+     "aFailedPaymentCancelsTheReservationAndReleasesItsQuota",
+     "anExpiredReservationCannotBePaidAndTheSweeperReleasesItsQuota"
+    ]
+   },
+   {
+    "suite": "com.ticketing.VnpayPaymentFlowIT",
+    "kind": "integration",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "theExpirySweepDoesNotCancelAReservationWhoseOnlinePaymentIsStillPendingSoALatePaymentIsHonoured",
+     "checkoutStartsPendingThenASignedIpnIssuesTicketsAndRepeatedIpnIsHarmless",
+     "aDeclinedIpnCancelsTheReservationAndReleasesQuota",
+     "adminRefundMarksPaymentRefundedAndVoidsTheTickets"
+    ]
+   },
+   {
+    "suite": "com.ticketing.checkin.infrastructure.persistence.CheckinRecordConcurrencyIT",
+    "kind": "integration",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "aVoidedTicketIsNeverAcceptedEvenIfTheCallerLookedBeforeItWasVoided",
+     "aMultiEntryTicketAdmitsExactlyItsEntriesNoMoreUnderConcurrency",
+     "exactlyOneConcurrentAcceptWinsForTheSameSingleUseTicket"
+    ]
+   },
+   {
+    "suite": "com.ticketing.notification.TicketEmailKafkaIT",
+    "kind": "integration",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "kafkaRetriesTransientSmtpFailureAndSkipsAnAcknowledgedDuplicate",
+     "kafkaRoutesPersistentSmtpFailureToDltAndLeavesTheEventUnsent"
+    ]
+   },
+   {
+    "suite": "com.ticketing.shared.storage.S3StorageAdapterRustFsIT",
+    "kind": "integration",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "repeatedPutOfTheSameKeyIsIdempotent",
+     "missingObjectIsReportedAndDeleteIsIdempotent",
+     "unsafeKeysAreRefusedBeforeAnyNetworkCall",
+     "deleteRemovesTheObject",
+     "privateBucketsRejectAnonymousAndBadlySignedRequests",
+     "aWrongSha256IsRejectedAndNothingIsStored",
+     "applicationCredentialsCannotTouchAnotherBucketOrAdministerStorage",
+     "unreachableStorageIsReportedAsUnavailable",
+     "objectsSurviveAServerRestart",
+     "roundTripPreservesBytesContentTypeAndLength"
+    ]
+   }
+  ]
+ },
+ "identity": {
+  "totals": {
+   "tests": 38,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "suites": [
+   {
+    "suite": "com.ticketing.identity.application.service.AccountLockoutRecorderTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "recordFailedAttempt_unknownUserId_isSilentlyANoOp",
+     "finalActiveAdminGetsFixedThrottleInsteadOfLockedStatus",
+     "recordFailedAttempt_onAlreadyLockedAccount_reportsLockedWithoutCountingOrSaving",
+     "recordFailedAttempt_belowThreshold_incrementsWithoutLocking",
+     "recordFailedAttempt_reachingThreshold_locksTheAccount"
+    ]
+   },
+   {
+    "suite": "com.ticketing.identity.application.service.AdminUserApplicationServiceTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "getByIdUsesNonLockingReadPath",
+     "lastActiveAdminCannotBeLockedOrLoseAdminRole"
+    ]
+   },
+   {
+    "suite": "com.ticketing.identity.application.service.UserApplicationServiceTest",
+    "tests": 14,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "register_rejectsInvalidTrimmedFullNameWithoutMutation",
+     "register_duplicateEmail_throws",
+     "resetPassword_rejectsInvalidPasswordBeforeTokenConsumption",
+     "login_wrongPassword_delegatesToLockoutRecorderInItsOwnTransaction_andThrows",
+     "login_success_returnsTokensAndResetsFailedAttempts",
+     "login_fifthFinalAdminWrongPasswordReturnsFixed900RetryAfter",
+     "login_fifthWrongPasswordMapsLockedOutcomeTo423",
+     "register_createsUserWithDefaultRoleAndPublishesVerificationEvent",
+     "refresh_rejectsRevokedOrUnknownTokenAsInvalidSession",
+     "login_finalAdminThrottle_rejectsWithTooManyRequests",
+     "login_lockedAccount_rejectsRegardlessOfPassword",
+     "register_rejects129PasswordCodePointsWithoutMutation",
+     "register_acceptsEightUnicodeCodePointsAndTrimsFullName",
+     "resetPassword_updatesPasswordUnlocksAccountAndRevokesSessions"
+    ]
+   },
+   {
+    "suite": "com.ticketing.identity.config.CurrentIdentityAuthorityFilterTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "deniesLockedAccountsBeforeProtectedControllerRuns",
+     "doesNotLookUpAuthorityForPublicIdentityRoutes",
+     "replacesStaleJwtRoleWithCurrentDatabaseRolesBeforeAdminAuthorization"
+    ]
+   },
+   {
+    "suite": "com.ticketing.identity.config.PasswordEncoderTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "newPasswordUsesArgon2AndVerifiesExactText",
+     "legacyBCryptWithoutPrefixRemainsVerifiable"
+    ]
+   },
+   {
+    "suite": "com.ticketing.identity.config.RateLimitFilterTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "doesNotLimitRoutesOutsideTheConfiguredList",
+     "doesNotLimitGetRequestsToALimitedPath",
+     "tracksDifferentClientIpsIndependently",
+     "resetsTheCounterOnceTheWindowElapses",
+     "allowsRequestsUpToTheLimitThenRejects"
+    ]
+   },
+   {
+    "suite": "com.ticketing.identity.web.CurrentAuthorityControllerTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "rejectsMissingOrIncorrectServiceCredential",
+     "rejectsMissingAndNonActiveAccountsWithoutReturningAuthority",
+     "returnsOnlySortedCurrentAuthorityForTheVerifiedJwtSubject"
+    ]
+   },
+   {
+    "suite": "com.ticketing.identity.web.CurrentAuthorityEndpointSecurityTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "returnsCurrentMinimalProjectionForPairedCredentials",
+     "requiresAValidBearerJwtAndTicketingServiceCredential"
+    ]
+   },
+   {
+    "suite": "com.ticketing.identity.web.dto.UserResponseProjectionTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+     "adminProjectionAddsOnlyPersistedCreatedAtAsIso8601",
+     "selfProfileKeepsExactlySixFields"
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,6 @@
+UPDATE 1
+psql:/tmp/draft.sql:20: ERROR:  BATCH-03 guard: 1 ticket type(s) with negative price
+CONTEXT:  PL/pgSQL function inline_code_block line 12 at RAISE
+exit=3
+0
+1

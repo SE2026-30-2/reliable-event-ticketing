@@ -1,0 +1,126 @@
+{
+ "executedAt": "2026-12-11",
+ "config": "frontend/playwright.batch03.config.mjs (Edge headless, real Identity+Ticketing+PostgreSQL+RustFS)",
+ "expected": 29,
+ "unexpected": 0,
+ "skipped": 0,
+ "flaky": 0,
+ "tests": [
+  {
+   "title": "home: populated catalog uses thumbnails, server-side pagination and lazy loading",
+   "ok": true
+  },
+  {
+   "title": "category filter and search are executed by the server",
+   "ok": true
+  },
+  {
+   "title": "error state with retry when the catalog API fails",
+   "ok": true
+  },
+  {
+   "title": "image fallback when storage fails for an image",
+   "ok": true
+  },
+  {
+   "title": "event detail: description, dates, venue, ticket types, sales state, banner rendition",
+   "ok": true
+  },
+  {
+   "title": "DRAFT and CANCELLED events are not exposed to anonymous visitors",
+   "ok": true
+  },
+  {
+   "title": "responsive catalog: tablet and mobile",
+   "ok": true
+  },
+  {
+   "title": "keyboard navigation reaches a card link and activates it",
+   "ok": true
+  },
+  {
+   "title": "a filtered URL opens directly, survives refresh and can be shared",
+   "ok": true
+  },
+  {
+   "title": "search submission, category change and pagination write the URL and back/forward restore it",
+   "ok": true
+  },
+  {
+   "title": "pagination is in the URL; changing the category or search resets to the first page",
+   "ok": true
+  },
+  {
+   "title": "the page size parameter is honoured and bounded",
+   "ok": true
+  },
+  {
+   "title": "invalid, hostile or out-of-range parameters fall back safely and never crash",
+   "ok": true
+  },
+  {
+   "title": "an empty result is shown for a filtered URL and offers a way back",
+   "ok": true
+  },
+  {
+   "title": "organizer sees only owned events with server-side filtering and pagination",
+   "ok": true
+  },
+  {
+   "title": "create event with banner upload, preview, replacement, ticket type, publish, then cancel with reason",
+   "ok": true
+  },
+  {
+   "title": "storage outage during upload is reported without losing the form",
+   "ok": true
+  },
+  {
+   "title": "cancellation requires a reason, then the event shows as cancelled",
+   "ok": true
+  },
+  {
+   "title": "ownership isolation: another organizer cannot see or change the event",
+   "ok": true
+  },
+  {
+   "title": "anonymous upload rejected; malformed, oversized and spoofed files rejected by the server",
+   "ok": true
+  },
+  {
+   "title": "admin sees all events with category and lifecycle filters and pagination",
+   "ok": true
+  },
+  {
+   "title": "TC-WEB-06 create form defaults and PD-18 limits",
+   "ok": true
+  },
+  {
+   "title": "TC-WEB-07/09 edit form sends only changed fields, keeps the form on 409, validates the sales schedule",
+   "ok": true
+  },
+  {
+   "title": "TC-WEB-12 ticket type form rules and disabled creation for cancelled events",
+   "ok": true
+  },
+  {
+   "title": "TC-WEB-13 /manage and /admin guards for anonymous, USER, ORGANIZER and ADMIN",
+   "ok": true
+  },
+  {
+   "title": "TC-WEB-14 catalog, pagination, manage list and cancel dialog fit 375/768/1280",
+   "ok": true
+  },
+  {
+   "title": "TC-WEB-11 banner input rejects javascript:/http: and legacy unsafe banners are never rendered",
+   "ok": true
+  },
+  {
+   "title": "TC-WEB-02/03 loading state, and ended or cancelled events are 404 pages without a purchase action",
+   "ok": true
+  },
+  {
+   "title": "TC-MON-05 money is shown exactly (free, normal, fractional and the highest valid price) on detail and checkout (catalog shows none)",
+   "ok": true
+  }
+ ]
+}
