@@ -1,0 +1,278 @@
+{
+  "validator": "validate_batch04_artifacts",
+  "summary": {
+    "PASS": 54
+  },
+  "checks": [
+    {
+      "check": "canonical requirements hash prefix",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "6 canonical FR exist",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "29 canonical AC",
+      "result": "PASS",
+      "detail": "29"
+    },
+    {
+      "check": "TC ids unique",
+      "result": "PASS",
+      "detail": "280 cases"
+    },
+    {
+      "check": "29 canonical BA TCs, one per AC",
+      "result": "PASS",
+      "detail": "29"
+    },
+    {
+      "check": "every TC has requirement + origin + provenance",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "TC acceptance references exist",
+      "result": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "every AC covered by >=1 TC",
+      "result": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "status values valid",
+      "result": "PASS",
+      "detail": "Counter({'PASS': 254, 'NOT_RUN': 21, 'DEFERRED': 3, 'PARTIAL': 2})"
+    },
+    {
+      "check": "PASS only with automated evidence",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "non-PASS cases carry rationale and owner",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "every TC has preconditions/steps, expected and actual text",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "supplementary cases flagged as group-recovered",
+      "result": "PASS",
+      "detail": "16"
+    },
+    {
+      "check": "expectation deltas recorded for changed expectations",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "test-cases.csv matches test-cases.json",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "execution results match test cases (id, status)",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "traceability has 29 AC rows",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "traceability TC references exist",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "AC matrix has 29 rows; FR matrix 6 rows",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "every open case is in the automation backlog",
+      "result": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "every automation reference resolves in the recorded run",
+      "result": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "no PASS case maps to a non-passing test",
+      "result": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "F04-01..27 all present (F04-06 split into 06a/06b)",
+      "result": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "finding ids unique",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "supplementary findings recorded incl. concurrent-cancel double release",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "findings carry every required field",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "finding dispositions valid",
+      "result": "PASS",
+      "detail": "Counter({'RESOLVED_VERIFIED': 23, 'RESOLVED_WITH_LIMITATION': 9, 'PARTIAL': 2})"
+    },
+    {
+      "check": "limited/partial/deferred findings name limitations and owner",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "every runtime-verification test of a finding exists and passed in the recorded run",
+      "result": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "source evidence files exist",
+      "result": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "dataset manifest: 195 unique scenarios with reservation ids",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "dataset reconciliation has no problems and no unexplained reservation",
+      "result": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "dataset invariants: no oversell, no negative counter, no counter mismatch",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "dataset: 60 events / 180 original types / 120 identity users / 60 banners",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "dataset: 13 FAILED MOCK payments kept and labelled non-revenue",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "dataset: manifest states match reconciliation",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "strict idempotency: before/after identical (ids and business values)",
+      "result": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "V16 migration present, no NOT VALID constraint",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "V16 preflight evidence present",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "V16 applied-state evidence (flyway history + validated constraints)",
+      "result": "PASS",
+      "detail": "[{'conname': 'chk_ticket_types_issued_nonneg', 'validated': True, 'tbl': 'ticket_types'}, {'conname': 'chk_tickets_status', 'validated': True, 'tbl': 'tickets'}, {'conname': 'chk_tickets_price', 'validated': True, 'tbl': 'tickets'}]"
+    },
+    {
+      "check": "regression summary: no failures/errors in unit or integration runs",
+      "result": "PASS",
+      "detail": "{'unit': {'files': 53, 'tests': 276, 'failures': 0, 'errors': 0, 'skipped': 0}, 'integration': {'files': 24, 'tests': 332, 'failures': 0, 'errors': 0, 'skipped': 0}}"
+    },
+    {
+      "check": "regression summary records the tested source state",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "playwright suites recorded with no unexpected failures",
+      "result": "PASS",
+      "detail": "{'buyerMocked': {'expected': 43, 'unexpected': 0, 'skipped': 0, 'flaky': 0}, 'regression': {'expected': 140, 'unexpected': 0, 'skipped': 1, 'flaky': 0}, 'live': {'expected': 9, 'unexpected': 0, 'skipped': 0, 'flaky': 0}}"
+    },
+    {
+      "check": "screenshot manifest: files exist, unique id+viewport",
+      "result": "PASS",
+      "detail": "16"
+    },
+    {
+      "check": "screenshot gallery covers the required states",
+      "result": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "screenshots exist on desktop, tablet and mobile",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "screenshot index lists every manifest file",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "screenshot fixtures are isolated QA data or the standard dataset",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "required design/QA documents exist",
+      "result": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "cross-batch obligations named (XB-19 refund execution, RB-1, stuck PENDING, D-15prime)",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "checkpoint lists the work packages once each",
+      "result": "PASS",
+      "detail": "['WP04-00', 'WP04-01', 'WP04-02', 'WP04-03', 'WP04-04', 'WP04-05', 'WP04-06', 'WP04-07', 'WP04-QA01']"
+    },
+    {
+      "check": "approved decisions D-09, D-12 and D-15prime recorded",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "misleading \"captured funds never coexist\" claim withdrawn",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "no JWT / password / private key text in QA or evidence files",
+      "result": "PASS",
+      "detail": "[]"
+    }
+  ]
+}

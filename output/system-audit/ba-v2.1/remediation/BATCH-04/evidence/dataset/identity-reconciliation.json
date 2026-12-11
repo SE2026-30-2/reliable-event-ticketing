@@ -1,0 +1,1251 @@
+{
+ "generatedAt": "2026-12-11T16:12:25.094752+00:00",
+ "note": "Read-only export. No credentials or hashes. Classification: 119 entries of standard-dataset-roster.json + the built-in admin@ticketing.local = 120 STANDARD_DATASET accounts.",
+ "totalAccounts": 120,
+ "classificationCounts": {
+  "STANDARD_DATASET": 120
+ },
+ "statusCounts": {
+  "ACTIVE": 108,
+  "LOCKED": 12
+ },
+ "rosterStatusMismatches": [],
+ "qaGeneratedAccountsPresent": 0,
+ "privilegedRoleCounts": {
+  "ADMIN": 10,
+  "ORGANIZER": 21,
+  "USER": 114
+ },
+ "auditTables": {
+  "admin_user_audit": 527,
+  "security_event": 12
+ },
+ "ticketingOwnersWithoutIdentityAccount": [],
+ "accounts": [
+  {
+   "id": "00000000-0000-0000-0000-000000000001",
+   "email": "admin@ticketing.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ADMIN"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "a023c508-a655-44f9-a73f-5139b81e45be",
+   "email": "buibaomai@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "68a15fbc-ca98-4a2a-89a5-704e86f09781",
+   "email": "buingochoa@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "4b41c560-dc7e-42f8-a5c2-f53279efcd16",
+   "email": "buiphuongha@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": false,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "86b28f41-fe5f-4f2a-8532-d292fc00aefa",
+   "email": "buivantam@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": false,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "69f81bc0-5300-4bea-8918-369f2cea47ee",
+   "email": "danganhhuy@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "ebc6aa56-fbe1-472a-8e95-23037e121556",
+   "email": "dangcongphuc@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "7f1ff1f0-71c1-49cc-a0fe-9080caa21125",
+   "email": "danghuukhanh@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "5986e9ef-19c6-4742-8bd5-577b1ed1edac",
+   "email": "danghuuquan@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "db2d2fa9-cb3c-47de-a2ff-eeaa1f2d2486",
+   "email": "dangthanhkien@mail.local",
+   "status": "LOCKED",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "c3c39de1-7992-4622-a6a4-4f6c478bf00e",
+   "email": "dangthichi@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "b270bc22-7cdc-480d-827c-681ac82df902",
+   "email": "dangvankhanh@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "4e8ffa23-2662-4935-9de2-9ccd887c2519",
+   "email": "dinhanhviet@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "a7badd44-a7b9-4b73-be48-0fe8127ea971",
+   "email": "dinhthanhkien@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": false,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "2d37a121-717d-40a0-b230-dc048bcad217",
+   "email": "dinhthanhquan@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "af9545d5-8965-4811-87d2-5076aa7bec2b",
+   "email": "dinhvanquan@mail.local",
+   "status": "LOCKED",
+   "emailVerified": false,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "1818a26d-1300-475b-bade-509190e5d0f8",
+   "email": "doanhtrung@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "b1c54111-7da9-415b-ba81-2a0980aea72f",
+   "email": "doduchieu@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "c9d3ae79-c9fe-4a56-b8a3-cfdde3193064",
+   "email": "doduckhoa@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": false,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "cb9a3bf7-2e48-40a8-9eac-f1007a55e370",
+   "email": "dogiatam@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "d3869ad2-fa1a-43d2-a581-08e9c87293bd",
+   "email": "dongocthao@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "2586f9ef-23a8-4c47-9688-3a01fa174731",
+   "email": "dothanhhanh@mail.local",
+   "status": "LOCKED",
+   "emailVerified": false,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "d190a686-1a35-4a99-a3f5-37c9cfe09f8c",
+   "email": "dung.tran@greenstage.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ORGANIZER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "26a79c6f-b3fc-4fd5-b4d4-3df13bf96abf",
+   "email": "dung.vu@reliableticket.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ADMIN"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "4a6edc5a-9bd9-4c2c-852c-7a90a61dd4f0",
+   "email": "duongkhanhlan@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "43deeaf6-179c-4f4a-9b1a-aeedd12546de",
+   "email": "duongminhviet@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "587d8fc8-c9f1-4775-8dae-7e38e9d92542",
+   "email": "duongthanhanh@mail.local",
+   "status": "LOCKED",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "d1fe2c51-2a97-43f8-8244-686c4692e0e9",
+   "email": "duongthumy@mail.local",
+   "status": "LOCKED",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "3cddc1f6-becb-42ff-85ea-bd8bd3b060ce",
+   "email": "hoa.do@reliableticket.local",
+   "status": "LOCKED",
+   "emailVerified": true,
+   "roles": [
+    "ADMIN",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "8e8572c2-eca8-4cb6-9730-c420e37fa0a5",
+   "email": "hoanganhtam@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "2fed35f9-5426-47b1-b1cb-3837101ae07a",
+   "email": "hoangcongloc@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": false,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "60b320a4-e2ee-4ecd-a8c5-98d8acae1d5f",
+   "email": "hoangduchieu@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "0daa8f13-adc5-4084-9ffb-ea0d7c4eb0b5",
+   "email": "hoangducnam@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "309deca6-4ab4-4e48-b015-b5df565d699b",
+   "email": "hoangminhkhanh@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "9dafcbd7-c98b-4695-9c0b-84c8280b8a44",
+   "email": "hoangphuongmy@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "b096eebc-1ec9-4bcb-89fb-e3c9ebb01a51",
+   "email": "hoangthichi@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "61b22cff-f8d7-4f64-9ab1-4742aa3f4abf",
+   "email": "hoangthilan@mail.local",
+   "status": "LOCKED",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "79158ca9-1fe9-48c1-9a5e-ba25f422df35",
+   "email": "hoangthioanh@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "cc837a5c-9998-47a5-bfc1-858f2ee5970f",
+   "email": "hoangthuhanh@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "02fe6615-994f-4099-8d6e-0cc57632cbea",
+   "email": "hoangxuanhieu@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": false,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "ce23825f-689c-4562-8744-1ebf4563fef4",
+   "email": "hung.hoang@centralculture.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ORGANIZER",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "94f53190-749e-4913-bdb0-340ab0900d7e",
+   "email": "huong.pham@peaksports.local",
+   "status": "LOCKED",
+   "emailVerified": true,
+   "roles": [
+    "ORGANIZER",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "29ea9bac-47a9-4e20-9f21-0799e77bcc63",
+   "email": "huy.ly@centralculture.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ORGANIZER",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "a06bf5b5-3d63-4e6e-a538-bfda6f4909d8",
+   "email": "khanh.pham@hanoilive.local",
+   "status": "ACTIVE",
+   "emailVerified": false,
+   "roles": [
+    "ORGANIZER",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "4a63f0e7-df30-40c7-ba7b-34f8ec9949cc",
+   "email": "kien.nguyen@peaksports.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ORGANIZER",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "35aca3ce-9b9c-4a80-9032-32c15bdc8cde",
+   "email": "lan.ngo@saigonarts.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ORGANIZER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "4a017793-a83c-4971-a7b8-03f93c29aeca",
+   "email": "lekhanhnga@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": false,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "49405575-80cc-4e96-924e-267b97024188",
+   "email": "lengoclinh@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "c7958cbd-d69b-400f-9e58-1f8dc5a775ca",
+   "email": "lephuongnga@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "78bcf8c1-a2a2-4bba-a941-f3bdb7b5535f",
+   "email": "lequockhoa@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "153e5232-912a-4c0b-b97d-728fae7476ee",
+   "email": "lethitrang@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "66f5b67b-8286-46e4-93ed-fc6f9e86ce8b",
+   "email": "lethuvy@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "15a7d2f0-e48f-4000-85f7-68e4d28a5a29",
+   "email": "lexuanloc@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "dbf93842-5313-4bda-9076-e24b4780b617",
+   "email": "lexuantrung@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "82b758b0-42b3-49b5-a07b-d66118af278b",
+   "email": "loc.ngo@reliableticket.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ADMIN",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "2beff876-3841-4699-bad8-0fa8979ca1ee",
+   "email": "lyanhquan@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": false,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "2e7a2b93-ea5b-4bd1-a4a5-399fbe43e3cd",
+   "email": "lyduchieu@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": false,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "f985275b-7bc8-4c5e-b384-cb2ccd8156f3",
+   "email": "lyducthanh@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "a3572de1-bb24-4ff1-b0b0-7b250e8c457f",
+   "email": "lythanhhieu@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": false,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "b998a910-c874-4811-8639-44335aff072b",
+   "email": "lythanhtam@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "ec3b0e0f-d650-430f-89b8-63e67485929d",
+   "email": "lythunga@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": false,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "a3b1694d-f96b-413f-ac77-389a6c7f618e",
+   "email": "nam.dinh@reliableticket.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ADMIN",
+    "ORGANIZER",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "e76b3cd8-64c3-44e5-8ea6-3de96f49cdfc",
+   "email": "nam.vo@reliableticket.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ADMIN",
+    "ORGANIZER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "df6e24e7-8a45-4811-bdf9-9eca5548c974",
+   "email": "nga.do@hanoilive.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ORGANIZER",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "4a9543e6-cf79-41ba-a5cb-1fc47cd35f22",
+   "email": "ngan.duong@saigonarts.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ORGANIZER",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "69f138cf-ebcf-4c12-8ff2-116e17aa5689",
+   "email": "ngoanhquan@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "b23f3be5-8ea9-4d6d-b43b-af453b04e23e",
+   "email": "ngongochuong@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "6143beed-71da-44d2-9f88-8cf363d0199b",
+   "email": "ngoquocdung@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "da7a98a9-8a89-455d-8891-22a19f6e908a",
+   "email": "ngothanhhanh@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": false,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "010ffa57-9f5f-4dc5-93db-781e7cf6f0c3",
+   "email": "ngothanhson@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "8c6374fd-5dfd-4576-ae74-77f42409db4b",
+   "email": "ngothanhviet@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "2c1f61bb-980c-4fc1-8f2e-6ede34408b54",
+   "email": "nguyenanhkhoa@mail.local",
+   "status": "LOCKED",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "e69768fe-3899-4427-a7b9-e3067af21fba",
+   "email": "nguyencongson@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "c261e05e-ebff-451b-ae8a-b6f88745502a",
+   "email": "nguyengiahieu@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "db6e71c9-7a38-4203-bf8e-6c0c188d9ccb",
+   "email": "nguyenthanhthuy@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "3042c001-7a55-4d5f-8b24-698cd5d3d55d",
+   "email": "nguyenvankhanh@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "fac4b9d3-228f-43c7-88f8-d6bc343f26b4",
+   "email": "phambaotrang@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "b872f6c7-82a3-431d-b103-46aa1deba48d",
+   "email": "phamdieulan@mail.local",
+   "status": "LOCKED",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "e9e5d556-d1b6-4222-8c3d-ecc7849a47be",
+   "email": "phamhongmai@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "4e7e08e7-2119-43ff-bf06-a768b6316f9d",
+   "email": "phamkhanhchi@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "31cdab00-8c39-4740-b5e3-1ea02cd9d1f7",
+   "email": "phamthanhyen@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": false,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "9fa92905-e24a-4f22-a6a4-b7ddd78de8ed",
+   "email": "phamxuanhuy@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "640f3f08-566c-4a97-8974-ce6cd400cc95",
+   "email": "phanbaohanh@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "db12f79f-43ca-4169-813b-f5eb36730404",
+   "email": "phancongdat@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "b2c32493-d19b-4214-8eab-94b59cf1fac2",
+   "email": "phanmaichi@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "e75f7923-b6a1-4659-8f3c-cad88d35e4ec",
+   "email": "phanquocviet@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "8a926669-fdba-4053-b82c-7f346d1d6207",
+   "email": "quan.dang@greenstage.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ORGANIZER",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "debdfbcb-6fa5-4839-8321-cc2201c09a60",
+   "email": "quynh.ly@centralculture.local",
+   "status": "ACTIVE",
+   "emailVerified": false,
+   "roles": [
+    "ORGANIZER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "6ac4d709-a744-4085-889b-a90b47ede611",
+   "email": "son.duong@techconnect.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ORGANIZER",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "d8f56a4b-0f50-4ffd-93f5-c20fa2078f20",
+   "email": "son.hoang@techconnect.local",
+   "status": "ACTIVE",
+   "emailVerified": false,
+   "roles": [
+    "ORGANIZER",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "ff3de8bb-259f-4b4d-ac65-36937ab036c3",
+   "email": "son.ngo@peaksports.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ORGANIZER",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "d04817fd-f0fd-46d6-9b37-0123081cf91b",
+   "email": "tam.le@reliableticket.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ADMIN",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "2d0f3327-11b0-4cf7-8d45-a067f7078902",
+   "email": "thanh.pham@reliableticket.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ADMIN",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "16f129a7-f145-4936-86dd-a53f918a9bd1",
+   "email": "trang.do@greenstage.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ORGANIZER",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "53c42ec1-7420-4ea0-ac9b-98905639c425",
+   "email": "tranhuuviet@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "5cc5ca92-9745-43ca-a1f9-6b2d763f3ba5",
+   "email": "tranngocoanh@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "6b176533-fdea-4285-ab9e-e925987fa7ac",
+   "email": "tranngocvy@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "a6bc23b8-b528-4abe-a3fe-a8ab6d2f9b46",
+   "email": "tranthithuy@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "b8d5b4cf-8654-4e2b-9d6b-3db3d9b862d9",
+   "email": "tranvanlong@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": false,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "5b324033-8028-48fa-852b-598638979ce0",
+   "email": "trung.phan@reliableticket.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ADMIN",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "34c80863-210d-40ed-8dde-3af59a818118",
+   "email": "trung.tran@techconnect.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ORGANIZER",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "acaacae9-ba1e-4b9c-9d0b-9416b972152a",
+   "email": "truonganhphuc@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "cc76c7ba-88c0-4172-a6d7-e80577ed861a",
+   "email": "truonghuuhieu@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "b05d2eb1-9faa-4ff8-913c-e36269759e9b",
+   "email": "truongmaiyen@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": false,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "31850cfe-5937-45a8-afc9-1d0b29b34824",
+   "email": "truongvanhung@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "435db5fc-13b3-4433-852d-416451aacae6",
+   "email": "viet.duong@hanoilive.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ORGANIZER",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "88b10fd7-d3cc-44d2-8b99-9c4a3507d601",
+   "email": "viet.phan@reliableticket.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ADMIN",
+    "ORGANIZER",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "5838b18c-bdb8-4a78-938d-c49ff24820af",
+   "email": "vogiakhanh@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "129c38cc-331e-4ec6-a618-24a790d1adc9",
+   "email": "vohongoanh@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": false,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "7b2f5d5f-f05c-4bf6-b439-98e9aee0fb97",
+   "email": "vokhanhnga@mail.local",
+   "status": "LOCKED",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "10d9fce1-32a2-4d80-82fc-8464eac900d9",
+   "email": "vongocanh@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "7caffd99-d1f0-41c0-89ef-0959d6ea9927",
+   "email": "voquocnam@mail.local",
+   "status": "LOCKED",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "ce0041e8-8ed5-4adb-945f-a2378ff89a35",
+   "email": "vovandat@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "4866bf8d-f51d-4cc1-b25d-660655074d85",
+   "email": "vuanhnam@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "c19b7efb-623b-4a72-b362-25da6b04b6e7",
+   "email": "vuhongha@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "1860bb1f-b0b8-4e93-ae0e-3d7116c6a65f",
+   "email": "vumaithao@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "26f05c14-676b-4b12-a377-f723e3d81aa7",
+   "email": "vuminhkhanh@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "52a82240-83fe-45f7-9ef9-f0aecbace46c",
+   "email": "vuthuvy@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "3f4e0291-9b3b-4999-9465-d8c315f57bca",
+   "email": "vuvandat@mail.local",
+   "status": "ACTIVE",
+   "emailVerified": false,
+   "roles": [
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  },
+  {
+   "id": "db7bbb3c-5e73-4c89-80fb-3260b6c187f2",
+   "email": "vy.dang@saigonarts.local",
+   "status": "ACTIVE",
+   "emailVerified": true,
+   "roles": [
+    "ORGANIZER",
+    "USER"
+   ],
+   "classification": "STANDARD_DATASET"
+  }
+ ]
+}

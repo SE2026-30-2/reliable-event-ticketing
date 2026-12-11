@@ -1,0 +1,56 @@
+{
+  "takenAt": "2026-12-11T11:25:53.526224+00:00",
+  "counts": {
+    "events": 60,
+    "ticketTypes": 190,
+    "tickets": 413,
+    "paymentRequests": 157,
+    "coupons": 0,
+    "distinctReservations": 245,
+    "identityUsers": 120
+  },
+  "hashes": {
+    "tickets": "9f0bf862b5b65b1db49ff112d1bb99954415c71d966fd5c8852230cff8631218",
+    "payments": "c55f660c16d8e2d64abeddffc8f979d339b8d5398a1cadb51344d6334ff81350",
+    "ticketTypes": "cb12bc8e726114bfa0caee2dca255d8ad2a8d64424436d890c051b4dda9d3c12",
+    "coupons": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "events": "547b7ab9fbb784f16857d6c7ff5ab03b6106c7a401e85fb30d4209d6d17bc778",
+    "reservationIds": "332f6c090178eb36b1f5b9b4784f8a768e29e6055a86f38c5195f7c55415380f",
+    "paymentIds": "547277526635d641a9d9a9d630e1ee9f3506511124e079a279f51d5a002b01a1",
+    "ticketIds": "e59b8b5e88d600add176e12e8cf05bef208fb71bce34c3b9fe7a6fe42823d39b"
+  },
+  "statusCounts": {
+    "tickets": {
+      "CANCELLED": 145,
+      "ISSUED": 268
+    },
+    "payments": {
+      "COMPLETED": 144,
+      "FAILED": 13
+    }
+  },
+  "outbox": [
+    {
+      "total": 900,
+      "published": 900
+    }
+  ],
+  "outboxByType": [
+    {
+      "event_type": "payment-completed",
+      "n": 147
+    },
+    {
+      "event_type": "payment-failed",
+      "n": 14
+    },
+    {
+      "event_type": "ticket-issued",
+      "n": 271
+    },
+    {
+      "event_type": "ticket-reserved",
+      "n": 468
+    }
+  ]
+}

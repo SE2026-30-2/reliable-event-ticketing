@@ -286,3 +286,23 @@ output/local-runtime/
 !/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/screenshots/*.png
 !/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/screenshots/screenshot-manifest.json
 !/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/screenshots/index.html
+
+# BATCH-04 sanitized QA evidence and approved tooling (narrow re-includes; no dumps, logs, traces, secrets or raw images).
+!/output/system-audit/ba-v2.1/remediation/BATCH-04/
+/output/system-audit/ba-v2.1/remediation/BATCH-04/*
+!/output/system-audit/ba-v2.1/remediation/BATCH-04/*.md
+!/output/system-audit/ba-v2.1/remediation/BATCH-04/tools/
+/output/system-audit/ba-v2.1/remediation/BATCH-04/tools/*
+!/output/system-audit/ba-v2.1/remediation/BATCH-04/tools/*.py
+!/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/
+/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/*
+!/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/*.json
+!/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/*.txt
+!/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/dataset/
+/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/dataset/*
+!/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/dataset/*.json
+!/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/screenshots/
+/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/screenshots/*
+!/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/screenshots/*.png
+!/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/screenshots/screenshot-manifest.json
+!/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/screenshots/index.html

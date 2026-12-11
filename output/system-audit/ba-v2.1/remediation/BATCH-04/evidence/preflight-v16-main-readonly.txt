@@ -1,0 +1,8 @@
+V16 preflight on the main ticketing_platform database (read-only session; executed 2026-12-11 before any Stage B change)
+neg_issued_count|0
+unsupported_ticket_status|0
+neg_ticket_price|0
+reserved_count_mismatch|0
+tickets_total|29
+flyway_latest|15
+Observed ticket statuses on main: CANCELLED=17, ISSUED=12. No row is touched by the guard queries.

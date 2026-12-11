@@ -1,0 +1,857 @@
+{
+ "junit": {
+  "AdminPaymentControllerTest": {
+   "adminReadsAnotherBuyersFreeOrMockPaymentByEitherIdentifier": "PASS",
+   "adminReceivesNotFoundAndMalformedIdsAreRejected": "PASS",
+   "anonymousBuyersAndOrganizersCannotProbeEitherLookup": "PASS"
+  },
+  "Batch04ApiMatrixIT": {
+   "AUT_04_AUT_05_aLockedAccountCannotReadOrCancel": "PASS",
+   "AUT_06_AUT_07_AUT_08_anUnverifiedOwnerReadsAnotherUserAndAdminGet404": "PASS",
+   "AUT_09_detailIs503WhenIdentityIsDown": "PASS",
+   "AUT_11_anUnverifiedBuyerCannotStartANewPaymentButKeepsAccessToAnExistingOne": "PASS",
+   "DET_01_detailHasTheDocumentedSchema": "PASS",
+   "DET_02_everyDerivedStateIsReportedCorrectly": "PASS",
+   "DET_03_totalCentsSumsEveryTicketOfTheReservationEvenCancelledOnes": "PASS",
+   "DET_04_detailReportsAParseableServerTimeAndIsNotCacheable": "PASS",
+   "DET_06_expiresAtRemainsAfterCancellation": "PASS",
+   "DET_08_detailExposesNeitherGrossNorDiscountFields": "PASS",
+   "DET_09_aMalformedReservationIdIs400": "PASS",
+   "DET_11_aMissingIdAndSomeoneElsesIdGiveTheSame404Body": "PASS",
+   "QTE_01_aBundleQuoteHasEveryDocumentedField": "PASS",
+   "QTE_02_QTE_05_aQuoteChangesNoCounterCouponOrOutbox": "PASS",
+   "QTE_03_percentAndFixedCouponsQuoteTheDocumentedAmounts": "PASS",
+   "QTE_04_quoteAndReserveAgreeOnTotalsForManyInputs": "PASS",
+   "QTE_06_QTE_07_QTE_08_badQuantitiesAre400": "PASS",
+   "QTE_10_QTE_11_unknownAndWrongTypeCouponsAre400": "PASS",
+   "QTE_12_QTE_15_afterAPriceChangeReserveChargesTheNewPriceAndItsTotalIsAuthoritative": "PASS",
+   "QTE_13_aChangedCouponPolicyAppliesAtReserveTime": "PASS",
+   "QTE_16_QTE_17_QTE_18_QTE_20_hiddenOrUnavailableResourcesAreAnonymous404": "PASS",
+   "QTE_19_aPublishedEventsQuoteIsPublicEvenWhenIdentityIsDown": "PASS",
+   "R01_02_theReservationResponseHasTheContractedShapeAndNoQrPayload": "PASS",
+   "R01_03_aLaterPriceChangeDoesNotTouchTheHeldTicketsPrice": "PASS",
+   "R01_05_anUnverifiedBuyerOnASoldOutTypeIs403": "PASS",
+   "R01_08_exactlyTheRemainingQuotaIsGrantedAndLeavesNone": "PASS",
+   "R01_10_aMalformedOrForgedJwtIs401": "PASS",
+   "R01_12_whenIdentityIsDownReserveIs503AndChangesNothing": "PASS",
+   "R01_15_aMalformedTicketTypeIdIs400": "PASS",
+   "R01_18_aClosedWindowIsJudgedBeforeTheCap": "PASS",
+   "R01_19_aMissingTicketTypeIsJudgedBeforeTheCap": "PASS",
+   "R01_21_shortQuotaWithAWaitlistEntryIs409AndTheEntryIsUntouched": "PASS",
+   "R01_23_aWaitlistEntryThatCannotFitDoesNotBlockAnOrdinaryBuyer": "PASS",
+   "R01_24_aFromWaitlistFlagInTheBodyCannotSkipThePriorityRule": "PASS",
+   "R01_26_anExhaustedCouponIs400": "PASS",
+   "R01_27_aCouponScopedToAnotherTicketTypeIs400": "PASS",
+   "R01_28_anInactiveOrExpiredCouponIs400": "PASS",
+   "R01_29_quotaIsJudgedBeforeACouponProblem": "PASS",
+   "R01_31_clientSuppliedPricesAreIgnored": "PASS",
+   "R01_32_aHolderEmailDifferentFromTheBuyerStillBelongsToTheJwtSubject": "PASS",
+   "R01_36_anEventThatHasEndedIs409": "PASS",
+   "R01_37_aCancelledEventIs409": "PASS",
+   "R01_38_badQuantitiesAre400": "PASS",
+   "R01_39_blankHolderNameOrBadHolderEmailIs400": "PASS",
+   "R01_40_aCouponCodeLongerThan40CharactersIs400": "PASS",
+   "R01_41_authenticationIsJudgedBeforeTheBodyAndTheBodyBeforeEmailVerification": "PASS",
+   "R02_04_whenIssuedPlusReservedEqualsQuotaReserveIs409": "PASS",
+   "R02_10_theDatabaseItselfRejectsCounterStatesThatBreakTheInvariants": "PASS",
+   "R03_08_aFailedPaymentDoesNotProtectALapsedHold": "PASS",
+   "R03_09_refundRequiredNoLongerProtectsAnUnfulfilledHoldButItsPaymentRowIsPreserved": "PASS",
+   "R03_21_startingAPaymentExactlyAtExpiryIs409": "PASS",
+   "R03_22_theExpirySelectionIsServedByTheDedicatedPartialIndexes": "PASS",
+   "R04_02_aBundleThatFitsExactlyUnderTheCapIsAccepted": "PASS",
+   "R04_04_aBundleThatWouldCrossTheCapIs429AndChangesNothing": "PASS",
+   "R04_05_aHoldWithAPendingPaymentStillCountsTowardsTheCap": "PASS",
+   "R04_06_aWaitlistOfferHoldCountsTowardsTheCap": "PASS",
+   "R04_07_issuedTicketsDoNotCountTowardsTheHeldTicketCap": "PASS",
+   "R04_09_aCancelledHoldReopensTheCap": "PASS",
+   "R05_03_aSuccessfulCancelIs204WithNoBody": "PASS",
+   "R05_06_anAlreadyIssuedReservationCannotBeCancelled": "PASS",
+   "R05_07_someoneElsesReservationLooksExactlyLikeAMissingOne": "PASS",
+   "R05_08_aNonexistentReservationIs404": "PASS",
+   "R05_10_aFailedPaymentDoesNotBlockTheBuyerCancel": "PASS",
+   "R05_11_refundRequiredDoesNotBlockTheCancelAndTheObligationRemains": "PASS",
+   "R05_19_anUnverifiedOwnerIsStillRefusedANewReservation": "PASS",
+   "R05_20_whenIdentityIsDownCancelIs503AndChangesNothing": "PASS",
+   "R05_21_cancelWithoutATokenIs401": "PASS",
+   "R05_22_threeSequentialCancelsReleaseQuotaAndCouponOnce": "PASS",
+   "R05_23_cancellingAfterTheSystemAlreadyExpiredTheHoldIsASafeNoOp": "PASS",
+   "R05_24_cancellingAWaitlistOfferReleasesItAndTheSweepClosesTheEntry": "PASS"
+  },
+  "Batch04ClosureIT": {
+   "DET_07_aReservationWhoseTicketsWereTransferredVoidedOrRefundedIsFulfilledNotCancelled": "PASS",
+   "DET_10_aDetailReadWhileTheHoldIsBeingCancelledIsNeverAMixOfBothStates": "PASS",
+   "GST_01_aGuestInvitationThatWouldTakeQuotaOwedToTheWaitlistIs409AndChangesNothing": "PASS",
+   "GST_02_aGuestInvitationThatFitsAfterTheWaitlistShareSucceedsAndTheEntryStaysWaiting": "PASS",
+   "GST_03_withoutAnyWaitingEntryGuestsMayTakeEverythingThatIsLeft": "PASS",
+   "INT_09_anEventDateChangeRacingAReserveStaysConsistentWithTheTicketHistoryLock": "PASS",
+   "INT_11_INT_12_aCompletedPaymentOnACancelledEventIsRecordedForRefundNothingIsIssuedAndTheHoldIsThenReleasable": "PASS",
+   "INT_13_aPaymentCompletedDeliveredTwiceIssuesTheTicketsOnce": "PASS",
+   "INT_14_aPaymentFailedDeliveredTwiceReleasesTheHoldOnce": "PASS",
+   "R01_07_physicalTicketsNotBundlesAreComparedWithTheRemainingQuota": "PASS",
+   "R03_05_afterAnExpiryReleasesTheQuotaThePromotionOffersItToTheFittingWaitingEntry": "PASS",
+   "R03_10_aPendingPaymentPastItsOwnDeadlineStillProtectsTheHoldUntilItIsVerifiedFailed": "PASS",
+   "R05_09_anAdminWhoDoesNotOwnTheReservationGetsTheSame404AsAnyoneElse": "PASS",
+   "R05_25_aFailureAfterTheTicketsWereMarkedCancelledRollsTheWholeCancelBack": "PASS"
+  },
+  "Batch04ConcurrencyMatrixIT": {
+   "DET_05_aCancelOfferedByTheDetailButOvertakenByAPaymentIsRefusedWith409": "PASS",
+   "INT_01_aSingleUseCouponGoesToExactlyOneOfTwoConcurrentBuyers": "PASS",
+   "INT_03_leavingRacingPromotionDoesNotDeadlockAndEndsConsistent": "PASS",
+   "INT_07_directReserveRacingPromotionOverTheSameQuotaNeverOversells": "PASS",
+   "INT_08_eventCancellationRacingAReserveLeavesNoHoldThatSurvivesTheCancel": "PASS",
+   "INT_17_aGuestInvitationRacingAReserveForTheLastTicketNeverOversells": "PASS",
+   "INT_18_aMixedWorkloadOfEveryEntryPointFinishesWithConsistentCounters": "PASS",
+   "R02_02_interleavedReserveAndCancelNeverLoseACounterUpdate": "PASS",
+   "R02_06_sixtyBuyersOfABundleTypeNeverExceedTheQuota": "PASS",
+   "R02_07_sixtyReserveThenImmediateCancelEndWithZeroReservedAndNoServerError": "PASS",
+   "R02_08_aFailureWhileWritingTheThirdTicketRollsEverythingBack": "PASS",
+   "R02_09_anOutboxFailureRollsBackTheWholeReservation": "PASS",
+   "R03_12_twoExpiryWorkersOnTheSameHoldReleaseItOnce": "PASS",
+   "R03_13_expiryRacingConfirmEndsIssuedOrCancelledNeverBoth": "PASS",
+   "R03_20_expiryRacingPaymentCreationIsConsistentNoLostMoneyNoLostQuota": "PASS",
+   "R04_11_R04_12_twoParallelRequestsAtNineHeldAdmitExactlyOneAcrossTypesAndOnTheSameType": "PASS",
+   "R04_13_fiveParallelTabsAtEightHeldAdmitExactlyTwo": "PASS",
+   "R04_14_promotionRacingADirectReserveOfTheSameOwnerNeverExceedsTheCap": "PASS",
+   "R04_16_theAccountLockKeyUsesTheNormalisedOwnerAndDifferentOwnersGetDifferentKeys": "PASS",
+   "R04_17_twoDifferentOwnersWhoseLockKeysCollideAreSerialisedWithoutDeadlockAndBothSucceed": "PASS",
+   "R04_18_aHeldAccountLockOfOneOwnerDoesNotBlockAnotherOwner": "PASS",
+   "R05_13_R05_14_paymentCreationRacingBuyerCancelNeverBothWinRepeated": "PASS",
+   "R05_15_buyerCancelRacingTheExpiryJobReleasesOnce": "PASS",
+   "R05_16_buyerCancelRacingConfirmIsConsistent": "PASS"
+  },
+  "Batch04RateLimitIT": {
+   "R04_10_anAccountCapRefusalIsDistinguishableFromARateLimitRefusal": "PASS",
+   "R04_10_requestsProceedAgainAfterTheWindow": "PASS",
+   "R04_10_theElevenththRequestWithinTheWindowIs429WithNoMutationAndOtherIpsAreIndependent": "PASS",
+   "R04_10_untrustedForwardedForCannotBeUsedToPickAnotherBucket": "PASS"
+  },
+  "Batch04ReservationConcurrencyIT": {
+   "aBlockedAccountLockEndsInABoundedTemporaryFailureWithNothingChanged": "PASS",
+   "aPendingOrCompletedPaymentProtectsTheHoldFromExpiryAndBuyerCancel_RefundRequiredDoesNot": "PASS",
+   "aRejectedReserveRollsBackCompletelyAndDoesNotConsumeTheCap": "PASS",
+   "anUnverifiedOwnerCanStillCancelAnExistingEligibleHold": "PASS",
+   "buyerCancelIsOwnerOnlyIdempotentAndRestoresInventory": "PASS",
+   "differentAccountsStayIndependentlyAdmissible": "PASS",
+   "duplicateAndConcurrentCancellationReleaseExactlyOnce": "PASS",
+   "expiryReleasesALapsedUnprotectedHoldExactlyOnceAndRestoresCounters": "PASS",
+   "holdsOfACancelledEventAreReleasedEvenBeforeTheirTtlButOnlyWhenUnprotected": "PASS",
+   "sameAccountAcrossEventsAndTypesNeverExceedsTheCapUnderConcurrency": "PASS",
+   "tcRes0203_sixtyBuyersRaceForTenTicketsAtMostTenWinAndCountersStayExact": "PASS",
+   "tcRes0503_paymentCreationAndBuyerCancelNeverBothWin": "PASS",
+   "theCanonicalPd16AllocationIsPersistedAcrossTheWholeReservation": "PASS",
+   "theCapCountsPhysicalTicketsNotBundlesOrReservations": "PASS"
+  },
+  "Batch04RoutePolicyIT": {
+   "aGarbageBearerTokenIsRefusedWith401OnEveryAuthenticatedRoute": "PASS",
+   "anUnverifiedOwnerStillReadsAndCancelsButNeverReservesAnew": "PASS",
+   "everyBatch04RouteIsDeclaredInSecurityConfigAndInTheCurrentAuthorityFilter": "PASS",
+   "onlyReserveIsRateLimitedByDesignDetailAndCancelAreNot": "PASS",
+   "theRouteByCallerMatrixKeepsEveryContract": "PASS"
+  },
+  "BuyerEndpointsSecurityTest": {
+   "aBuyerCannotUseAdminOnlyEndpoints": "PASS",
+   "anAdminIsRecognisedFromTheRolesClaimAuthority": "PASS",
+   "anonymousCallersCannotReservePayReadOrListTickets": "PASS",
+   "cancelAndDetailMapDomainOutcomesToTheApprovedStatusCodes": "PASS",
+   "myTicketsAreQueriedByTheCallerAndResendIsAccepted": "PASS",
+   "paymentIsAttributedToTheCallerSoOthersCannotPayForOrReadYourReservation": "PASS",
+   "reservationDetailAndBuyerCancelNeedALoginAndActAsTheJwtSubjectEvenForAdmins": "PASS",
+   "someoneElsesTicketIsA404NotA403": "PASS",
+   "theTicketOwnerIsTheJwtSubjectNotAnythingInTheBody": "PASS",
+   "transferRejectsAnInvalidRecipientEmail": "PASS",
+   "transferRequiresLoginAndUsesTheJwtSubjectAsTheSender": "PASS"
+  },
+  "CancelReservationApplicationServiceTest": {
+   "cancellingAReservationThatUsedACouponGivesTheRedemptionBack": "PASS",
+   "cancelsEveryReservedTicketAndReleasesReservedCountWithoutTouchingIssuedCount": "PASS",
+   "expiryLeavesReservedTicketsAloneWhilePaymentProtectsThem": "PASS",
+   "isANoOpWhenNoTicketsAreStillReserved": "PASS"
+  },
+  "CanonicalConcurrencyIT": {
+   "TC_CONC_01_dateChangeVersusReservationFollowsOneOfTheTwoSerialOrders": "PASS",
+   "TC_CONC_08_dateChangeVersusGuestInvitationFollowsOneOfTheTwoSerialOrders": "PASS"
+  },
+  "CanonicalConcurrencyMatrixIT": {
+   "M1_editRacingCancelEndsCancelledAndTheEditIsEitherAppliedFirstOrRefused": "PASS",
+   "M2_twoConcurrentEditsBothCompleteWithoutDeadlock": "PASS",
+   "M3_buyerCancellingAHoldRacingEventCancellationReleasesTheQuotaExactlyOnce": "PASS",
+   "M4_transferRacingEventCancellationKeepsExactlyOneValidTicketAndNeverDeadlocks": "PASS",
+   "M5_twoTransfersOfTheSameTicketProduceExactlyOneNewTicket": "PASS",
+   "M6_aFailedEditReleasesItsLocksSoTheNextOperationIsNotBlocked": "PASS"
+  },
+  "CanonicalEventApiIT": {
+   "TC_AUTH_06_revokedLockedOrUnreachableIdentityNeverReachesManagementRoutesOrWritesImages": "PASS",
+   "TC_AUTH_07_draftAndCancelledReadsFollowTheCurrentAuthorityOfTheOwner": "PASS",
+   "TC_CONC_03_concurrentCancelAndRenameNeverResurrectTheEvent": "PASS",
+   "TC_DB_05_legacyCancelledEventKeepsNullMetadataAndStaysWritable": "PASS",
+   "TC_DB_07_mixedCaseOrganizerIdIsNotRewrittenAndStillMatches": "PASS",
+   "TC_DB_10_timestampsRoundTripAtMicrosecondPrecision": "PASS",
+   "TC_DB_11_longTextAndLegacyBannerSurviveByteForByte": "PASS",
+   "TC_ERR_03_exceptionToStatusMappingForEventAndTicketTypeEntryPoints": "PASS",
+   "TC_EVT_01_01_createDraftIsOwnedByCallerAndHiddenFromAnonymous": "PASS",
+   "TC_EVT_01_02_invalidDatesAreRejectedWithoutWriting": "PASS",
+   "TC_EVT_01_03_roleAndOwnerComeFromTheTokenNotTheBody": "PASS",
+   "TC_EVT_01_S1_statusDefaultsToPublishedAndCategoryToOther": "PASS",
+   "TC_EVT_01_S2_lengthLimitsCountUnicodeCodePoints": "PASS",
+   "TC_EVT_01_S3_statusAndJsonErrorsAreUniform400": "PASS",
+   "TC_EVT_01_S4_anonymousCreateIs401": "PASS",
+   "TC_EVT_02_01_publishDraftMakesItPublic": "PASS",
+   "TC_EVT_02_02_anotherOrganizerCannotPublish": "PASS",
+   "TC_EVT_02_03_cancelledAndCompletedCannotBePublished": "PASS",
+   "TC_EVT_02_S1_expiredDraftCannotBePublishedAtTheBoundary": "PASS",
+   "TC_EVT_02_S2_publishIsIdempotentAdminMayPublishAndNoTypesIsAllowed": "PASS",
+   "TC_EVT_03_01_cancelRecordsMetadataAndHidesTheEvent": "PASS",
+   "TC_EVT_03_02_anotherOrganizerCannotCancel": "PASS",
+   "TC_EVT_03_03_secondCancelKeepsOriginalMetadataAndPublishAfterIs409": "PASS",
+   "TC_EVT_03_S1_cancelLeavesTicketsPaymentsAndCountersUntouched": "PASS",
+   "TC_EVT_03_S2_reasonIsRequiredAndLimitedTo500CodePoints": "PASS",
+   "TC_EVT_03_S3_expiredEventsCannotBeCancelled": "PASS",
+   "TC_EVT_03_S4_adminCancelIsAttributedButNotExposed": "PASS",
+   "TC_EVT_03_S5_retryAfterCancelRespectsOwnershipAndKeepsMetadata": "PASS",
+   "TC_EVT_04_01_pagingReturnsUniquePublishedEventsAndExactTotals": "PASS",
+   "TC_EVT_04_02_anonymousDetailOfDraftAndCancelledIs404WithoutPii": "PASS",
+   "TC_EVT_04_03_publicVisibilityEndsExactlyAtEndsAt": "PASS",
+   "TC_EVT_04_S2_pagingParametersAreClampedOrRejected": "PASS",
+   "TC_EVT_04_S3_searchTreatsWildcardsLiterallyIgnoresCaseTrimsAndMatchesVenue": "PASS",
+   "TC_EVT_04_S4_filterTotalsMatchDataAndOrderIsStableAcrossPages": "PASS",
+   "TC_EVT_04_S5_draftIsVisibleToItsOwnerOnly": "PASS",
+   "TC_EVT_04_S6_publicResponseShapeHasNoOrganizerOrCancelActor": "PASS",
+   "TC_EVT_04_S7_anEndedEventCannotBeReservedAndLeavesNoTicketRows": "PASS",
+   "TC_EVT_05_01_organizerSeesOnlyOwnEventsInAnyStatus": "PASS",
+   "TC_EVT_05_02_buyerCannotListManagedEvents": "PASS",
+   "TC_EVT_05_03_adminSeesAllAndOrganizerCannotTouchAnotherOrganizersEvent": "PASS",
+   "TC_EVT_05_S1_manageListOrdersByStartsAtDescThenIdDesc": "PASS",
+   "TC_EVT_05_S3_statusAndTextFilterApplyBeforePaging": "PASS",
+   "TC_EVT_05_S4_anonymousManageListIs401": "PASS",
+   "TC_EVT_05_S5_mixedCaseOrganizerIdStillMatchesTheOwner": "PASS",
+   "TC_EVT_06_01_patchOfNameOnlyChangesTheName": "PASS",
+   "TC_EVT_06_02_foreignUpdateIs404AndNonPositiveWindowIs400": "PASS",
+   "TC_EVT_06_03_datesAreLockedWhileHistoryExistsButOtherFieldsEdit": "PASS",
+   "TC_EVT_06_S1_resendingTheSameInstantInAnyFormatIsNotADateChange": "PASS",
+   "TC_EVT_06_S2_anyHistoricalTicketStateLocksTheDates": "PASS",
+   "TC_EVT_06_S3_terminalOrExpiredEventsRejectEveryPatch": "PASS",
+   "TC_EVT_06_S4_noSeparatePastLimitForStartsAtOnPatch": "PASS",
+   "TC_EVT_06_S5_shorteningEndsAtBelowSalesEndIsRejected": "PASS",
+   "TC_EVT_06_S6_legacyLongNameOnlyFailsWhenTheNameItselfChanges": "PASS",
+   "TC_EVT_07_01_salesScheduleIsStoredExactly": "PASS",
+   "TC_EVT_07_02_invalidSalesScheduleIsRejectedAndKeepsTheOldOne": "PASS",
+   "TC_EVT_07_03_changingTheScheduleLeavesExistingHoldsUntouched": "PASS",
+   "TC_EVT_07_S1_clearSalesScheduleSemantics": "PASS",
+   "TC_EVT_07_S2_databaseRejectsAnInvalidSalesWindow": "PASS",
+   "TC_EVT_07_S3_endsAtCannotDropBelowTheSalesClose": "PASS",
+   "TC_EVT_08_01_categoryFilterIsServerSideAndPaged": "PASS",
+   "TC_EVT_08_02_unknownOrLowercaseCategoryIs400OnCreateFilterAndPatch": "PASS",
+   "TC_EVT_08_03_changingTheFilterRequestsPageZeroFromTheServer": "PASS",
+   "TC_EVT_08_S1_categoryDefaultsToOtherAndCanBeChanged": "PASS",
+   "TC_EVT_08_S2_manageCategoryFilterKeepsOwnershipScope": "PASS",
+   "TC_EVT_09_S1_unsafeBannerUrlsAreRejected": "PASS",
+   "TC_EVT_09_S2_httpsAndAppImagePathsAreAccepted": "PASS",
+   "TC_EVT_09_S3_legacyHttpBannerIsHiddenButNeverRewrittenInTheDatabase": "PASS",
+   "TC_EVT_09_S5_savingAnHttpsBannerPerformsNoOutboundRequest": "PASS",
+   "TC_OWN_01_ownerEmailComesFromTheTokenTrimmedAndLowercased": "PASS",
+   "TC_OWN_02_adminCreatedEventBelongsToTheAdmin": "PASS",
+   "TC_OWN_03_eventWithoutOwnerIsManageableByAdminOnly": "PASS",
+   "TC_REG_07_couponAndGuestRuleErrorsKeepTheirExistingConflictStatus": "PASS",
+   "TC_TYP_01_01_ticketTypeIsCreatedWithCountersAtZero": "PASS",
+   "TC_TYP_01_02_invalidTicketTypeInputIsRejectedWithoutClamping": "PASS",
+   "TC_TYP_01_03_foreignOrganizerCannotCreateTypes": "PASS",
+   "TC_TYP_01_S1_missingPriceIs400": "PASS",
+   "TC_TYP_01_S2_zeroPriceIsFreeAndNegativeIsRejected": "PASS",
+   "TC_TYP_01_S3_priceUpperBoundIsFloorOfMaxSafeIntegerOverTen": "PASS",
+   "TC_TYP_01_S4_nameLimitIs120CodePointsAndBlankIsRejected": "PASS",
+   "TC_TYP_01_S5_entriesAndBundleDefaultToOne": "PASS",
+   "TC_TYP_01_S6_ticketTypesCannotBeAddedToTerminalOrExpiredEvents": "PASS",
+   "TC_TYP_01_S7_buyerIs403AndAnonymousIs401": "PASS",
+   "TC_TYP_01_S8_databaseRejectsEachNewCheckConstraint": "PASS",
+   "localHttpBannerIsRejectedByTheDefaultConfiguration": "PASS"
+  },
+  "CanonicalEventImageIT": {
+   "TC_EVT_09_01_uploadedImageIsServedWithSafeHeadersAndUsableAsBanner": "PASS",
+   "TC_EVT_09_02_uploadLimitsAndDisguisedFilesAreEnforced": "PASS",
+   "TC_EVT_09_03_buyerCannotUploadAndUnsafeSchemesAreNotStored": "PASS",
+   "TC_EVT_09_S4_localHttpBannerIsAcceptedOnlyWhenTheFlagIsOn": "PASS",
+   "TC_EVT_09_S6_anonymousUploadIs401AndUnknownImageIs404": "PASS"
+  },
+  "CanonicalLateIpnIT": {
+   "TC_FIN_02_aSuccessfulIpnAfterCancellationIsRecordedAsRefundRequiredNeverIssuesAndIsIdempotent": "PASS",
+   "TC_FIN_02_ipnRacingCancellationNeverLosesCapturedFundsAndNeverIssuesAfterTheCancel": "PASS"
+  },
+  "CanonicalReservationApiIT": {
+   "TC_EVT_07_03_reserveHonoursTheSalesWindowBoundariesAndAScheduleChangeLeavesHoldsAlone": "PASS",
+   "TC_RES_01_01_bundleReservationHoldsFourPhysicalTicketsWithSnapshotPricesAndATenMinuteHold": "PASS",
+   "TC_RES_01_02_unverifiedBuyerOutsideTheSalesWindowGets403BeforeTheWindowCheck": "PASS",
+   "TC_RES_01_03_insufficientPhysicalQuotaIs409AndChangesNothing": "PASS",
+   "TC_RES_01_04_missingJwtIs401BeforeAnyBusinessState": "PASS",
+   "TC_RES_01_05_aNonActiveAccountIs403BeforeEmailAndEventChecks": "PASS",
+   "TC_RES_01_06_missingOrHiddenResourcesAre404": "PASS",
+   "TC_RES_01_07_theCapIs429EvenWhenQuotaWouldAlsoFail": "PASS",
+   "TC_RES_01_08_insufficientTicketQuotaForAnEligibleBuyerIs409": "PASS",
+   "TC_RES_01_09_waitlistPriorityKeepsFreedQuotaFromAnOrdinaryBuyer": "PASS",
+   "TC_RES_01_10_anInvalidCouponIs400AndConsumesNothing": "PASS",
+   "TC_RES_01_11_ownerComesFromTheJwtNeverFromTheBody": "PASS",
+   "TC_RES_01_12_aClosedSalesWindowIs409ForAVerifiedBuyer": "PASS",
+   "TC_RES_02_01_twoBuyersForTheLastTicketExactlyOneWins": "PASS",
+   "TC_RES_02_02_aSoldOutTypeCreatesNoNewTicket": "PASS",
+   "TC_RES_02_03_sixtyBuyersRaceForTenTicketsAtMostTenWinWithNoUnintended5xx": "PASS",
+   "TC_RES_03_01_aLapsedUnpaidHoldIsCancelledAndItsCouponReturned": "PASS",
+   "TC_RES_03_01b_oneMicrosecondBeforeExpiryTheHoldIsStillHeld": "PASS",
+   "TC_RES_03_02_aPendingOrCompletedPaymentProtectsALapsedHold": "PASS",
+   "TC_RES_03_03_runningTheJobTwiceReleasesQuotaAndCouponExactlyOnce": "PASS",
+   "TC_RES_03_04_anUnresolvedProviderResultAtExpiryKeepsTheHoldProtected": "PASS",
+   "TC_RES_04_01_theTenthTicketIsAllowedThe11thIsNot": "PASS",
+   "TC_RES_04_02_atTenHeldAnotherReserveIs429AndDoesNotRaiseTheCount": "PASS",
+   "TC_RES_04_03_twoConcurrentRequestsAtNineHeldAdmitAtMostOne": "PASS",
+   "TC_RES_05_01_ownerCancelReleasesQuotaAndCouponExactlyOnce": "PASS",
+   "TC_RES_05_02_aProtectedHoldIs409AndSomeoneElsesIs404": "PASS",
+   "TC_RES_05_03_paymentCreationAndCancelOnTheSameHoldNeverBothWin": "PASS",
+   "TC_RES_05_04_anUnverifiedOwnerCanStillCancelAnEligibleExistingHold": "PASS",
+   "TC_TYP_02_01_aBundleQuoteReportsFourTicketsAndGrossTwentyThousandAndTwo": "PASS",
+   "TC_TYP_02_02_anExpiredCouponOrZeroQuantityIs400AndConsumesNoQuota": "PASS",
+   "TC_TYP_02_03_reserveRecomputesWhatTheEarlierQuoteShowed": "PASS",
+   "quoteOfADraftEventLooksLikeAMissingTicketType": "PASS",
+   "reservationDetailIsOwnerOnlyAndReportsServerTimeAndAdvisoryFlags": "PASS"
+  },
+  "CanonicalUploadLimitIT": {
+   "TC_ERR_04_oversizedUploadIs413WithTheErrorContractAndCreatesNothing": "PASS"
+  },
+  "CatalogWriteStaleAuthorityTest": {
+   "identityAuthorityOutageFailsClosedWith503OnEveryWriteRoute": "PASS",
+   "jwtClaimingAdminIsRejectedOnEveryWriteRouteWhenAdminWasRevoked": "PASS",
+   "jwtClaimingOrganizerIsRejectedOnEveryWriteRouteWhenOrganizerWasRevoked": "PASS",
+   "lockedAccountIsRejectedOnEveryWriteRoute": "PASS",
+   "ownershipDecisionUsesCurrentRolesNotJwtClaims": "PASS"
+  },
+  "CheckinRecordConcurrencyIT": {
+   "aMultiEntryTicketAdmitsExactlyItsEntriesNoMoreUnderConcurrency": "PASS",
+   "aVoidedTicketIsNeverAcceptedEvenIfTheCallerLookedBeforeItWasVoided": "PASS",
+   "exactlyOneConcurrentAcceptWinsForTheSameSingleUseTicket": "PASS"
+  },
+  "ConfirmReservationApplicationServiceTest": {
+   "delayedCompletionCannotIssueAfterRefund": "PASS",
+   "isANoOpWhenNoTicketsAreStillReserved": "PASS",
+   "issuesEveryReservedTicketAndMovesQuotaFromReservedToIssued": "PASS"
+  },
+  "CorrelationIdFilterTest": {
+   "generatesAnIdExposesItInMdcDuringTheRequestAndClearsItAfterwards": "PASS",
+   "replacesAnUnsafeIdInsteadOfWritingItIntoTheLogs": "PASS",
+   "reusesASafeCallerSuppliedId": "PASS"
+  },
+  "CouponApplicationServiceTest": {
+   "aTicketTypeOfAnotherEventCannotBeAttached": "PASS",
+   "createsAnUpperCasedActiveCoupon": "PASS",
+   "quoteAppliesAValidCouponAndReportsTheDiscount": "PASS",
+   "quoteForADraftCancelledOrFinishedEventLooksLikeAMissingTicketType": "PASS",
+   "quoteWithAnUnknownCodeIsRejectedWithAReason": "PASS",
+   "rejectsBadCodesAndValuesAndDuplicates": "PASS",
+   "settingActiveOnAnotherEventsCouponLooksMissing": "PASS"
+  },
+  "CreatePaymentRequestApplicationServiceTest": {
+   "chargeFailsCreatesFailedRequestAndPublishesPaymentFailed": "PASS",
+   "chargeSucceedsCreatesCompletedRequestAndPublishesPaymentCompleted": "PASS",
+   "ownershipFailureWinsOverVerificationFailure": "PASS",
+   "refusesForceOutcomeWhenTheDemoHookIsDisabled": "PASS",
+   "rejectsAnUnpayableReservationBeforeChargingAnything": "PASS",
+   "repeatedRequestForSameReservationReturnsExistingOutcomeWithoutChargingAgain": "PASS",
+   "someoneElsesReservationIsRejectedEvenWhenAPaymentAlreadyExists": "PASS",
+   "unverifiedOwnerCannotStartANewPaymentAndNothingIsChargedSavedOrPublished": "PASS",
+   "unverifiedOwnerStillRecoversTheirExistingPaymentWithoutAnyNewCharge": "PASS",
+   "verifiedOwnerStillStartsAnEligibleNewMockPayment": "PASS"
+  },
+  "CsvWriterTest": {
+   "neutralisesSpreadsheetFormulaInjectionInBuyerControlledText": "PASS",
+   "nullsAreEmptyAndRowsEndWithCrLf": "PASS",
+   "quotesCommasQuotesAndNewlines": "PASS",
+   "realNegativeNumbersStayNumbersButNegativeLookingTextIsDefused": "PASS",
+   "startsWithABomSoExcelReadsVietnameseAsUtf8": "PASS"
+  },
+  "CurrentAuthorityClientBoundedFailureTest": {
+   "rejectsRequestsAboveTheBoundAndReleasesThePermitAfterSuccess": "PASS",
+   "releasesThePermitAfterServerErrorAndResponseTimeout": "PASS"
+  },
+  "CurrentAuthorityClientTest": {
+   "forwardsOnlyTheBearerJwtAndServiceCredentialAndReadsCurrentProjection": "PASS",
+   "mapsMalformedAuthorityProjectionTo503": "PASS",
+   "preservesAccountDenialAndMapsDependencyFailuresTo503": "PASS"
+  },
+  "CurrentAuthorityFilterTest": {
+   "convertsIdentityOutageTo503WithoutContinuingTheChain": "PASS",
+   "currentEmailVerificationStateOverridesTheSignedSnapshot": "PASS",
+   "leavesPublicCatalogAndDeviceCredentialPathsIndependent": "PASS",
+   "replacesStaleAdminClaimWithCurrentUserRoleBeforeProtectedControllerRuns": "PASS"
+  },
+  "CurrentAuthoritySecurityTest": {
+   "authorityServiceFailureReturns503BeforePaymentLookup": "PASS",
+   "staleJwtAdminRoleIsRejectedBeforePaymentLookup": "PASS"
+  },
+  "DeviceApplicationServiceTest": {
+   "registerDeviceHashesTheGeneratedKeyAndReturnsTheRawKeyOnlyOnce": "PASS",
+   "revokeDeviceSetsStatusAndTimestamp": "PASS",
+   "revokeDeviceThrowsWhenDeviceDoesNotExist": "PASS"
+  },
+  "EventAccessApplicationServiceTest": {
+   "aPlainBuyerOrAnonymousCallerManagesNothing": "PASS",
+   "adminManagesEverythingIncludingEventsWithNoOrganizer": "PASS",
+   "anOrganizerCannotManageLegacyEventsWithoutAnOrganizer": "PASS",
+   "assertLooksLikeNotFoundForMissingAndForForbiddenAlike": "PASS",
+   "organizerManagesOnlyTheirOwnEventsCaseInsensitively": "PASS"
+  },
+  "EventAdmissionContentionIT": {
+   "aRolledBackTransactionReleasesTheAdmissionGate": "PASS",
+   "anotherEventKeepsSellingWhileTheFirstEventIsBeingCancelled": "PASS",
+   "baselineWithoutTheGateIsMeasuredAndStaysCorrect": "PASS",
+   "cancelRacingFulfilmentNeverIssuesAfterCancellationAndKeepsEveryCaptureAsAnObligation": "PASS",
+   "cancelRacingGuestIssuanceAdmitsNoGuestAfterTheCancellation": "PASS",
+   "cancelRacingPaymentInitiationStartsNoNewPaymentAfterTheCancellation": "PASS",
+   "cancelRacingTicketTypeCreationCreatesNoTypeAfterTheCancellation": "PASS",
+   "concurrentRepeatedCancellationsAllSucceedAndKeepOneSetOfMetadata": "PASS",
+   "exclusiveGateIsMeasured": "PASS",
+   "sharedGateCancelsUnderSustainedTrafficWithinTheEngineeringTargets": "PASS",
+   "sharedGateWithMoreWorkersThanConnectionsStillCancelsAndIsCorrect": "PASS",
+   "steadyStateThroughputAndLatencyByGateMode": "PASS"
+  },
+  "EventApiContractTest": {
+   "aServiceInputRejectionIs400WithTheErrorContractAndALifecycleConflictIs409": "PASS",
+   "invalidPagingOrFilterParametersAre400": "PASS",
+   "malformedOrUnreadableEventBodiesAre400AndNeverReachTheService": "PASS",
+   "managementListSendsFiltersToTheServiceAndReturnsAPage": "PASS",
+   "patchRejectsBadEnumsAndDatesAndPassesTheReasonAndActorToTheService": "PASS",
+   "publicListKeepsTheLegacyArrayWithoutPagingParameters": "PASS",
+   "publicListPagesWithDefaultsAndClampsTheSizeToOneHundred": "PASS",
+   "ticketTypeBodiesWithMissingNegativeOrMalformedValuesAre400": "PASS",
+   "zeroPriceIsValidAndServiceOutcomesMapTo400And409": "PASS"
+  },
+  "EventApplicationServiceTest": {
+   "aPublishedEventCannotGoBackToDraft": "PASS",
+   "cannotEditFinalStateEvenWithoutChangingStatus": "PASS",
+   "createDefaultsToPublishedAndRecordsTheOrganizerLowerCased": "PASS",
+   "createRejectsTerminalStatusesAndBackwardsTimes": "PASS",
+   "draftCanBePublishedAndPublishedCanBeCancelledButNotBack": "PASS",
+   "organizerListsOwnEventsAdminListsAll": "PASS",
+   "partialUpdatesPreserveScheduleAndExplicitClearRestoresDefaultSales": "PASS",
+   "rejectsPartialOrBackwardsSalesWindowsAndClosingAfterEvent": "PASS",
+   "salesWindowControlsActualAvailabilityIncludingBoundaries": "PASS",
+   "updateChangesOnlyTheFieldsSentAndValidatesTheTimeRange": "PASS"
+  },
+  "EventAuthorityRoutesTest": {
+   "aLockedAccountCannotUseTheManagementRoutes": "PASS",
+   "aPublishedEventStaysReadableWhenIdentityIsDown": "PASS",
+   "aRevokedOrganizerOrAdminCannotUseTheManagementRoutes": "PASS",
+   "aRevokedOwnerCanNoLongerReadTheirDraft": "PASS",
+   "anActiveOwnerReadsTheirDraftAndTheCancelledDetail": "PASS",
+   "anonymousCallersAreRejectedOnTheManagementRoutes": "PASS",
+   "draftAndCancelledEventsAreNeverShownToAnonymousCallers": "PASS",
+   "everyRoleBearingSecurityConfigRouteIsCoveredByTheCurrentAuthorityFilter": "PASS",
+   "managementRoutesFailClosedWhenIdentityIsUnavailable": "PASS",
+   "protectedDraftReadsFailClosedWith503WhenIdentityIsDownAndNeverLeak": "PASS"
+  },
+  "EventExtrasSecurityTest": {
+   "analyticsRequiresAnAuthorizedEventOwner": "PASS",
+   "imageUploadRequiresManagementRoleEvenForValidFiles": "PASS",
+   "publicViewRecordingDoesNotExposeManagementAnalytics": "PASS",
+   "storesOnlyDecodedPngOrJpegAndRejectsDisguisedFiles": "PASS"
+  },
+  "EventImageStorageIT": {
+   "aMetadataFailureAfterTheObjectsAreWrittenIsCompensated": "PASS",
+   "cleanupReclaimsOnlyOldUnfinishedRowsAndNeverReadyOnes": "PASS",
+   "everyUploadGetsItsOwnIdentityEvenForIdenticalContent": "PASS",
+   "invalidImagesAreRejectedWithoutAnyWrite": "PASS",
+   "largeImagesAreScaledDownToBannerAndThumbnailBounds": "PASS",
+   "legacyRowsStayServableAtTheirOriginalUrl": "PASS",
+   "publicGetServesBannerAndThumbnailFromObjectStorageWithSecurityHeaders": "PASS",
+   "readyMetadataWithAMissingObjectIsNotFoundAndAnOutageIsServiceUnavailable": "PASS",
+   "storageOutageFailsTheUploadWithoutAnyFallbackToPostgres": "PASS",
+   "uploadStoresNormalisedBannerAndThumbnailWithVerifiedMetadata": "PASS"
+  },
+  "EventLifecyclePostgresIT": {
+   "aFreeReservationOfACancelledEventIsReleasedAndNeverTurnedIntoARefund": "PASS",
+   "aPendingPaymentKeepsProtectingItsHoldAfterTheEventIsCancelled": "PASS",
+   "aReservationAlreadyFulfilledIsNeverReclassifiedByACancellation": "PASS",
+   "aReserveWaitingOnTheTicketTypeLockSeesTheCommittedCountersAndLosesNoUpdate": "PASS",
+   "anEditHoldingTheEventLockBlocksTicketTypeCreationUntilItCommits": "PASS",
+   "anEndedEventCannotBeEditedPublishedOrCancelled": "PASS",
+   "cancelRacingManyReservationsNeverAdmitsASaleAfterCancellationAndNeverDeadlocks": "PASS",
+   "cancelRecordsMetadataAndRetryKeepsTheOriginalValues": "PASS",
+   "cancelWithoutAValidReasonIs400AndChangesNothing": "PASS",
+   "cancellationUnderPacedReservationLoadCompletesAndNothingIsSoldAfterIt": "PASS",
+   "cancellationUnderSaturatingReservationLoadIsDeadlockFreeAndCompletesOnceLoadDrops": "PASS",
+   "capturedButUnfulfilledPaymentBecomesARefundObligationWhenTheEventIsCancelled": "PASS",
+   "datesAreLockedOnceAnyTicketExistsButOtherFieldsStayEditable": "PASS",
+   "joiningTheWaitlistRacingACancellationNeverCreatesAnEntryAfterTheCancellation": "PASS",
+   "laterSharedRequestQueuesBehindAWaitingCancelAndNothingDeadlocks": "PASS",
+   "nothingNewCanBeSoldOrIssuedForACancelledEvent": "PASS",
+   "pagedCatalogUsesTheSamePredicateForCountAndDataWithStableSort": "PASS",
+   "v14ColumnsAndConstraintsExistAndRejectInvalidRows": "PASS"
+  },
+  "ExpireReservationsJobTest": {
+   "anEmptySweepDoesNothing": "PASS",
+   "pagesByAnchorSoProtectedHoldsAtTheFrontCannotStarveLaterOnes": "PASS",
+   "releasesEachCandidateInItsOwnTransactionAndOneFailureDoesNotStopTheSweep": "PASS"
+  },
+  "GetAdminPaymentApplicationServiceTest": {
+   "globalLookupDoesNotDependOnOnlineProviderOrBuyerOwnership": "PASS",
+   "missingIdentifiersReturnDomainNotFound": "PASS"
+  },
+  "GetReservationPaymentApplicationServiceTest": {
+   "aLegacyReservationWithNoOwnerBelongsToNobody": "PASS",
+   "aReservationBelongingToSomeoneElseLooksExactlyLikeAMissingOne": "PASS",
+   "amountIsTheSumOfWhatEachReservedTicketWasSoldFor": "PASS",
+   "anAlreadyResolvedReservationCannotBePaidAgain": "PASS",
+   "anExpiredButNotYetSweptReservationCannotBePaid": "PASS",
+   "unknownReservationIsNotFound": "PASS"
+  },
+  "IdBatchCursorTest": {
+   "revisitsOldRowsEvenWhenNewRowsKeepArrivingDuringASweep": "PASS"
+  },
+  "InviteGuestsApplicationServiceTest": {
+   "aTicketTypeOfAnotherEventLooksMissing": "PASS",
+   "allOrNothingWhenTheQuotaCannotCoverTheList": "PASS",
+   "guestsMayTakeWhatIsLeftAfterTheWaitlistShare": "PASS",
+   "issuesAFreeSignedTicketPerGuestAgainstTheQuotaEvenForADraftEvent": "PASS",
+   "rejectsEmptyDuplicateAndMalformedGuestLists": "PASS",
+   "tcGst0105_quotaFreedForTheWaitlistIsNotGivenAwayToGuestsAllOrNone": "PASS"
+  },
+  "LifecycleIT": {
+   "aFullyDiscountedBundleOrderCompletesWithoutAProviderAndIssuesEveryTicket": "PASS",
+   "aMultiEntryPassAdmitsItsEntriesThenReportsAllUsed": "PASS",
+   "aTransferKillsTheOldQrAtTheGateAndTheNewOneWorksAndAScannedTicketCannotBeTransferred": "PASS",
+   "theOrganizerReportAddsUpPaymentsGuestsAndCheckInsAndTheCsvDefusesFormulas": "PASS",
+   "theWaitlistOffersFreedQuotaToThePersonInLineAndKeepsOtherBuyersFromSnipingIt": "PASS"
+  },
+  "ManagementEndpointsSecurityTest": {
+   "aDraftEventIsInvisibleToThePublicButVisibleToItsManager": "PASS",
+   "aPlainBuyerCannotUseAnyManagementEndpoint": "PASS",
+   "anAdminMayRegisterAPlatformWideDeviceAndSeesEveryEventInTheManageList": "PASS",
+   "anOrganizerCannotRegisterOrListPlatformWideDevices": "PASS",
+   "anOrganizerCreatesAnEventOwnedByTheirOwnAccount": "PASS",
+   "anOrganizerManagingSomeoneElsesEventGetsA404ForEveryManagementRoute": "PASS",
+   "thePublicListingNeedsNoLogin": "PASS"
+  },
+  "MigrationV14GuardIT": {
+   "aCompatibleLegacyDatasetMigratesAndOnlyNullCategoriesAreBackfilled": "PASS",
+   "aNegativeLegacyPriceStopsTheMigrationAndIsNeverRewritten": "PASS",
+   "anEmptyValidityWindowStopsTheMigrationAndIsNeverRewritten": "PASS",
+   "anEventThatEndsBeforeItStartsStopsTheMigration": "PASS",
+   "anUnsupportedCategoryStopsTheMigration": "PASS",
+   "anUnsupportedEventStatusStopsTheMigrationWithoutChangingAnything": "PASS"
+  },
+  "MigrationV15StorageIT": {
+   "legacyRowsKeepTheirBytesAndIdentifiersAndStayLegacy": "PASS",
+   "theNewShapeIsEnforcedByConstraints": "PASS"
+  },
+  "MigrationV16GuardIT": {
+   "aConsistentDatasetMigratesKeepsCumulativeIssuedCountAndIsNotReapplied": "PASS",
+   "aNegativeIssuedCountStopsTheMigration": "PASS",
+   "aNegativeTicketPriceStopsTheMigrationAndIsNeverRewritten": "PASS",
+   "aReservedCountThatDisagreesWithTheHeldTicketsStopsTheMigration": "PASS",
+   "anUnsupportedTicketStatusStopsTheMigration": "PASS"
+  },
+  "OnlinePaymentApplicationServiceTest": {
+   "duplicateIpnDeliveryIsANoOpAnswered02": "PASS",
+   "failedIpnFailsPaymentAndPublishesPaymentFailed": "PASS",
+   "ipnUnknownOrderIs01": "PASS",
+   "ipnWithBadSignatureChangesNothing": "PASS",
+   "ipnWithWrongAmountIsRejectedAndLeavesPaymentPending": "PASS",
+   "paidButReservationGoneBecomesRefundRequiredWithNoTicketEvent": "PASS",
+   "reconcileFailsAPaymentPastItsDeadlineThatTheProviderNeverSaw": "PASS",
+   "reconcileLeavesFreshPaymentsAlone": "PASS",
+   "successfulIpnCompletesPaymentAndPublishesPaymentCompleted": "PASS",
+   "syncDoesNotFailAPaymentThatIsMerelyStillOpen": "PASS",
+   "syncDoesNotPublishWhenAnotherSettlementAlreadyWon": "PASS",
+   "syncDoesNotReopenAnOldExpiredPayment": "PASS",
+   "syncDoesNotReturnSuccessWhenSettlementPersistenceFails": "PASS",
+   "syncFindsConfirmedLateChargeForATimedOutPayment": "PASS",
+   "syncKeepsPendingWhenTheProviderIsUnreachable": "PASS",
+   "syncOfSomeoneElsesPaymentIsRefusedBeforeAskingTheProvider": "PASS",
+   "syncPropagatesOutboxFailureAfterSettlement": "PASS",
+   "syncSettlesFromProviderQuery": "PASS"
+  },
+  "PaymentControllerTest": {
+   "ipnPersistenceFailurePropagatesOutOfController": "PASS"
+  },
+  "PaymentInitiationVerificationTest": {
+   "authorityOutageFailsClosedWith503BeforeTheUseCase": "PASS",
+   "currentlyVerifiedOwnerReachesTheUseCaseWithVerifiedTrue": "PASS",
+   "lockedAccountWithOldJwtIsRejectedBeforeTheUseCase": "PASS",
+   "staleVerifiedJwtClaimDoesNotOverrideCurrentUnverifiedAuthority": "PASS"
+  },
+  "PaymentRecoveryIT": {
+   "concurrentRefundsWithoutATicketRowSubmitOnlyOnce": "PASS",
+   "paidRefundFromThePreviousVersionIsRejectedBeforeTheCacheIsRepaired": "PASS",
+   "reconciliationIssuesAPaidReservationAfterKafkaMovesTheEventToDlt": "PASS",
+   "reconciliationRefundsALateChargeWithNoIpn": "PASS",
+   "refundRevokesTicketsAndCheckinEvenWhenKafkaListenerIsPaused": "PASS",
+   "refundWithLostAcknowledgementIsReconciledWithoutSubmittingAgain": "PASS"
+  },
+  "PaymentRequestSettlementRepositoryTest": {
+   "onlyOnePendingSettlementCanWin": "PASS"
+  },
+  "PaymentSyncTransactionIntegrationTest": {
+   "concurrentSyncCallsForOnePaymentPublishOneEventAndKeepOneTerminalState": "PASS",
+   "expiredReservationStaysHeldFromPendingPaymentThroughCompletion": "PASS",
+   "failedPaymentAcceptsOneLateSuccessForRefundWithoutPublishingCompletion": "PASS",
+   "outboxFailureRollsBackThenASecondSyncSettlesExactlyOnce": "PASS",
+   "refundPreventsIssuanceRegardlessOfEventOrder": "PASS"
+  },
+  "PriceCalculatorQaTest": {
+   "PRC_02_aSingleBundleOfThreeSplitsTheRemainderOverTheFirstTickets": "PASS",
+   "PRC_04_anOrdinaryTicketHasNoRemainderToSpread": "PASS",
+   "PRC_07_aFixedDiscountLargerThanThePriceLeavesNetZeroNeverNegative": "PASS",
+   "PRC_08_aHundredPercentCouponProducesAFreeReservation": "PASS",
+   "PRC_11_aNegativeStoredPriceIsRefusedNotPriced": "PASS",
+   "PRC_12_tenThousandRandomInputsAlwaysSumExactlyAndDifferByAtMostOneCent": "PASS",
+   "PRC_13_theExtraCentsAlwaysGoToTheLowestOrdinalsAndTheResultIsDeterministic": "PASS",
+   "PRC_16_anAmountAboveTheSupportedRangeIsAnErrorNotAWrongPrice": "PASS"
+  },
+  "PriceCalculatorTest": {
+   "aCouponAppliesToTheWholeBundleUnit": "PASS",
+   "aReservationsTotalIsSplitAcrossAllItsTicketsToTheExactCent": "PASS",
+   "couponValidityRules": "PASS",
+   "fixedDiscountIsPerUnitAndNeverTakesMoreThanThePrice": "PASS",
+   "freeReservationAllocatesZeroToEveryTicket": "PASS",
+   "overflowIsAnErrorNotAWrongPrice": "PASS",
+   "percentDiscountNeverOverflowsAndIsFlooredPerUnit": "PASS",
+   "percentDiscountRoundsDownPerUnitLeavingNoCentsUnaccounted": "PASS",
+   "tcMon06CanonicalPd16Allocation": "PASS",
+   "withoutACouponItIsPriceTimesQuantity": "PASS"
+  },
+  "RateLimitFilterTest": {
+   "blocksTheRequestOverTheLimitWithRetryAfterAndLeavesOtherClientsAlone": "PASS",
+   "doesNotLimitReadsOrOtherEndpoints": "PASS",
+   "ignoresForwardedForUnlessTrustedSoClientsCannotPickTheirOwnBucket": "PASS",
+   "theWindowResetsAfterItElapses": "PASS"
+  },
+  "RefundReservationApplicationServiceTest": {
+   "redeliveredRefundEventIsIdempotent": "PASS",
+   "refundBeforeIssueReleasesTheHeldReservation": "PASS",
+   "refundsIssuedTicketsAndPublishesVoidedEventsButSkipsOthers": "PASS"
+  },
+  "ResendTicketApplicationServiceTest": {
+   "aTicketThatIsNotIssuedCannotBeResent": "PASS",
+   "anIssuedTicketIsRequeuedForEmailWithItsExactQrPayload": "PASS",
+   "someoneElsesTicketIsNeverResent": "PASS"
+  },
+  "ReservationExpiryServiceTest": {
+   "aCancelledEventsUnprotectedHoldIsReleasedBeforeItsTtl": "PASS",
+   "aProtectedHoldIsReportedAsSkippedNeverReleased": "PASS",
+   "aReservationWithNothingHeldAnymoreIsASafeNoOp": "PASS",
+   "locksEventBeforeTheReservationAndBoundsTheLockWait": "PASS",
+   "theBoundaryIsExclusive_expiredExactlyAtExpiresAt_notOneMillisecondBefore": "PASS"
+  },
+  "ReservationPaymentFlowIT": {
+   "aFailedPaymentCancelsTheReservationAndReleasesItsQuota": "PASS",
+   "aPaidReservationBecomesIssuedTicketsWithSignedQrAndMovedQuota": "PASS",
+   "anExpiredReservationCannotBePaidAndTheSweeperReleasesItsQuota": "PASS",
+   "outboxCleanupDeletesOldPublishedRowsButNeverUnpublishedOnes": "PASS"
+  },
+  "ReserveTicketApplicationServiceTest": {
+   "aBundleCreatesBundleSizeTicketsPerUnitWithTheUnitPriceSplitAcrossThem": "PASS",
+   "aClosedEventIsA409EvenWhenTheAccountIsAlsoOverItsCap": "PASS",
+   "aCouponDiscountsEveryTicketAndConsumesOneRedemptionPerReservation": "PASS",
+   "aDraftEventIsHiddenSoItIsA404ButCancelledOrFinishedEventsAreA409": "PASS",
+   "aFullyRedeemedCouponStopsTheReservationBeforeAnythingIsHeld": "PASS",
+   "refusesToHoldMoreThanTheCapForOneEmailWithoutTouchingTheTicketTypeLock": "PASS",
+   "rejectsRequestExceedingRemainingQuotaCountingBothIssuedAndReserved": "PASS",
+   "reservesRequestedQuantityAndIncrementsReservedCount": "PASS",
+   "takesTheAccountLockBeforeTheEventGateAndCountsPhysicalTicketsWithCheckedMath": "PASS"
+  },
+  "RsaKeyProviderTest": {
+   "generatesAndPersistsAKeyOnFirstBootWhenRequireExistingKeyIsFalse": "PASS",
+   "hardFailsInsteadOfSilentlyGeneratingANewKeyWhenRequireExistingKeyIsTrueAndFileIsMissing": "PASS",
+   "reloadsTheSameKeyAcrossRestartsInsteadOfGeneratingANewOne": "PASS"
+  },
+  "S3StorageAdapterRustFsIT": {
+   "aWrongSha256IsRejectedAndNothingIsStored": "PASS",
+   "applicationCredentialsCannotTouchAnotherBucketOrAdministerStorage": "PASS",
+   "deleteRemovesTheObject": "PASS",
+   "missingObjectIsReportedAndDeleteIsIdempotent": "PASS",
+   "objectsSurviveAServerRestart": "PASS",
+   "privateBucketsRejectAnonymousAndBadlySignedRequests": "PASS",
+   "repeatedPutOfTheSameKeyIsIdempotent": "PASS",
+   "roundTripPreservesBytesContentTypeAndLength": "PASS",
+   "unreachableStorageIsReportedAsUnavailable": "PASS",
+   "unsafeKeysAreRefusedBeforeAnyNetworkCall": "PASS"
+  },
+  "SubmitCheckinApplicationServiceTest": {
+   "aTicketVoidedBetweenTheCacheCheckAndTheInsertIsReportedAsVoidedNotDuplicate": "PASS",
+   "acceptsADeviceRegisteredForTheTicketsOwnEvent": "PASS",
+   "acceptsAFreshValidScanFromAnActiveDevice": "PASS",
+   "passesTheSignedMaxEntriesToTheAtomicInsertAndExplainsExhaustion": "PASS",
+   "recordsDuplicateWhenTicketAlreadyAccepted": "PASS",
+   "rejectsADeviceRegisteredForADifferentEvent": "PASS",
+   "rejectsATicketOutsideItsValidityWindow": "PASS",
+   "rejectsAVoidedTicketEvenWithAGenuineInWindowSignature": "PASS",
+   "rejectsAnUnverifiableQrPayload": "PASS",
+   "rejectsWhenDeviceIsRevokedEvenIfQrIsGenuine": "PASS",
+   "rejectsWhenDeviceKeyMatchesNoDevice": "PASS",
+   "returnsReplayWithoutReprocessingWhenIdempotencyKeyAlreadySeen": "PASS"
+  },
+  "TicketEmailDeliveryIntegrationTest": {
+   "anExplicitResendForTheSameTicketUsesItsOwnEventId": "PASS",
+   "concurrentRedeliveriesSendOnlyOneEmail": "PASS",
+   "smtpFailureReachesKafkaAndTheSameEventCanSucceedOnRedelivery": "PASS"
+  },
+  "TicketEmailKafkaIT": {
+   "kafkaRetriesTransientSmtpFailureAndSkipsAnAcknowledgedDuplicate": "PASS",
+   "kafkaRoutesPersistentSmtpFailureToDltAndLeavesTheEventUnsent": "PASS"
+  },
+  "TicketQrSignerTest": {
+   "multiEntryTicketsSignTheirEntryLimitIntoTheQr": "PASS",
+   "producesThreeDotSeparatedSegmentsWithTheFixedKidPrefix": "PASS",
+   "signatureVerifiesAgainstTheProvidersOwnPublicKey": "PASS",
+   "singleUseTicketsCarryNoMaxEntriesClaimSoTheQrStaysSmall": "PASS",
+   "tamperedPayloadFailsVerification": "PASS"
+  },
+  "TicketQueryApplicationServiceTest": {
+   "aLegacyTicketWithNoOwnerIsInvisibleToEveryBuyer": "PASS",
+   "anAdminSeesAnyTicketIncludingLegacyAnonymousOnes": "PASS",
+   "anotherBuyerGetsTheSameNotFoundAsForAMissingTicket": "PASS",
+   "myTicketsQueriesByTheNormalizedOwner": "PASS",
+   "theOwnerSeesTheirTicketRegardlessOfEmailCase": "PASS"
+  },
+  "TicketTypeQuotaTest": {
+   "R02_11_countsNearIntegerMaxDoNotLetAnOversizedRequestThrough": "PASS",
+   "R02_11_ordinaryQuotaStillBehaves": "PASS"
+  },
+  "TicketingPlatformApplicationTests": {
+   "contextLoads": "PASS"
+  },
+  "TransferTicketApplicationServiceTest": {
+   "canBeDisabled": "PASS",
+   "closedShortlyBeforeTheEventStarts": "PASS",
+   "onlyIssuedTicketsAndNotToYourselfAndNotBeyondTheLimit": "PASS",
+   "refusedWhenTheTicketWasAlreadyScannedIn": "PASS",
+   "someoneElsesTicketLooksMissing": "PASS",
+   "voidsTheOldTicketIssuesANewOneWithANewQrAndKeepsTheReservationAndEntryLimit": "PASS"
+  },
+  "VnpayGatewayTest": {
+   "anUnsignedOrForgedApiResponseIsNeverTrusted": "PASS",
+   "paymentUrlCarriesSignedParamsAndIsDeterministic": "PASS",
+   "queryDoesNotRetryHttpClientErrorsOrProviderBusinessErrors": "PASS",
+   "queryDoesNotRetryMalformedResponses": "PASS",
+   "queryMapsNotFoundPendingAndFailed": "PASS",
+   "queryReportsSuccessAndSendsASignedRequestWithTheOriginalDate": "PASS",
+   "queryRetriesRequestTimeoutWithinTheRetryBudget": "PASS",
+   "refundDoesNotRetryHttpServerErrors": "PASS",
+   "refundRequiresAConfirmedFullRefundForTheSamePayment": "PASS",
+   "startupFailsFastWhenCredentialsAreMissing": "PASS",
+   "verifyCallbackRequiresValidSignatureAndBothCodesZeroForSuccess": "PASS"
+  },
+  "VnpayPaymentFlowIT": {
+   "aDeclinedIpnCancelsTheReservationAndReleasesQuota": "PASS",
+   "adminRefundMarksPaymentRefundedAndVoidsTheTickets": "PASS",
+   "checkoutStartsPendingThenASignedIpnIssuesTicketsAndRepeatedIpnIsHarmless": "PASS",
+   "theExpirySweepDoesNotCancelAReservationWhoseOnlinePaymentIsStillPendingSoALatePaymentIsHonoured": "PASS"
+  },
+  "VnpayQueryRetryPropertyTest": {
+   "queryRetriesTransientHttpFailuresButNeverExceedsThreeAttempts": "PASS"
+  },
+  "VnpaySignerTest": {
+   "canonicalQueryIsSortedEncodedAndDropsEmptyValues": "PASS",
+   "hashFieldsThemselvesAreExcludedFromTheSignedString": "PASS",
+   "pipeHashMatchesIndependentComputationAndTreatsMissingAsEmpty": "PASS",
+   "queryHashMatchesIndependentComputation": "PASS",
+   "verifyAcceptsGoodHashAnyCaseAndRejectsTamperingAndMissing": "PASS"
+  },
+  "VnpaySyncLoadHarnessTest": {
+   "sixtyConcurrentSyncTasksMeetP95AndEmitOneEventPerPayment": "PASS"
+  },
+  "VoidTicketApplicationServiceTest": {
+   "rejectsVoidingATicketThatDoesNotExist": "PASS",
+   "rejectsVoidingATicketThatIsAlreadyVoidOrRefunded": "PASS",
+   "transitionsIssuedTicketToVoidAndWritesOutboxEvent": "PASS"
+  },
+  "WaitlistApplicationServiceTest": {
+   "decliningAnOfferReleasesItsHeldTickets": "PASS",
+   "decliningAnOfferThatAPaymentProtectsFailsAndKeepsTheEntryOffered": "PASS",
+   "joinsAWaitingListOnlyWhenTheRequestedQuantityIsNotAvailable": "PASS",
+   "leavingAWaitingEntryJustCancelsIt": "PASS",
+   "oneLivePlaceInLinePerTicketTypeAndACapPerAccount": "PASS",
+   "quotaAlreadySpokenForByPeopleAheadDoesNotCountAsAvailable": "PASS",
+   "refusesWhenTicketsAreAvailableRightNow": "PASS",
+   "someoneElsesEntryLooksMissingAndFinishedEntriesCannotBeLeft": "PASS"
+  },
+  "WaitlistPromotionJobTest": {
+   "INT_06_aLockTimeoutIsRetriedNextRunNotDropped": "PASS",
+   "INT_06_anAccountAtItsHoldCapKeepsItsPlaceInLine": "PASS",
+   "INT_06_anEntryThatCanNeverBeServedIsDroppedWithItsReason": "PASS",
+   "INT_06_noRoomYetKeepsTheEntry": "PASS"
+  },
+  "WaitlistPromotionServiceTest": {
+   "anEntryThatIsNoLongerWaitingOrIsLockedElsewhereIsSkipped": "PASS",
+   "giveUpOnlyTouchesEntriesStillWaiting": "PASS",
+   "noRoomPropagatesSoTheTransactionRollsBackAndTheEntryKeepsItsPlace": "PASS",
+   "promotingReservesAsTheWaitlistMarksTheEntryOfferedAndEmailsTheLink": "PASS",
+   "settleMarksPaidOffersConvertedAndLapsedOnesExpired": "PASS"
+  }
+ },
+ "note": "status of every JUnit method and Playwright title in the last run (names and statuses only - no logs, no data)",
+ "playwright": {
+  "b04bundle": {
+   "PD-16 remainder: 10001 for a single bundle of 2 persists as [5001,5000] and sums to the exact price": "PASS",
+   "an expired hold is shown as ended and cannot be paid": "PASS",
+   "bundle: quantity \u00d7 bundleSize, exact money, coupon, persisted allocations [5001,5000,\u2026], server countdown, cancel restores inventory": "PASS",
+   "cap feedback: 6 bundles = 12 physical tickets is blocked in the UI with an explanation and sends nothing": "PASS",
+   "free, low inventory and sold-out states": "PASS"
+  },
+  "b04journey": {
+   "L-02 browser journey: select, reserve, checkout, MOCK payment, fulfilment, issued ticket, correct counters, no duplicate issuance": "PASS",
+   "native cancel confirmation: the dialog text is captured as Playwright dialog evidence and dismissing it cancels nothing": "PASS",
+   "payment-protected hold: a pending payment keeps the hold, the buyer sees it, cancel is refused with 409 and nothing is released": "PASS"
+  },
+  "b04web": {
+   "an expired hold is not payable and the server list shows the seeded expiry scenarios released": "PASS",
+   "buyer reserves through the UI, sees a server-clock countdown, and cancels the hold": "PASS",
+   "checkout stays usable and accessible on mobile": "PASS",
+   "checkout stays usable and accessible on tablet": "PASS"
+  },
+  "buyer": {
+   "TC-MON-06 (Web): two bundles of two show the PD-16 split [5001,5001,5000,5000] and a total that is its exact sum": "PASS",
+   "W-01 the purchase button stays disabled while the quote is loading": "PASS",
+   "W-02 a quote refusal (429 / 400) shows its reason and blocks the purchase": "PASS",
+   "W-03 checkout shows the server total even when it differs from the quote": "PASS",
+   "W-04 an unknown coupon blocks the purchase and invents no discount": "PASS",
+   "W-05 a bundle shows its physical ticket count and more than 10 physical tickets is blocked with an explanation": "PASS",
+   "W-06 a sold-out quantity switches to the waitlist and a reserve conflict (409) is reported": "PASS",
+   "W-07 / W-23 the 10-ticket account cap is explained and is different from the rate-limit message": "PASS",
+   "W-08 a 403 explains that email verification is needed and does not loop": "PASS",
+   "W-09 a 401 sends the buyer to login": "PASS",
+   "W-10 a 503 asks to retry and never pretends success": "PASS",
+   "W-11 a double click sends one reserve request": "PASS",
+   "W-12 checkout reads the single reservation endpoint and never scans my tickets for it": "PASS",
+   "W-13 reload and a direct URL both restore the same checkout": "PASS",
+   "W-15 a device clock ahead by 10 minutes still shows the server countdown": "PASS",
+   "W-15 a device clock behind by 10 minutes still shows the server countdown": "PASS",
+   "W-18 the cancel button follows canCancel and asks for confirmation": "PASS",
+   "W-21 a double click on cancel sends one cancel request": "PASS",
+   "W-22 when the hold is already being paid elsewhere, the other tab gets a conflict and refreshes": "PASS",
+   "W-24 event page and checkout have no horizontal overflow at 1280px": "PASS",
+   "W-24 event page and checkout have no horizontal overflow at 375px": "PASS",
+   "W-24 event page and checkout have no horizontal overflow at 768px": "PASS",
+   "W-25 accessibility: named timer that is not a per-second live region, alerts and keyboard-reachable actions": "PASS",
+   "W-25a the event page is operable by keyboard alone: quantity, coupon, holder form and the reserve button are reachable in order and the purchase completes": "PASS",
+   "W-25b every interactive control of the event page and the checkout has an accessible name; the quantity buttons are not just \"+\" and \"-\"": "PASS",
+   "W-25c a refused reservation is announced (role=alert), keeps keyboard focus on the action and never leaves the page": "PASS",
+   "W-25d the countdown has a name and a minutes:seconds text, is not a live region, and the cancel control is a labelled button reachable by Tab": "PASS",
+   "W-26 the server clock is re-synced when the tab becomes visible and every 60 seconds, not only at load": "PASS",
+   "a conflicting cancel (payment in progress) shows the protection message and releases nothing client-side": "PASS",
+   "an email checkout loads an owned reservation beyond the first API page and survives reload": "PASS",
+   "buyer cancels an unpaid hold from checkout; the released state comes from the server": "PASS",
+   "callback query cannot override backend FAILED": "PASS",
+   "callback query cannot override backend PENDING": "PASS",
+   "callback query cannot override backend REFUNDED": "PASS",
+   "callback query cannot override backend REFUND_REQUIRED": "PASS",
+   "checkout refreshes once on countdown expiry and handles missing vs pending vs error payment lookup": "PASS",
+   "completed payment waits for asynchronous ticket issuance before exposing QR": "PASS",
+   "free bundle issues every ticket and renders a distinct real QR per ticket": "PASS",
+   "gateway renders VNPay link without polling sync until user returns from VNPay": "PASS",
+   "home categories filter real event categories": "PASS",
+   "invalid coupon shows the API error and blocks purchase instead of inventing a discount": "PASS",
+   "missing transaction and failed synchronization never claim success": "PASS",
+   "my tickets groups RESERVED tickets by reservationId and keeps ISSUED tickets separate": "PASS",
+   "personal tickets show later API pages and only ISSUED tickets expose decodable QR": "PASS",
+   "prefilled buyer can reserve, sees locked amount/expiry, pays and receives a decodable ticket QR": "PASS",
+   "the hold countdown follows the server clock (serverTime), not the device clock": "PASS",
+   "waitlist uses entryId, cancels one entry, and offered checkout uses reservationId": "PASS"
+  }
+ }
+}

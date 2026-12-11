@@ -1,0 +1,18 @@
+{
+  "identical": true,
+  "differences": [],
+  "outboxBefore": [
+    {
+      "total": 900,
+      "published": 900
+    }
+  ],
+  "outboxAfter": [
+    {
+      "total": 900,
+      "published": 900
+    }
+  ],
+  "outboxByTypeChanged": false,
+  "note": "Outbox rows are relayed asynchronously by the scheduler; a change there without any other difference is relay activity, not a reseed."
+}

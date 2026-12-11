@@ -1,0 +1,4704 @@
+{
+  "generatedAt": "2026-12-11T16:00:52.280476+00:00",
+  "manifestScenarios": 195,
+  "plannedReservations": 195,
+  "distinctReservationIdsInDb": 230,
+  "manifestReservationIds": 195,
+  "retriedPreviousReservationIds": 11,
+  "reservationIdsNotInManifest": 35,
+  "classification": {
+    "batch03BaselineReservations": 24,
+    "batch03BaselineTickets": 29,
+    "retriedSeedAttempts(previousReservationId)": 11,
+    "qaGeneratedReservations(after seeding: buyer UI live tests and demo holds)": 0,
+    "qaLiveRunTickets": 0,
+    "unexplained": 0
+  },
+  "unexplainedReservationIds": [],
+  "qaGeneratedReservations": {
+    "note": "Reservations created AFTER seeding by QA live tests (buyer UI) and by the demo active-hold utility. Documented here (external evidence) - the business rows are NOT labelled or altered and are NOT deleted.",
+    "items": []
+  },
+  "isolationChecks": {
+    "zzFixtureEventsLeft": 0,
+    "pendingPaymentRequests": 0,
+    "paymentRequestsOnZzEvents": 0
+  },
+  "manifestStates": {
+    "PAID": 113,
+    "FREE_CONFIRMED": 23,
+    "BUYER_CANCELLED": 39,
+    "EXPIRED_BY_SYSTEM": 20
+  },
+  "ticketsTotal": 398,
+  "ticketStatus": {
+    "CANCELLED": 130,
+    "ISSUED": 268
+  },
+  "paymentsTotal": 157,
+  "paymentByStatusProvider": [
+    {
+      "status": "COMPLETED",
+      "provider": "FREE",
+      "n": 23,
+      "cents": 0
+    },
+    {
+      "status": "COMPLETED",
+      "provider": "MOCK",
+      "n": 121,
+      "cents": 9038900000
+    },
+    {
+      "status": "FAILED",
+      "provider": "MOCK",
+      "n": 13,
+      "cents": 1126600000
+    }
+  ],
+  "failedPayments": [
+    {
+      "id": "b6f715d2-e38e-43a3-a390-d386a1c7b416",
+      "reservationId": "ab23c435-f156-401d-92cc-9d454eb869a8",
+      "provider": "MOCK",
+      "reason": null,
+      "inManifest": false,
+      "retriedScenario": false
+    },
+    {
+      "id": "1cba8818-29ca-441b-b3c8-21be731b2722",
+      "reservationId": "d6ac364b-1e80-40a0-a2c6-4b146f5d81d4",
+      "provider": "MOCK",
+      "reason": null,
+      "inManifest": false,
+      "retriedScenario": false
+    },
+    {
+      "id": "cf6348b4-5b41-49ab-abdd-6eb522f646c9",
+      "reservationId": "f42553bd-db42-40cb-b0da-93f0ecce573e",
+      "provider": "MOCK",
+      "reason": null,
+      "inManifest": false,
+      "retriedScenario": true
+    },
+    {
+      "id": "17385b35-7e34-43d1-ba22-91aa14d87d0b",
+      "reservationId": "b1e82f91-d97a-4889-a2bb-2e3c3a52a517",
+      "provider": "MOCK",
+      "reason": null,
+      "inManifest": false,
+      "retriedScenario": true
+    },
+    {
+      "id": "05376b4f-d624-4436-a120-46673bc57b5b",
+      "reservationId": "6167a692-d6f6-4557-9426-941de276b3ed",
+      "provider": "MOCK",
+      "reason": null,
+      "inManifest": false,
+      "retriedScenario": true
+    },
+    {
+      "id": "c91b8e3c-0660-4c0a-8f4b-3ef36e233d2a",
+      "reservationId": "6bc817f3-fbb4-4990-82e4-cbdab55b9eb0",
+      "provider": "MOCK",
+      "reason": null,
+      "inManifest": false,
+      "retriedScenario": true
+    },
+    {
+      "id": "0bc14cc7-b4a7-4a5b-896c-a6cbb7e481b8",
+      "reservationId": "b4d88c67-f67f-4807-87b6-710888b19ace",
+      "provider": "MOCK",
+      "reason": null,
+      "inManifest": false,
+      "retriedScenario": true
+    },
+    {
+      "id": "7cc8f0ba-8393-4366-adb4-0e8d1523b7a1",
+      "reservationId": "3e308254-e776-48cf-b763-23cee61c29cc",
+      "provider": "MOCK",
+      "reason": null,
+      "inManifest": false,
+      "retriedScenario": true
+    },
+    {
+      "id": "2863543e-0524-4597-8463-40acda0c718f",
+      "reservationId": "c347540c-556f-4941-b0e5-514d148e8314",
+      "provider": "MOCK",
+      "reason": null,
+      "inManifest": false,
+      "retriedScenario": true
+    },
+    {
+      "id": "9ebff734-eb39-459b-ac87-7c62e15d5355",
+      "reservationId": "ede7e2a0-fcc3-4147-91a7-8c60bc7d7eb3",
+      "provider": "MOCK",
+      "reason": null,
+      "inManifest": false,
+      "retriedScenario": true
+    },
+    {
+      "id": "1d941882-3b59-425d-ae85-823d9230f568",
+      "reservationId": "c4a4bc74-9f38-43f4-b2e9-a2b371ab805e",
+      "provider": "MOCK",
+      "reason": null,
+      "inManifest": false,
+      "retriedScenario": true
+    },
+    {
+      "id": "38a657d4-471e-4a5e-9ad8-89eb7fe0fa41",
+      "reservationId": "e18dd2e7-1be8-4489-b86b-b086d2401485",
+      "provider": "MOCK",
+      "reason": null,
+      "inManifest": false,
+      "retriedScenario": true
+    },
+    {
+      "id": "8aa791b7-7f61-4c05-996d-9d34591d5dae",
+      "reservationId": "f6d780b2-9db3-40fd-b0f6-298c2221ba25",
+      "provider": "MOCK",
+      "reason": null,
+      "inManifest": false,
+      "retriedScenario": true
+    }
+  ],
+  "counters": {
+    "oversold": 0,
+    "negative": 0
+  },
+  "counterMismatches": [],
+  "batch03Baseline": {
+    "events": 60,
+    "ticketTypes": 190,
+    "ticketTypesCreatedBeforeBatch04Seeding": 180,
+    "ticketTypesAddedByDatasetV3": 10,
+    "eventsWithBanner": 60,
+    "identityUsers": 120,
+    "identityQaGeneratedUsers(example.test, synthetic BATCH-02 live-spec accounts, locked by the spec cleanup; kept as external evidence)": 0
+  },
+  "mockNote": "MOCK payment amounts are demonstration values, not revenue.",
+  "problems": [],
+  "perScenario": [
+    {
+      "scenario": "SD3-001",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "a75fc2da-1641-4431-9094-41601a6ab4a0",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "190da50b-fe4c-4b69-a869-718c14bff88a"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 2400000,
+      "manifestTotalCents": 2400000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-002",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "88e8c7b2-af13-4296-86cc-85101e3c13e1",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "dbe47248-58ac-49e9-a28a-596334fc84fe"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 52000000,
+      "manifestTotalCents": 52000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-003",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "531dabbc-f603-4b0b-8ddc-00b12f92e4eb",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "502f58ab-5500-4ec3-91d5-96b4ab064f09"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 144000000,
+      "manifestTotalCents": 144000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-004",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "9017cf6e-7a2f-4842-8999-2632e851aca9",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "04903620-6f07-4766-b579-a29bf4e2d4b1"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 25000000,
+      "manifestTotalCents": 25000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-005",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "397037bc-3e0c-461d-880d-257713fa9fc7",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "dedcfbc4-26d3-42bc-a640-cdb4b522b583"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 96000000,
+      "manifestTotalCents": 96000000,
+      "previousReservationId": "f42553bd-db42-40cb-b0da-93f0ecce573e"
+    },
+    {
+      "scenario": "SD3-006",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "1afcd3cd-d28c-4411-8658-00bb60f9d732",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "88ca7ef1-000d-46c0-a377-a9da3a85a56d"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 15000000,
+      "manifestTotalCents": 15000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-007",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "112ba69e-4147-425f-8ede-aa75f1d1f1ff",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "0cd8bdee-95ba-4e9f-9bb9-9ebbfc034215"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 240000000,
+      "manifestTotalCents": 240000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-008",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "8f80e809-a462-40e5-bb5b-c8102f69a6e2",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "2f99b5e4-d7c0-479e-9bae-640f256cc877"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 500000,
+      "manifestTotalCents": 500000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-009",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "f5cf7a17-7cc8-4178-a099-d47808aceec4",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "947a7998-734f-44d9-8997-da595163e898"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 360000000,
+      "manifestTotalCents": 360000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-010",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "597d522e-553c-4616-9da4-f86376a239f2",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "94c86fde-8596-4b2a-9428-3e037bab818d"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 42000000,
+      "manifestTotalCents": 42000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-011",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "bec651e7-e78e-4a69-bc83-3839d02c2547",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "f7db7a3f-d52c-49ee-bb40-d6e9cd400810"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 72000000,
+      "manifestTotalCents": 72000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-012",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "bc1fc0fc-214d-4f2d-8d4f-37285ab2a3a9",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "33b9ae83-7ad0-49b1-aed1-138372a3f914"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 14000000,
+      "manifestTotalCents": 14000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-013",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "1ab68456-e93d-4b14-868f-d101a8da467e",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "709323a3-f06c-42a1-97d5-aa3fe79f77dd"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 56000000,
+      "manifestTotalCents": 56000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-014",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "4ee0e8c1-e659-493c-a886-876e8fc7ea5b",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "071c126f-a06f-4873-9b9f-ab1007eac372"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 7000000,
+      "manifestTotalCents": 7000000,
+      "previousReservationId": "b1e82f91-d97a-4889-a2bb-2e3c3a52a517"
+    },
+    {
+      "scenario": "SD3-015",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "4080b9dc-f269-4d89-a5ac-0ad6b26240c4",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "9d1ac061-0091-4aee-bd29-1cb3a5d5ef12"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 24000000,
+      "manifestTotalCents": 24000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-016",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "788fd70c-249b-49a2-9353-13919a2ac812",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "3032c622-5605-4c43-8af2-0036830f6d7f"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 72000000,
+      "manifestTotalCents": 72000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-017",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "a9897f1e-6929-4dee-b051-be7b6e47af4d",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "8b9f98b1-cc39-4bcb-92f1-d66f41e34698"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 300000000,
+      "manifestTotalCents": 300000000,
+      "previousReservationId": "6167a692-d6f6-4557-9426-941de276b3ed"
+    },
+    {
+      "scenario": "SD3-018",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "a1a56b78-6cd5-42a9-b5e3-e768d0a1b775",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "4c117237-a99b-4d5a-aef6-b3f91e4e666f"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 20000000,
+      "manifestTotalCents": 20000000,
+      "previousReservationId": "6bc817f3-fbb4-4990-82e4-cbdab55b9eb0"
+    },
+    {
+      "scenario": "SD3-019",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "ecbf3209-f896-43b4-886f-084bc573ab73",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "29671366-1538-41ce-b874-192648de1451"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 80000000,
+      "manifestTotalCents": 80000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-020",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "e1939684-aef5-417d-9dd7-a08e531e5c89",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "d729c887-3096-4b7c-ba0d-de46b1f2b72b"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 12000000,
+      "manifestTotalCents": 12000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-021",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "fc98ed2c-4d37-4c8e-b7d9-445280ab5d2f",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "9c147072-6839-45a6-b209-92672536b64f"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 24000000,
+      "manifestTotalCents": 24000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-022",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "43ac8468-4676-42c3-afdd-42dfbfa79b8e",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "25294c7a-0f54-4fea-b18f-d5eecf16f679"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 1200000,
+      "manifestTotalCents": 1200000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-023",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "bfc8bf9b-5a65-45c2-918d-2e7336d21f9f",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "8945d4a7-cab4-42c1-b143-c5deb5666e3e"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 84000000,
+      "manifestTotalCents": 84000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-024",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "2a7c88d6-4c93-4924-ac2f-e1039fb84cb3",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "4e12b953-fc09-4894-89ed-40a218ea0039"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 60000000,
+      "manifestTotalCents": 60000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-025",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "98e92b04-f289-497c-8780-74160aab039d",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "03fc6952-f925-4826-a5a3-9718bafc8d79"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 450000000,
+      "manifestTotalCents": 450000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-026",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "b4e44fed-579c-47d8-95df-c8401d68b053",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "abfc8e20-2c91-4000-a062-baa19433f98f"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 12000000,
+      "manifestTotalCents": 12000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-027",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "13fdd711-8d51-4ca5-affa-c8caf9424af6",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "4dd415ba-0c54-4b7c-8d82-b914ce255f85"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 104000000,
+      "manifestTotalCents": 104000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-028",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "13d6d38b-c2f1-4b5b-b542-15685db37d52",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "e07036ae-59d2-452c-8d21-1be73eefa08e"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 100000000,
+      "manifestTotalCents": 100000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-029",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "4d4ed8ed-3950-41d3-97c8-6a6665300d50",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "09a223d5-ddf5-4ad4-8dfd-33ef19f0da65"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 1000000,
+      "manifestTotalCents": 1000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-030",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "8f1c217b-c3d6-4721-a0f6-b9e071821fd6",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "c6f416d8-67e6-4cf1-bba6-0acc5d76a8b9"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 150000000,
+      "manifestTotalCents": 150000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-031",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "f0bce7fc-993c-4a0c-972f-e92d001a1fc7",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "69b14579-4f08-4729-86c5-ce6bf28fa01f"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 70000000,
+      "manifestTotalCents": 70000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-032",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "ddebef09-e4bf-4882-955d-710581b68435",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "ccbf6ddf-e5f3-4e39-b702-1114198b0a09"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 90000000,
+      "manifestTotalCents": 90000000,
+      "previousReservationId": "b4d88c67-f67f-4807-87b6-710888b19ace"
+    },
+    {
+      "scenario": "SD3-033",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "50694398-2f55-40c5-b178-6231f99a56e7",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "672faf28-8a53-40df-9672-35bf873e87a7"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 108000000,
+      "manifestTotalCents": 108000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-034",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "6ca782d6-6f91-4dd2-93ba-cd3c7fc10db0",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "ef0527d8-adf3-43e9-a17f-a447d2b26945"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 22000000,
+      "manifestTotalCents": 22000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-035",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "20fdb58f-dc30-4976-b385-356b419620d2",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "0d948b40-9852-47ca-90d5-858f35660744"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 12000000,
+      "manifestTotalCents": 12000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-036",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "8ac0301e-f32f-47b0-b176-8b31a0f8e293",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "34b373cc-9b3d-421b-b227-c6fb5688088f"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 35000000,
+      "manifestTotalCents": 35000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-037",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "b9f444ca-689a-4ea0-8a10-efde5f56af5e",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "b58cd9c9-587c-41d4-829d-da7a20c76c08"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 120000000,
+      "manifestTotalCents": 120000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-038",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "b2b5098d-dd1e-4e60-a7cc-72f706f78766",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "5dd2c757-1f0a-448f-a425-06e2745d7b53"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 225000000,
+      "manifestTotalCents": 225000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-039",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "4851ed68-04e6-4937-b2a1-5219607ce17b",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "4ec16456-f582-4c9a-a9d2-c1c1791bddaa"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 104000000,
+      "manifestTotalCents": 104000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-040",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "27683432-f3e6-4879-9a8a-534e85590a5c",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "0b3fb59f-3fbd-4372-8b88-31e23c249316"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 30000000,
+      "manifestTotalCents": 30000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-041",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "8bbebf12-59c3-4adf-9875-a24603c9aeaa",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "4c4b23ae-ed3e-4b09-aef2-825833d091b3"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 120000000,
+      "manifestTotalCents": 120000000,
+      "previousReservationId": "3e308254-e776-48cf-b763-23cee61c29cc"
+    },
+    {
+      "scenario": "SD3-042",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "c2c05309-ba33-4b8f-b780-02a839a94247",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "1401a71b-7a0f-470b-822b-388f8f909770"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 10000000,
+      "manifestTotalCents": 10000000,
+      "previousReservationId": "c347540c-556f-4941-b0e5-514d148e8314"
+    },
+    {
+      "scenario": "SD3-043",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "355b31f9-ace1-49c7-ba15-78c99af675bd",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "325b82d8-cb99-4b29-a60f-377db19616ba"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 2400000,
+      "manifestTotalCents": 2400000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-044",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "1124d229-90f7-4549-8c81-94e3f267ab09",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "a7795c70-4bdd-4121-85cf-4c0e2d7549f4"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 35000000,
+      "manifestTotalCents": 35000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-045",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "27d73a45-fd2d-4ff6-834f-bc051a799fd8",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "5a9f062b-7b1d-4c0b-936b-115e153faa0d"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 180000000,
+      "manifestTotalCents": 180000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-046",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "f15cd74d-cf69-4e91-9333-a9d7773e83af",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "4cfb1e9f-1d8d-40d5-8da9-982c4350ca93"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 180000000,
+      "manifestTotalCents": 180000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-047",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "1eaeb1ef-ff56-4fa6-ba09-181a93c0c3a1",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "2488fbe9-1357-4232-b590-39432e32f493"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 90000000,
+      "manifestTotalCents": 90000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-048",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "713824dd-243c-4cfe-a2e2-7d657d887a23",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "34736c61-209e-40ec-8ec1-50636fada6e4"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 18000000,
+      "manifestTotalCents": 18000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-049",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "44c4ed6d-c9ce-4518-998e-9d3895be6222",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "178ae74c-450b-4e08-80ff-09a79365d42f"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 70000000,
+      "manifestTotalCents": 70000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-050",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "5a4d826e-06b5-4b11-bcee-bcfe5c2c229e",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "5b876b7a-2775-47aa-af82-468c2f7b66aa"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 500000,
+      "manifestTotalCents": 500000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-051",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "4cea3f64-77f0-4afc-a178-02f8422b2f8c",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "9175d3bd-0810-48c6-9ff9-64b0b38a694a"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 2400000,
+      "manifestTotalCents": 2400000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-052",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "1dd058b6-5857-4ccc-bce5-acce71f8c2fb",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "ad9d4bb8-5210-4bff-bc48-fd6213574300"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 52000000,
+      "manifestTotalCents": 52000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-053",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "a9cc337c-29b7-4e3c-a923-8fe285a2999e",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "eab327be-65a0-4242-8419-84cda3fcba00"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 144000000,
+      "manifestTotalCents": 144000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-054",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "d791908e-378d-49d4-a938-3d484d5251e9",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "27febb02-12b1-4d48-9731-d4f60b63084e"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 25000000,
+      "manifestTotalCents": 25000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-055",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "15691e6c-9861-43ee-b2c9-5067e373bdd2",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "075d3442-67c4-4fb2-8f10-b7c5239db9fc"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 96000000,
+      "manifestTotalCents": 96000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-056",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "2cb8c0e3-a791-4644-8ec0-71e80f1171eb",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "72019416-c0dd-4b9d-8d43-51dd19b1a0d6"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 15000000,
+      "manifestTotalCents": 15000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-057",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "d6d2b57b-a95d-40dc-93a4-091ccdc3e8d5",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "26fd9038-80fd-4a57-8e39-f09ab34ade77"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 240000000,
+      "manifestTotalCents": 240000000,
+      "previousReservationId": "ede7e2a0-fcc3-4147-91a7-8c60bc7d7eb3"
+    },
+    {
+      "scenario": "SD3-058",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "d9b5bc3f-4134-46aa-80e1-5bb72d412251",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "e8eb9afc-8392-4e87-8fc5-d39dc696a490"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 500000,
+      "manifestTotalCents": 500000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-059",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "ab0c003c-4b6d-4295-be4f-a06f0325e7da",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "0ab976e3-1dfa-4701-90af-f9c923f30c15"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 360000000,
+      "manifestTotalCents": 360000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-060",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "c25f2138-6f26-443f-8b0e-7f64da29eacf",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "e9832510-736d-43bd-8f14-3e2de68e5d5a"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 42000000,
+      "manifestTotalCents": 42000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-061",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "be19f6c3-1fae-4a5c-9085-6a03c92563c5",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "79e5773c-da12-4bd3-9050-3b2ff4493289"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 72000000,
+      "manifestTotalCents": 72000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-062",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "7851054b-0d08-460e-a99a-0750cc6964bb",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "219383db-269b-4df3-aa2b-9c39992700cc"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 14000000,
+      "manifestTotalCents": 14000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-063",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "9e287442-0222-48fe-b28d-8642da366e80",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "a50e38cf-88f2-49aa-bb17-f93e79b84ee2"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 56000000,
+      "manifestTotalCents": 56000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-064",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "bf9f8111-2d4b-482d-b4c1-26c9cfd44d96",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "597f00cb-a58a-420d-bdea-841e926f7eb3"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 7000000,
+      "manifestTotalCents": 7000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-065",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "0349355a-76e8-4119-b116-01e8964b984d",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "59ed3e0e-7d15-4be8-b26f-766fc815d76d"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 24000000,
+      "manifestTotalCents": 24000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-066",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "42d92c09-9e50-4b94-8b37-91532ab65bdf",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "6badab8a-78d6-4d14-b5a2-e62dfeb27256"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 72000000,
+      "manifestTotalCents": 72000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-067",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "5b2db14e-09ed-46f1-8ead-54c2864fbf38",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "e45ea2ea-9dba-4436-b58c-73ce985d4612"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 300000000,
+      "manifestTotalCents": 300000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-068",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "a53f28ad-def5-45e2-b06b-ab1661443d08",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "4eddc51f-f801-40c9-9b63-83580ae58154"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 20000000,
+      "manifestTotalCents": 20000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-069",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "a51d3159-7cad-4901-bdf6-59338dd6c05c",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "5402a500-0b14-422d-b116-bd0c63a21ea8"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 80000000,
+      "manifestTotalCents": 80000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-070",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "325c527c-2a8e-4a43-8193-ede338f8ccdd",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "e1021c7a-2789-47e8-ba34-b5622c35b3be"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 12000000,
+      "manifestTotalCents": 12000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-071",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "f7c1499b-5841-4eb9-8c56-b2d42387cdba",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "b084b6c5-de81-48b9-a52d-ed09adce62be"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 24000000,
+      "manifestTotalCents": 24000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-072",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "eac016cc-cac8-4eb0-8325-233425d3762a",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "d13a5eac-16a8-4fbb-8c87-13e64709e4c4"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 1200000,
+      "manifestTotalCents": 1200000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-073",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "21892bfe-fca5-433d-b66c-7ef85717017f",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "9e65a125-d8a2-4dda-9da6-9703c6c5432a"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 84000000,
+      "manifestTotalCents": 84000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-074",
+      "kind": "PAID",
+      "state": "PAID",
+      "reservationId": "ba1ab8aa-4b7d-498d-8442-a46e5a0f4419",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "02383ed9-8127-44b4-b852-c7947fbddbc6"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 60000000,
+      "manifestTotalCents": 60000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-075",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "5e1fc2cd-bbcc-4f41-a39d-82fb481fbde7",
+      "purchasedUnits": 1,
+      "bundleSize": 2,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "ca212dd0-aa00-459a-a1fe-db2bcdfcfe98"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 68000000,
+      "manifestTotalCents": 68000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-076",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "d08cad37-3eab-428a-bc62-f3d2fc1181d2",
+      "purchasedUnits": 1,
+      "bundleSize": 4,
+      "physicalTickets": 4,
+      "expectedPhysical": 4,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "3712eec4-f45c-4051-9f2a-2b502cbd27b0"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 80000000,
+      "manifestTotalCents": 80000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-077",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "cce15587-dac3-4765-b9f7-2f90e5014d96",
+      "purchasedUnits": 1,
+      "bundleSize": 2,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "1f2ebc94-711c-4e58-b964-e3bfb537ae61"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 68000000,
+      "manifestTotalCents": 68000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-078",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "8f85b29c-0d78-4116-918e-a57859105cf6",
+      "purchasedUnits": 1,
+      "bundleSize": 4,
+      "physicalTickets": 4,
+      "expectedPhysical": 4,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "cfafde14-2058-4889-9f45-105a06650109"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 80000000,
+      "manifestTotalCents": 80000000,
+      "previousReservationId": "c4a4bc74-9f38-43f4-b2e9-a2b371ab805e"
+    },
+    {
+      "scenario": "SD3-079",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "f419092d-44f8-456d-a6df-c94ad11a079b",
+      "purchasedUnits": 1,
+      "bundleSize": 2,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "801c8077-1c3b-4061-bb2a-eec384390d99"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 68000000,
+      "manifestTotalCents": 68000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-080",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "3e6a8356-79d0-401c-803b-be87e6b8b160",
+      "purchasedUnits": 1,
+      "bundleSize": 4,
+      "physicalTickets": 4,
+      "expectedPhysical": 4,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "2d4a1cde-d3b8-40ae-bf14-8795268ff5a4"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 80000000,
+      "manifestTotalCents": 80000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-081",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "41406242-40ac-430e-bd5c-7f47abe7a87f",
+      "purchasedUnits": 1,
+      "bundleSize": 2,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "41f0442e-305b-48b2-8fdd-22510112c580"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 68000000,
+      "manifestTotalCents": 68000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-082",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "f483bb4d-a314-42fd-bcee-6828403cfd1f",
+      "purchasedUnits": 1,
+      "bundleSize": 4,
+      "physicalTickets": 4,
+      "expectedPhysical": 4,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "8bab9892-704b-4670-88af-dd8b14d4515c"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 80000000,
+      "manifestTotalCents": 80000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-083",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "036ead83-7bb2-41f8-86d9-68dac161d2ad",
+      "purchasedUnits": 1,
+      "bundleSize": 2,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "8e810ee7-163a-4332-94a2-630baecdf11e"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 68000000,
+      "manifestTotalCents": 68000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-084",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "7c133f00-9e5b-49aa-b7f1-249632c124e4",
+      "purchasedUnits": 1,
+      "bundleSize": 4,
+      "physicalTickets": 4,
+      "expectedPhysical": 4,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "0328a38f-25e6-4d56-b5ca-4fd0fe2df0a4"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 80000000,
+      "manifestTotalCents": 80000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-085",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "0bb6d5a5-e6ad-42c7-be0c-abd98fb65bbb",
+      "purchasedUnits": 1,
+      "bundleSize": 2,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "721a4670-d06a-409f-996e-91cd045a0052"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 68000000,
+      "manifestTotalCents": 68000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-086",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "786fd635-bce5-467e-841e-30a4f5f74f8d",
+      "purchasedUnits": 1,
+      "bundleSize": 4,
+      "physicalTickets": 4,
+      "expectedPhysical": 4,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "a95332a1-51a2-44fa-b15e-466558055cae"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 80000000,
+      "manifestTotalCents": 80000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-087",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "df884b22-68e3-45df-8546-f3ad6d3c8365",
+      "purchasedUnits": 1,
+      "bundleSize": 2,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "8d4a318c-4b0a-4e23-b41d-985d64f60c4e"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 68000000,
+      "manifestTotalCents": 68000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-088",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "76f0a786-15a4-4e7c-beb9-74ea92b088e8",
+      "purchasedUnits": 1,
+      "bundleSize": 4,
+      "physicalTickets": 4,
+      "expectedPhysical": 4,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "fbb86514-7858-44ba-ae88-15c5f99061b7"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 80000000,
+      "manifestTotalCents": 80000000,
+      "previousReservationId": "e18dd2e7-1be8-4489-b86b-b086d2401485"
+    },
+    {
+      "scenario": "SD3-089",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "33cfacb3-4a8c-4899-bbaa-08fed9b32179",
+      "purchasedUnits": 1,
+      "bundleSize": 2,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "46057a77-d766-4478-8feb-9daa60a38fc0"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 68000000,
+      "manifestTotalCents": 68000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-090",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "3188d966-3227-4292-8268-a916a61e13e3",
+      "purchasedUnits": 1,
+      "bundleSize": 4,
+      "physicalTickets": 4,
+      "expectedPhysical": 4,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "0648494a-305a-4fe9-83fa-d5eeedc7fcf9"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 80000000,
+      "manifestTotalCents": 80000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-091",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "5b0ef7ef-a983-43db-a638-acd034397db2",
+      "purchasedUnits": 1,
+      "bundleSize": 2,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "1a3cc19c-7786-4c94-b9fa-df1e2c3e3f7e"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 68000000,
+      "manifestTotalCents": 68000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-092",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "cf7a7dfb-b120-42d0-bf1c-911240f0c523",
+      "purchasedUnits": 1,
+      "bundleSize": 4,
+      "physicalTickets": 4,
+      "expectedPhysical": 4,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "7c8f4dac-defe-40e4-b7a7-648cfc222f65"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 80000000,
+      "manifestTotalCents": 80000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-093",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "a6196860-61f7-4851-82cc-8755ece88516",
+      "purchasedUnits": 1,
+      "bundleSize": 2,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "fcdebb93-b63b-4b49-b40e-a9718355f3c4"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 68000000,
+      "manifestTotalCents": 68000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-094",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "989b8f2b-2c56-4c35-8fd9-e7eebf662250",
+      "purchasedUnits": 1,
+      "bundleSize": 4,
+      "physicalTickets": 4,
+      "expectedPhysical": 4,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "265c3b54-2421-4d29-80f5-fc799f3c26cc"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 80000000,
+      "manifestTotalCents": 80000000,
+      "previousReservationId": "f6d780b2-9db3-40fd-b0f6-298c2221ba25"
+    },
+    {
+      "scenario": "SD3-095",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "f15f8b2e-0d5a-4adc-b42f-ee3664e55ed0",
+      "purchasedUnits": 1,
+      "bundleSize": 2,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "0bdc8fe8-c849-4d16-99bc-36704b486da2"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 68000000,
+      "manifestTotalCents": 68000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-096",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "6a97ef1c-38f4-48e7-9495-8b1800018645",
+      "purchasedUnits": 1,
+      "bundleSize": 4,
+      "physicalTickets": 4,
+      "expectedPhysical": 4,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "3498e18e-8083-4201-8aa6-390fb9217212"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 80000000,
+      "manifestTotalCents": 80000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-097",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "cfb851e1-991b-4ba7-9b7f-175ede7ca17b",
+      "purchasedUnits": 1,
+      "bundleSize": 2,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "d1abddf0-8dd4-4138-8cff-797cf3711ffa"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 68000000,
+      "manifestTotalCents": 68000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-098",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "4697618c-ab95-43f3-bd2f-c255c3265cc1",
+      "purchasedUnits": 1,
+      "bundleSize": 4,
+      "physicalTickets": 4,
+      "expectedPhysical": 4,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "e425dd45-1c8a-41c1-89ff-1e902852ab48"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 80000000,
+      "manifestTotalCents": 80000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-099",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "d82281d8-95ac-413a-9f9a-479f0a8561ce",
+      "purchasedUnits": 1,
+      "bundleSize": 2,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "a5b3210f-e16c-4c8c-b914-8b32020c746d"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 68000000,
+      "manifestTotalCents": 68000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-100",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "7b754ba9-3617-4347-8408-980b65c29b35",
+      "purchasedUnits": 1,
+      "bundleSize": 4,
+      "physicalTickets": 4,
+      "expectedPhysical": 4,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "2629af71-0a0a-4a14-84a3-a557e46ba87d"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 80000000,
+      "manifestTotalCents": 80000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-101",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "a54aa09d-af84-41c0-bbae-a75de2150da5",
+      "purchasedUnits": 1,
+      "bundleSize": 2,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "c88e5c85-e1a5-43cd-8d71-0d1a6808b00f"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 68000000,
+      "manifestTotalCents": 68000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-102",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "c7995422-3615-418d-8d25-02c44b865436",
+      "purchasedUnits": 1,
+      "bundleSize": 4,
+      "physicalTickets": 4,
+      "expectedPhysical": 4,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "81349c96-ca27-4251-b766-627a7ccb0ebd"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 80000000,
+      "manifestTotalCents": 80000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-103",
+      "kind": "BUNDLE",
+      "state": "PAID",
+      "reservationId": "fe121fdb-6f41-4ab8-a9e8-572af2f89570",
+      "purchasedUnits": 1,
+      "bundleSize": 2,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "2ed49144-96f8-45ba-8d09-602576c1018a"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 68000000,
+      "manifestTotalCents": 68000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-104",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "064a6f27-22df-43d5-abf9-4713471a7cc5",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "768dff17-964e-4989-b573-f517f20f1c4d"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-105",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "8b8b8410-9ada-412a-bbad-8c90d6eec618",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "644badfc-c772-4fb5-8ab5-eb1713d74b62"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-106",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "0d701c40-1524-4871-9807-5131481ab750",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "6ff5f9a4-095a-4fb6-81fb-0c12406d736d"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-107",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "bb94a9be-0a2c-4672-934f-07a93e1fdb08",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "46c9c534-6cff-4827-801f-6dfeb3fa6744"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-108",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "70893a78-5f10-4d1b-90d2-c0b8075f3a99",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "fcd6ca19-9043-457f-82ac-19082abc9b03"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-109",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "0b6bc2bf-4e31-43d5-9db4-39a24aed6492",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "6824d7c8-f1d5-48cc-aaee-f5cad0c32888"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-110",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "f4121628-0165-4ae0-a9f7-9a12ba17e3e2",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "fbb893a5-1d3c-46d3-a862-f39b09e35a7e"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-111",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "262c052f-ccc1-40da-bc91-00e1e553147b",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "f9ea922e-b53d-4799-995f-d9cf13d8ce25"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-112",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "4d28bc99-d438-45ac-b167-4a42ac72ea22",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "2fd2475e-71fe-497a-8328-c56151a0d4dc"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-113",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "b06d0fcb-51a2-4750-a525-82cbbe4f5379",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "d2043936-57b3-4d2a-b781-9146a19b7d5b"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-114",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "d227f33d-a842-4fe4-9552-22bd9dfe63af",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "fc98eee5-40e6-4fdc-9365-94989cf6ba32"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-115",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "2db5b8db-dfd8-4a0d-857c-e1241177532c",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "d5148bb8-a23a-468f-a106-7545d7e30006"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-116",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "5e129279-2bbb-4678-ab15-26246579c33c",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "b02ecde7-160a-4e93-a58e-3975f704fee0"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-117",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "e0637777-24db-42e0-9887-846dcdf0221e",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "e89128ae-57aa-4028-9043-2e7484fb43f4"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-118",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "3268ae4d-72cf-4d37-bc91-3e7aab68ff33",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "e404cc3d-ccfd-46fd-a496-f71b397dfe8b"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-119",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "77211192-c3fe-472e-a016-d206164369f7",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "564aee08-546e-49f1-9ac9-ae1b342ecc22"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-120",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "4f1fe144-72bd-4328-9777-05f89af701d6",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "8a5b966a-750f-48cc-99d9-e0c994b7490d"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-121",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "fb0171c2-0fd1-4626-954e-1603ec271596",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "5c45c5d8-415e-4612-b717-7e95eca00220"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-122",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "76729ee5-cc5e-43df-9154-3f5f638c8c53",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "7e1e98c1-57c5-422e-8812-240798aab65c"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-123",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "4c10f77f-8876-475e-b7cf-c2d651e25cd4",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "6c28574f-47f6-4bc5-9b0e-e78656956948"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-124",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "86637125-e9e0-4f0f-a23b-26c2e671bf26",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "534153c1-08c0-4d42-b92d-bc1eaae0d0cc"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-125",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "b62f6f3f-be0e-4cd8-ad74-47476061b2bb",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "76194f32-26fe-470c-945b-9052927a2977"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-126",
+      "kind": "FREE",
+      "state": "FREE_CONFIRMED",
+      "reservationId": "35ee0781-3394-4688-90e3-37e78439d806",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "254d3bf4-2cd0-45f4-af80-9f9f27d4c583"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "FREE"
+      ],
+      "sumPriceCents": 0,
+      "manifestTotalCents": 0,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-127",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "36f5eaf3-804a-4f0a-9438-481832ac2d68",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 104000000,
+      "manifestTotalCents": 104000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-128",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "2b5367ae-dce7-4032-8cc8-ea6b406fc3a2",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 100000000,
+      "manifestTotalCents": 100000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-129",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "1a826557-01ff-44a5-804b-31361075a6bf",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 1000000,
+      "manifestTotalCents": 1000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-130",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "d90e2d93-e8d9-4518-9969-f607f843f096",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 150000000,
+      "manifestTotalCents": 150000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-131",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "6d28cddf-d75a-4aa8-8c43-4960b25dbcaf",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 70000000,
+      "manifestTotalCents": 70000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-132",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "11f818cd-5b8a-48c2-8390-7a57a849582a",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 90000000,
+      "manifestTotalCents": 90000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-133",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "b5fe875a-2218-4d75-85c4-80169c73db42",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 108000000,
+      "manifestTotalCents": 108000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-134",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "a5fdb5da-5709-49d9-81fc-aed85f10f1ad",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 22000000,
+      "manifestTotalCents": 22000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-135",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "bc5442c4-1eba-4076-a738-573389f3e4ad",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 12000000,
+      "manifestTotalCents": 12000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-136",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "fa86875f-a2fa-43f0-8aaa-8442c82b7652",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 35000000,
+      "manifestTotalCents": 35000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-137",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "9fed65af-aab0-42b4-b249-6b102a6778d9",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 120000000,
+      "manifestTotalCents": 120000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-138",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "3e630f22-c6a9-44cb-bb72-fbf7e053a05a",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 225000000,
+      "manifestTotalCents": 225000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-139",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "3eda0421-3999-4ff9-8379-94cc69e0219c",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 104000000,
+      "manifestTotalCents": 104000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-140",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "6012a065-9473-42ef-8c4c-421e97e9c848",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 30000000,
+      "manifestTotalCents": 30000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-141",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "cfd86f21-31d6-4677-b0b3-c4e74fb872ac",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 120000000,
+      "manifestTotalCents": 120000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-142",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "749d1ccc-6737-464d-83c0-67ecfa33827c",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 10000000,
+      "manifestTotalCents": 10000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-143",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "34395099-0c8b-426c-80b3-bf3eb2555c96",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 2400000,
+      "manifestTotalCents": 2400000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-144",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "7e9543a1-3cef-469a-a228-e48c85be54bc",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 35000000,
+      "manifestTotalCents": 35000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-145",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "58ab727f-ab3e-4a83-8d85-4656da86b694",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 180000000,
+      "manifestTotalCents": 180000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-146",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "b6256032-5718-42b1-bcb2-3f3e771e74e7",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 180000000,
+      "manifestTotalCents": 180000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-147",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "30a4593b-119a-4dc8-9f8f-0708899690a1",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 90000000,
+      "manifestTotalCents": 90000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-148",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "ab1e05f8-437f-439f-9698-4671b6cc9ef2",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 18000000,
+      "manifestTotalCents": 18000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-149",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "b3cf9577-ecff-46dd-9c3a-64ae8dcd97f7",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 70000000,
+      "manifestTotalCents": 70000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-150",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "8554a857-703f-41ef-8d7c-159353d2ea99",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 500000,
+      "manifestTotalCents": 500000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-151",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "c6178c1a-ac03-4b48-9b9b-3ca342ea6612",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 2400000,
+      "manifestTotalCents": 2400000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-152",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "607dc93e-b0bd-4114-b0a4-be96aa80efc9",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 52000000,
+      "manifestTotalCents": 52000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-153",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "f4c431b9-131d-48b6-aa59-9d2b6e671fbc",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 144000000,
+      "manifestTotalCents": 144000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-154",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "d4241fc8-17a6-42a0-b5b1-eb3a49ffff4a",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 25000000,
+      "manifestTotalCents": 25000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-155",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "9525d09a-5838-40ff-8320-58dbc4100d6c",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 96000000,
+      "manifestTotalCents": 96000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-156",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "f75be22a-8dae-46ef-a906-b6b97554d639",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 15000000,
+      "manifestTotalCents": 15000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-157",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "3800561e-ff92-48e4-987b-7b816eeccf13",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 240000000,
+      "manifestTotalCents": 240000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-158",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "354432a1-c673-4b30-b848-3f3234c9cbb4",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 500000,
+      "manifestTotalCents": 500000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-159",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "5e2a9543-19ec-4113-a160-c124d1131e97",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 360000000,
+      "manifestTotalCents": 360000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-160",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "e968fa08-5938-4432-9703-8806dc2fd9e2",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 42000000,
+      "manifestTotalCents": 42000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-161",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "adfd025d-826d-433f-90fe-d7824a0e8ec0",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 72000000,
+      "manifestTotalCents": 72000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-162",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "5b77667f-5dec-4206-ba3a-5b40c51b67ec",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 14000000,
+      "manifestTotalCents": 14000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-163",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "61d8a70a-512a-4282-aa5b-196253acc628",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 56000000,
+      "manifestTotalCents": 56000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-164",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "328ba35a-f298-4071-8b9b-1f22755c5c4f",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 7000000,
+      "manifestTotalCents": 7000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-165",
+      "kind": "CANCEL",
+      "state": "BUYER_CANCELLED",
+      "reservationId": "58c77713-0f06-43da-bd93-685dd26ea0d2",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 24000000,
+      "manifestTotalCents": 24000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-166",
+      "kind": "EXPIRY",
+      "state": "EXPIRED_BY_SYSTEM",
+      "reservationId": "78b445d8-f42a-4363-86ab-e3d898d65988",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 72000000,
+      "manifestTotalCents": 72000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-167",
+      "kind": "EXPIRY",
+      "state": "EXPIRED_BY_SYSTEM",
+      "reservationId": "9f475a67-8df9-41f1-a075-10f78eac876b",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 300000000,
+      "manifestTotalCents": 300000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-168",
+      "kind": "EXPIRY",
+      "state": "EXPIRED_BY_SYSTEM",
+      "reservationId": "7731a48f-08f0-4a40-9417-835558f0e5a1",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 20000000,
+      "manifestTotalCents": 20000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-169",
+      "kind": "EXPIRY",
+      "state": "EXPIRED_BY_SYSTEM",
+      "reservationId": "002bb805-3065-49a7-8942-ab91ed5b1fd8",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 80000000,
+      "manifestTotalCents": 80000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-170",
+      "kind": "EXPIRY",
+      "state": "EXPIRED_BY_SYSTEM",
+      "reservationId": "fbf4b251-b8f8-4e31-b2da-0f5a0b819dcf",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 12000000,
+      "manifestTotalCents": 12000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-171",
+      "kind": "EXPIRY",
+      "state": "EXPIRED_BY_SYSTEM",
+      "reservationId": "0e31a2af-4245-48e1-b64e-687c4aedef6d",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 24000000,
+      "manifestTotalCents": 24000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-172",
+      "kind": "EXPIRY",
+      "state": "EXPIRED_BY_SYSTEM",
+      "reservationId": "1c53680c-e23b-49e9-b439-6ed035684740",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 1200000,
+      "manifestTotalCents": 1200000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-173",
+      "kind": "EXPIRY",
+      "state": "EXPIRED_BY_SYSTEM",
+      "reservationId": "c298eb23-369d-408c-9713-aafd1eb36152",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 84000000,
+      "manifestTotalCents": 84000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-174",
+      "kind": "EXPIRY",
+      "state": "EXPIRED_BY_SYSTEM",
+      "reservationId": "aa1f4b59-b967-4aa3-8596-ff39cb906603",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 60000000,
+      "manifestTotalCents": 60000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-175",
+      "kind": "EXPIRY",
+      "state": "EXPIRED_BY_SYSTEM",
+      "reservationId": "df16f63b-bf71-4eb5-a81b-b820d118f97e",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 450000000,
+      "manifestTotalCents": 450000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-176",
+      "kind": "EXPIRY",
+      "state": "EXPIRED_BY_SYSTEM",
+      "reservationId": "6814ed4d-cbfe-4976-a9aa-4267b5ca7371",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 12000000,
+      "manifestTotalCents": 12000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-177",
+      "kind": "EXPIRY",
+      "state": "EXPIRED_BY_SYSTEM",
+      "reservationId": "7e4f9044-fb59-4620-aaa1-af6facc8a966",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 104000000,
+      "manifestTotalCents": 104000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-178",
+      "kind": "EXPIRY",
+      "state": "EXPIRED_BY_SYSTEM",
+      "reservationId": "506c9848-4741-4d80-be33-36f16f3aeac9",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 100000000,
+      "manifestTotalCents": 100000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-179",
+      "kind": "EXPIRY",
+      "state": "EXPIRED_BY_SYSTEM",
+      "reservationId": "cd049735-24a1-4f60-855b-5f7bb23246e2",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 1000000,
+      "manifestTotalCents": 1000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-180",
+      "kind": "EXPIRY",
+      "state": "EXPIRED_BY_SYSTEM",
+      "reservationId": "297fc3b1-e994-4def-8989-84f5427ade37",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 150000000,
+      "manifestTotalCents": 150000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-181",
+      "kind": "EXPIRY",
+      "state": "EXPIRED_BY_SYSTEM",
+      "reservationId": "15d9be59-5c04-44ab-bfaa-077abc53b8c7",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 70000000,
+      "manifestTotalCents": 70000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-182",
+      "kind": "EXPIRY",
+      "state": "EXPIRED_BY_SYSTEM",
+      "reservationId": "39f347e6-6b28-4aca-8863-de5fdc38deb7",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 90000000,
+      "manifestTotalCents": 90000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-183",
+      "kind": "EXPIRY",
+      "state": "EXPIRED_BY_SYSTEM",
+      "reservationId": "07c27963-5e14-4169-b2ca-6f23c5035cdb",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 108000000,
+      "manifestTotalCents": 108000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-184",
+      "kind": "EXPIRY",
+      "state": "EXPIRED_BY_SYSTEM",
+      "reservationId": "30bea4f3-8a9a-44ea-a6c4-758124a28a5f",
+      "purchasedUnits": 1,
+      "bundleSize": 1,
+      "physicalTickets": 1,
+      "expectedPhysical": 1,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 22000000,
+      "manifestTotalCents": 22000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-185",
+      "kind": "EXPIRY",
+      "state": "EXPIRED_BY_SYSTEM",
+      "reservationId": "e7d3f279-e4e3-46f4-9cdb-3c9df3557566",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "CANCELLED"
+      ],
+      "paymentIds": [],
+      "paymentStatuses": [],
+      "providers": [],
+      "sumPriceCents": 12000000,
+      "manifestTotalCents": 12000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-186",
+      "kind": "LOW",
+      "state": "PAID",
+      "reservationId": "8853e821-8501-43c0-87fe-9a1859321e76",
+      "purchasedUnits": 3,
+      "bundleSize": 1,
+      "physicalTickets": 3,
+      "expectedPhysical": 3,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "c597f5fc-7a99-4148-bbad-12ace6d52593"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 300000000,
+      "manifestTotalCents": 300000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-187",
+      "kind": "LOW",
+      "state": "PAID",
+      "reservationId": "31b5e34a-c9b9-4701-888c-e3e5c46b7e73",
+      "purchasedUnits": 3,
+      "bundleSize": 1,
+      "physicalTickets": 3,
+      "expectedPhysical": 3,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "f13c8fbf-e5d4-4dc1-9036-57c630be012c"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 3600000,
+      "manifestTotalCents": 3600000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-188",
+      "kind": "LOW",
+      "state": "PAID",
+      "reservationId": "edab8a25-5aef-4178-83de-1d6af6b420ac",
+      "purchasedUnits": 3,
+      "bundleSize": 1,
+      "physicalTickets": 3,
+      "expectedPhysical": 3,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "97373f9c-9c5c-48af-90dc-e3993893b1ba"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 180000000,
+      "manifestTotalCents": 180000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-189",
+      "kind": "LOW",
+      "state": "PAID",
+      "reservationId": "e4c6d06c-c866-4a9f-9d87-beb54f3ee37f",
+      "purchasedUnits": 3,
+      "bundleSize": 1,
+      "physicalTickets": 3,
+      "expectedPhysical": 3,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "39e53b39-a1d9-41ba-85f4-e731e3100c41"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 135000000,
+      "manifestTotalCents": 135000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-190",
+      "kind": "LOW",
+      "state": "PAID",
+      "reservationId": "07a0eeda-1c16-4f3c-be41-5cf0f395d123",
+      "purchasedUnits": 3,
+      "bundleSize": 1,
+      "physicalTickets": 3,
+      "expectedPhysical": 3,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "dbd65f73-5d00-4707-b679-e582850e8c5c"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 36000000,
+      "manifestTotalCents": 36000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-191",
+      "kind": "SOLDOUT",
+      "state": "PAID",
+      "reservationId": "0f83604d-fec6-4ecf-8992-d0ea86075e03",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "80dfdd6e-43c8-46e7-b929-3a09cd2dd5d9"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 2400000,
+      "manifestTotalCents": 2400000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-192",
+      "kind": "SOLDOUT",
+      "state": "PAID",
+      "reservationId": "7677a6d3-3915-4156-9528-2ed342f79e6b",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "2141fcbf-c3a4-4132-a5ab-22bf76071604"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 144000000,
+      "manifestTotalCents": 144000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-193",
+      "kind": "SOLDOUT",
+      "state": "PAID",
+      "reservationId": "3907f912-7e34-44dc-8de0-a992c99d8bce",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "18061cbb-f585-4078-bd1c-9fa8b91b2961"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 104000000,
+      "manifestTotalCents": 104000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-194",
+      "kind": "SOLDOUT",
+      "state": "PAID",
+      "reservationId": "7ed58187-0b09-49dd-8844-ab6a5fee3a78",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "703fac5b-4f72-4f59-95f0-0a687dd73db8"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 28000000,
+      "manifestTotalCents": 28000000,
+      "previousReservationId": null
+    },
+    {
+      "scenario": "SD3-195",
+      "kind": "SOLDOUT",
+      "state": "PAID",
+      "reservationId": "674efd32-9a99-42e5-a002-666bc8befacd",
+      "purchasedUnits": 2,
+      "bundleSize": 1,
+      "physicalTickets": 2,
+      "expectedPhysical": 2,
+      "ticketStatuses": [
+        "ISSUED"
+      ],
+      "paymentIds": [
+        "c5319182-c1aa-40fa-820d-77fbadfceada"
+      ],
+      "paymentStatuses": [
+        "COMPLETED"
+      ],
+      "providers": [
+        "MOCK"
+      ],
+      "sumPriceCents": 12000000,
+      "manifestTotalCents": 12000000,
+      "previousReservationId": null
+    }
+  ]
+}
