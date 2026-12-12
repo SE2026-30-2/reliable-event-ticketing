@@ -6,6 +6,6 @@ import jakarta.validation.constraints.NotNull;
 
 public record VoidTicketRequest(
         @NotNull TicketStatus status,
-        @NotBlank String reason
+        @NotBlank @jakarta.validation.constraints.Size(max = 500) String reason
 ) {
 }

@@ -220,8 +220,14 @@ public class PaymentRefundApplicationService {
         if (facts.eventStartsAt() != null && now.isAfter(facts.eventStartsAt().minus(VOLUNTARY_CUTOFF))) {
             throw new PaymentNotRefundableException("Voluntary refunds close 24 hours before the event starts");
         }
+        // DEC-B06-05: every ticket of the order shares its reservation, so a TRANSFERRED row anywhere in the order means some lineage
+        // changed hands. The payer is not necessarily the holder and a partial refund is not supported: no voluntary full refund.
+        // (Event cancellation and captured-but-unfulfilled obligations return above, before this rule.)
+        if (facts.tickets().stream().anyMatch(t -> "TRANSFERRED".equals(t.status()))) {
+            throw new PaymentNotRefundableException("A ticket of this order was transferred to another account; a voluntary refund of the payment is not permitted");
+        }
         boolean anyIssued = facts.tickets().stream().anyMatch(t -> "ISSUED".equals(t.status()));
-        boolean allRefundable = facts.tickets().stream().allMatch(t -> "ISSUED".equals(t.status()) || "TRANSFERRED".equals(t.status()));
+        boolean allRefundable = facts.tickets().stream().allMatch(t -> "ISSUED".equals(t.status()));
         if (!anyIssued || !allRefundable) {
             throw new PaymentNotRefundableException("The order's tickets are not in a refundable state");
         }

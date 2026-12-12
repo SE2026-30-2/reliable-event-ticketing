@@ -98,7 +98,7 @@ public class SubmitCheckinApplicationService implements SubmitCheckinUseCase {
             case ACCEPTED -> acceptedAttempt;
             // Voided between the cache check above and the atomic insert (a transfer or void landed meanwhile).
             case VOIDED -> persist(ticketId, eventId, deviceId, command, serverReceivedAt,
-                    CheckinOutcome.TICKET_VOIDED, "Ticket was voided/refunded/transferred after issuance");
+                    CheckinOutcome.TICKET_VOIDED, "Ticket was voided, refunded or transferred after issuance, or its event was cancelled");
             case ALL_ENTRIES_USED -> persist(ticketId, eventId, deviceId, command, serverReceivedAt,
                     CheckinOutcome.DUPLICATE, maxEntries > 1 ? "All " + maxEntries + " entries already used" : "Ticket already checked in");
         };

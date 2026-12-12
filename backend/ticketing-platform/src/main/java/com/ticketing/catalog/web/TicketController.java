@@ -52,6 +52,8 @@ public class TicketController {
     private final ListMyTicketsUseCase listMyTicketsUseCase;
     private final ResendTicketUseCase resendTicketUseCase;
     private final ManagementAccess access;
+    private final com.ticketing.catalog.application.port.TicketRepositoryPort ticketRepositoryPort;
+    private final com.ticketing.catalog.application.port.TicketAvailabilityUseCase availabilityUseCase;
     private final TransferTicketUseCase transferTicketUseCase;
     private final com.ticketing.catalog.application.port.GetReservationUseCase getReservationUseCase;
     private final com.ticketing.catalog.application.port.BuyerCancelReservationUseCase buyerCancelReservationUseCase;
@@ -91,15 +93,21 @@ public class TicketController {
     /** Owner or ADMIN only; anyone else gets the same 404 as for a ticket that does not exist. */
     @GetMapping("/api/ticket/{ticketId}")
     public TicketResponse getTicket(@PathVariable UUID ticketId, @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
-        return TicketResponse.from(getTicketUseCase.getTicketVisibleTo(
-                ticketId, AuthenticatedUser.email(jwt), AuthenticatedUser.isAdmin(authentication)));
+        String requester = AuthenticatedUser.email(jwt);
+        var ticket = getTicketUseCase.getTicketVisibleTo(ticketId, requester, AuthenticatedUser.isAdmin(authentication));
+        var availability = availabilityUseCase.availabilityOf(ticket);
+        // The credential belongs to the owner; an ADMIN reading someone else's ticket sees its state, never its QR.
+        boolean owner = ticket.getOwnerEmail() != null && ticket.getOwnerEmail().equalsIgnoreCase(requester);
+        return owner ? TicketResponse.forOwner(ticket, availability, false) : TicketResponse.forManager(ticket, availability);
     }
 
     /** The caller's own tickets, newest first (the sort is fixed server-side). */
     @GetMapping("/api/my/tickets")
     public Page<TicketResponse> myTickets(@AuthenticationPrincipal Jwt jwt,
                                           @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return listMyTicketsUseCase.listMyTickets(AuthenticatedUser.email(jwt), pageable).map(TicketResponse::from);
+        var page = listMyTicketsUseCase.listMyTickets(AuthenticatedUser.email(jwt), pageable);
+        var availability = availabilityUseCase.availabilityOf(page.getContent());
+        return page.map(t -> TicketResponse.forOwner(t, availability.get(t.getTicketId()), false));
     }
 
     /** Re-emails an ISSUED ticket (with its QR) to the holder - for a lost or never-received email. */
@@ -122,12 +130,13 @@ public class TicketController {
     public TicketResponse voidTicket(@PathVariable UUID ticketId, @Valid @RequestBody VoidTicketRequest request,
                                      @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
         // An organizer may only void tickets of their own events; anything else looks like a missing ticket.
-        UUID eventId = getTicketUseCase.getTicket(ticketId).getEventId();
+        UUID eventId = ticketRepositoryPort.findEventIdByTicketId(ticketId)
+                .orElseThrow(() -> new com.ticketing.catalog.domain.exception.TicketNotFoundException(ticketId));
         if (!access.canManage(eventId, jwt, authentication)) {
             throw new com.ticketing.catalog.domain.exception.TicketNotFoundException(ticketId);
         }
-        var ticket = voidTicketUseCase.voidTicket(new VoidTicketCommand(ticketId, request.status(), request.reason()));
-        return TicketResponse.from(ticket);
+        var ticket = voidTicketUseCase.voidTicket(new VoidTicketCommand(ticketId, request.status(), request.reason(), AuthenticatedUser.email(jwt)));
+        return TicketResponse.forManager(ticket, availabilityUseCase.availabilityOf(ticket));
     }
 
     @GetMapping("/api/event/{eventId}/tickets")
@@ -135,6 +144,8 @@ public class TicketController {
                                                     @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
         access.assertCanManage(eventId, jwt, authentication);
         // Managers see who holds what, never the holders' QR codes (a QR is the ticket).
-        return listTicketsForEventUseCase.listTicketsForEvent(eventId, pageable).map(t -> TicketResponse.from(t).withoutQr());
+        var page = listTicketsForEventUseCase.listTicketsForEvent(eventId, pageable);
+        var availability = availabilityUseCase.availabilityOf(page.getContent());
+        return page.map(t -> TicketResponse.forManager(t, availability.get(t.getTicketId())));
     }
 }

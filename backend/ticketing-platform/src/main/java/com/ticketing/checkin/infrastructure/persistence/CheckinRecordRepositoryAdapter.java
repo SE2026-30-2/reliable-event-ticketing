@@ -44,6 +44,7 @@ public class CheckinRecordRepositoryAdapter implements CheckinRecordRepositoryPo
         UUID ticketId = record.getTicketId();
         jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", ps -> ps.setString(1, ticketId.toString()), rs -> null);
 
+        // BATCH-06 (F6-08, PD-03): a cancelled event admits nobody online; shares the VOIDED result until BATCH-07 refines outcomes.
         // Check authoritative state as well: an older refund may predate synchronous revocation
         // and its Kafka event may still be waiting for recovery.
         if (Boolean.TRUE.equals(jdbc.queryForObject("""
@@ -54,7 +55,11 @@ public class CheckinRecordRepositoryAdapter implements CheckinRecordRepositoryPo
                         WHERE t.ticket_id = ? AND (t.status IN ('REFUNDED', 'VOID', 'TRANSFERRED')
                             OR p.status = 'REFUNDED')
                     )
-                """, Boolean.class, ticketId, ticketId))) {
+                    OR EXISTS (
+                        SELECT 1 FROM tickets t JOIN events e ON e.event_id = t.event_id
+                        WHERE t.ticket_id = ? AND e.status = 'CANCELLED'
+                    )
+                """, Boolean.class, ticketId, ticketId, ticketId))) {
             return AcceptResult.VOIDED;
         }
         Integer used = jdbc.queryForObject("SELECT count(*) FROM checkin_records WHERE ticket_id = ? AND outcome = 'ACCEPTED'", Integer.class, ticketId);

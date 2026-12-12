@@ -34,6 +34,12 @@ public class TicketUsageAdapter implements TicketUsagePort {
     }
 
     @Override
+    public boolean hasAcceptedAdmission(UUID ticketId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM checkin_records WHERE ticket_id = ? AND outcome = 'ACCEPTED')", Boolean.class, ticketId));
+    }
+
+    @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void voidTicket(UUID ticketId, String reason, Instant changedAt) {
         lockTicket(ticketId);

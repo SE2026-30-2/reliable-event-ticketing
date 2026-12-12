@@ -13,6 +13,10 @@ import java.util.UUID;
 public interface TicketRepositoryPort {
     Ticket save(Ticket ticket);
 
+    /** Saves and flushes immediately so a following statement in the same transaction sees the new row state (transfer
+     * must retire the old ISSUED ticket before the replacement is inserted: one usable ticket per lineage). */
+    Ticket saveAndFlush(Ticket ticket);
+
     Optional<Ticket> findByTicketId(UUID ticketId);
 
     /** Row-locks the ticket for the rest of the transaction (transfer serialises on this). */
@@ -36,6 +40,9 @@ public interface TicketRepositoryPort {
     boolean hasReservedTickets(UUID reservationId);
 
     Optional<UUID> findReservationIdByTicketId(UUID ticketId);
+
+    /** Scalar lookup (no entity enters the persistence context). */
+    Optional<UUID> findEventIdByTicketId(UUID ticketId);
 
     /** Historical commitment: any ticket of this event in ANY status (tickets are never deleted). */
     boolean existsByEventId(UUID eventId);

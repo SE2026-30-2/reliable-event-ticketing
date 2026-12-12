@@ -58,15 +58,19 @@ public class FinancialCaseJdbcAdapter implements FinancialCasePort {
         }
         String in = String.join(",", caseTypes.stream().map(t -> "?").toList());
         List<Object> args = new ArrayList<>();
-        args.add(closeReason);
         args.add(paymentRequestId);
         args.addAll(caseTypes);
-        List<UUID> closed = jdbc.query("UPDATE payment_financial_cases SET state='CLOSED', closed_at=now(), close_reason=? "
-                + "WHERE payment_request_id=? AND state <> 'CLOSED' AND case_type IN (" + in + ") RETURNING case_id, state",
-                (rs, i) -> rs.getObject(1, UUID.class), args.toArray());
-        for (UUID id : closed) {
+        args.add(closeReason);
+        // The audit row must carry the state the case really had (OPEN, ACKNOWLEDGED or ACTION_RECORDED), so it is read under the row lock
+        // in the same statement that closes the case.
+        List<Object[]> closed = jdbc.query("WITH old AS (SELECT case_id, state AS prev FROM payment_financial_cases "
+                + "WHERE payment_request_id=? AND state <> 'CLOSED' AND case_type IN (" + in + ") FOR UPDATE) "
+                + "UPDATE payment_financial_cases c SET state='CLOSED', closed_at=now(), close_reason=? FROM old WHERE c.case_id = old.case_id "
+                + "RETURNING c.case_id, old.prev",
+                (rs, i) -> new Object[]{rs.getObject(1, UUID.class), rs.getString(2)}, args.toArray());
+        for (Object[] row : closed) {
             jdbc.update("INSERT INTO payment_dispositions(case_id, action, actor, actor_role, reason, previous_state, new_state) "
-                    + "VALUES (?, 'SYSTEM_CLOSED', 'system', 'SYSTEM', ?, 'OPEN', 'CLOSED')", id, closeReason);
+                    + "VALUES (?, 'SYSTEM_CLOSED', 'system', 'SYSTEM', ?, ?, 'CLOSED')", row[0], closeReason, row[1]);
         }
         return closed.size();
     }

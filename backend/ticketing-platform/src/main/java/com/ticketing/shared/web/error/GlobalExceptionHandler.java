@@ -110,7 +110,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(TicketNotTransferableException.class)
     public ResponseEntity<ErrorResponse> handleNotTransferable(TicketNotTransferableException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponse.of(HttpStatus.CONFLICT, ex.getMessage()));
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponse.of(HttpStatus.CONFLICT, ex.getMessage(), ex.getCode()));
     }
 
     @ExceptionHandler(EmailNotVerifiedException.class)
@@ -180,7 +180,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleInvalidTransition(InvalidTicketStatusTransitionException ex) {
         log.warn("Invalid status transition: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(ErrorResponse.of(HttpStatus.CONFLICT, ex.getMessage()));
+                .body(ErrorResponse.of(HttpStatus.CONFLICT, ex.getMessage(), "ILLEGAL_STATUS_TRANSITION"));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

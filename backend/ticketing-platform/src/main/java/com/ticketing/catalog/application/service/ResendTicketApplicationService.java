@@ -22,12 +22,21 @@ public class ResendTicketApplicationService implements ResendTicketUseCase {
 
     private final GetTicketUseCase getTicketUseCase;
     private final OutboxEventPublisherPort outboxEventPublisherPort;
+    private final com.ticketing.catalog.application.port.TicketAvailabilityUseCase availability;
 
     @Override
     public void resendTicket(UUID ticketId, String requesterEmail, boolean admin) {
         Ticket ticket = getTicketUseCase.getTicketVisibleTo(ticketId, requesterEmail, admin);
         if (ticket.getStatus() != TicketStatus.ISSUED) {
             throw new TicketNotResendableException(ticketId, ticket.getStatus());
+        }
+        // A credential the gate would refuse (refund in progress, event cancelled) is not re-sent; earlier emails cannot be recalled,
+        // the server-side gate stays authoritative.
+        var a = availability.availabilityOf(ticket);
+        if (!a.canResend()) {
+            throw new com.ticketing.catalog.domain.exception.TicketNotTransferableException(
+                    a.unavailableReasonCode() == null ? "NOT_RESENDABLE" : a.unavailableReasonCode(),
+                    "This ticket cannot be re-sent right now");
         }
         outboxEventPublisherPort.publish(
                 ticketId.toString(),
