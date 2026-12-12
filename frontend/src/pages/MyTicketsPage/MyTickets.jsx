@@ -16,31 +16,31 @@ function formatDateRange(validFrom, validUntil) {
     return `${dateStr} | ${startTime} - ${endTime}`;
 }
 
+const TRANSFER_ERROR_MESSAGES = {
+    SELF_TRANSFER: "Không thể chuyển nhượng vé cho chính tài khoản đang sở hữu vé này.",
+    NOT_ISSUED: "Chỉ có thể chuyển nhượng vé đã phát hành.",
+    TRANSFERS_DISABLED: "Tính năng chuyển nhượng vé hiện đang tắt.",
+    TRANSFER_LIMIT: "Vé này đã đạt giới hạn số lần chuyển nhượng cho phép.",
+    TRANSFER_CLOSED: "Đã quá thời hạn chuyển nhượng vé của sự kiện này.",
+    EVENT_CANCELLED: "Sự kiện đã bị hủy nên không thể chuyển nhượng hoặc gửi lại vé.",
+    ALREADY_USED: "Vé này đã được sử dụng để vào cổng nên không thể chuyển nhượng.",
+    USAGE_UNCERTAIN: "Chưa thể xác nhận vé chưa được sử dụng (có thiết bị soát vé hoạt động offline). Vui lòng liên hệ ban tổ chức.",
+    REFUND_IN_PROGRESS: "Vé đang trong quá trình hoàn tiền nên không thể thao tác.",
+    TRANSFER_NOT_ALLOWED: "Không thể chuyển nhượng vé này.",
+};
+
 function formatTransferError(err) {
-    const raw = err?.response?.data?.message || err?.message || "";
-    if (/already belongs to that account/i.test(raw)) {
-        return "Không thể chuyển nhượng vé cho chính tài khoản đang sở hữu vé này.";
-    }
-    if (/Only a valid \(ISSUED\) ticket can be transferred/i.test(raw)) {
-        return "Chỉ có thể chuyển nhượng vé đã phát hành (ISSUED).";
-    }
-    if (/Ticket transfers are disabled/i.test(raw)) {
-        return "Tính năng chuyển nhượng vé hiện đang tắt.";
-    }
-    if (/maximum number of times/i.test(raw)) {
-        return "Vé này đã đạt giới hạn số lần chuyển nhượng cho phép.";
-    }
-    if (/Transfers are closed for this event/i.test(raw)) {
-        return "Sự kiện đã đóng tính năng chuyển nhượng vé.";
-    }
-    if (/already been used to enter/i.test(raw)) {
-        return "Vé này đã được sử dụng để check-in nên không thể chuyển nhượng.";
-    }
+    const code = err?.response?.data?.code;
+    if (code && TRANSFER_ERROR_MESSAGES[code]) return TRANSFER_ERROR_MESSAGES[code];
     if (err?.response?.status === 429) {
         return "Bạn thao tác quá nhanh. Vui lòng thử lại sau.";
     }
-    return raw || "Chuyển nhượng thất bại. Vui lòng kiểm tra lại thông tin.";
+    return "Chuyển nhượng thất bại. Vui lòng kiểm tra lại thông tin.";
 }
+
+// Khả năng thao tác do server quyết định; chỉ fallback theo trạng thái khi server chưa trả cờ.
+const canTransferTicket = (t) => (typeof t.canTransfer === "boolean" ? t.canTransfer : t.status === "ISSUED");
+const canResendTicket = (t) => (typeof t.canResend === "boolean" ? t.canResend : t.status === "ISSUED");
 
 function groupTicketsForDisplay(tickets) {
     const items = [];
@@ -209,7 +209,7 @@ export default function MyTickets() {
             setTickets((prev) =>
                 prev.map((t) =>
                     (t.ticketId || t.id) === (selectedTicketForTransfer.ticketId || selectedTicketForTransfer.id)
-                        ? { ...t, status: "TRANSFERRED", holderName: targetName }
+                        ? { ...t, status: "TRANSFERRED", holderName: targetName, canTransfer: false, canResend: false, canVoid: false, canDisplayQr: false, qrPayload: null, remainingTransfers: 0 }
                         : t
                 )
             );
@@ -424,6 +424,16 @@ export default function MyTickets() {
                                                         </div>
                                                         {renderStatusBadge(ticket.status, ticket.statusReason)}
                                                     </div>
+                                                    {ticket.financialProtection && (
+                                                        <p data-testid="refund-in-progress-note" className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
+                                                            Đơn hàng đang được xử lý hoàn tiền. Vé tạm thời không thể chuyển nhượng và không hiển thị mã QR.
+                                                        </p>
+                                                    )}
+                                                    {ticket.nonFinancial && (
+                                                        <p data-testid="non-financial-note" className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+                                                            Vé đã bị vô hiệu hóa. Đơn hàng này không phát sinh thanh toán thật nên không có khoản hoàn tiền.
+                                                        </p>
+                                                    )}
 
                                                     <div className="flex flex-col items-stretch gap-4 border-t border-slate-100 pt-2.5">
                                                         <div className="space-y-1 text-[11px] text-slate-500 flex-1 pr-2 min-w-0">
@@ -447,7 +457,7 @@ export default function MyTickets() {
                                                 <div className="flex items-center gap-2 pt-3 mt-3 border-t border-slate-100">
                                                     <button
                                                         onClick={() => handleResendEmail(ticket.ticketId)}
-                                                        disabled={ticket.status !== "ISSUED"}
+                                                        disabled={!canResendTicket(ticket)}
                                                         className="flex-1 py-1.5 px-2 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 border border-slate-200 rounded-xl text-[11px] font-bold text-slate-700 flex items-center justify-center gap-1 transition"
                                                         type="button"
                                                     >
@@ -456,13 +466,13 @@ export default function MyTickets() {
                                                     </button>
 
                                                     <button
-                                                        disabled={ticket.status !== "ISSUED"}
+                                                        disabled={!canTransferTicket(ticket)}
                                                         onClick={() => {
                                                             setTransferFeedback(null);
                                                             setSelectedTicketForTransfer(ticket);
                                                         }}
                                                         className={`flex-1 py-1.5 px-2 border rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition ${
-                                                            ticket.status !== "ISSUED"
+                                                            !canTransferTicket(ticket)
                                                                 ? "bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed"
                                                                 : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
                                                         }`}
@@ -566,6 +576,19 @@ export default function MyTickets() {
                                             placeholder="Nhập email người nhận..."
                                             className="w-full text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[#4353ff] transition"
                                         />
+                                    </div>
+
+                                    <div className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3 leading-relaxed" role="note">
+                                        <p>Sau khi chuyển, vé của bạn sẽ bị vô hiệu hóa và người nhận sẽ nhận vé mới. Thao tác không thể hoàn tác.</p>
+                                        {selectedTicketForTransfer.transferDeadline && (
+                                            <p className="mt-1">Hạn chuyển nhượng: <strong>{new Date(selectedTicketForTransfer.transferDeadline).toLocaleString("vi-VN")}</strong></p>
+                                        )}
+                                        {typeof selectedTicketForTransfer.remainingTransfers === "number" && (
+                                            <p className="mt-1">Số lần chuyển còn lại: <strong>{selectedTicketForTransfer.remainingTransfers}</strong></p>
+                                        )}
+                                        {selectedTicketForTransfer.financialProtection && (
+                                            <p className="mt-1">Vé đang được bảo vệ tài chính nên có thể bị hạn chế thao tác.</p>
+                                        )}
                                     </div>
 
                                     <div>

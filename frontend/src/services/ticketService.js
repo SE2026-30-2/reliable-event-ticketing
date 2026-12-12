@@ -69,9 +69,9 @@ export const ticketService = {
         return axiosClient.post(`/api/ticket/${ticketId}/resend`, {});
     },
 
-    // Cập nhật trạng thái vé (VD: CANCELLED, USED...)
-    updateTicketStatus: async (ticketId, status) => {
-        return axiosClient.patch(`/api/ticket/${ticketId}/status`, { status });
+    // Vô hiệu hóa vé (chỉ VOID, bắt buộc có lý do). REFUNDED không còn là thao tác thủ công.
+    updateTicketStatus: async (ticketId, status, reason) => {
+        return axiosClient.patch(`/api/ticket/${ticketId}/status`, { status, reason });
     },
 
     // Lấy danh sách chờ của tôi
