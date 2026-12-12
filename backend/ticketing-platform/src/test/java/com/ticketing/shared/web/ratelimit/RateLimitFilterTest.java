@@ -47,6 +47,19 @@ class RateLimitFilterTest {
         verify(chain, times(3)).doFilter(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 
+    /** AC-TKT-04-03 / OI-B06-03: the sixth resend within the 60 s window from one IP is refused with 429 and never reaches the controller. */
+    @Test
+    void theSixthResendWithinTheWindowIs429WithTheProductionDefaultOfFive() throws Exception {
+        RateLimitFilter f = new RateLimitFilter(10, 10, 5, 60, false, new ObjectMapper().findAndRegisterModules(), Clock.systemUTC());
+        String uri = "/api/ticket/7f3c0b46-0000-0000-0000-000000000000/resend";
+        for (int i = 1; i <= 5; i++) assertThat(call(f, "POST", uri, "9.9.9.9", null).getStatus()).as("resend %d", i).isEqualTo(200);
+        MockHttpServletResponse sixth = call(f, "POST", uri, "9.9.9.9", null);
+        assertThat(sixth.getStatus()).isEqualTo(429);
+        assertThat(Long.parseLong(sixth.getHeader("Retry-After"))).isBetween(1L, 60L);
+        assertThat(call(f, "POST", uri, "8.8.8.8", null).getStatus()).as("another client is unaffected").isEqualTo(200);
+        verify(chain, times(6)).doFilter(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    }
+
     @Test
     void theWindowResetsAfterItElapses() throws Exception {
         MutableClock clock = new MutableClock();
