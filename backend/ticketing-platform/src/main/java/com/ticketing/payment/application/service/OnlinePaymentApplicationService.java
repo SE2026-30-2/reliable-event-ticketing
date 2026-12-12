@@ -3,7 +3,11 @@ package com.ticketing.payment.application.service;
 import com.ticketing.payment.application.port.OnlinePaymentPort;
 import com.ticketing.payment.application.port.OnlinePaymentPort.ProviderTransaction;
 import com.ticketing.payment.application.port.OnlinePaymentPort.TransactionState;
+import com.ticketing.payment.application.port.FinancialCasePort;
 import com.ticketing.payment.application.port.OnlinePaymentUseCase;
+import com.ticketing.payment.application.port.ProviderEventPort;
+import com.ticketing.payment.application.port.ProviderOutcomePolicy;
+import com.ticketing.payment.application.port.ProviderOutcomePolicy.Verdict;
 import com.ticketing.payment.application.port.PaymentRequestRepositoryPort;
 import com.ticketing.payment.application.port.ReservationPricingPort;
 import com.ticketing.payment.domain.event.PaymentCompletedEvent;
@@ -12,7 +16,6 @@ import com.ticketing.payment.domain.exception.PaymentNotFoundException;
 import com.ticketing.payment.domain.model.PaymentRequest;
 import com.ticketing.payment.domain.model.PaymentStatus;
 import com.ticketing.shared.application.port.OutboxEventPublisherPort;
-import com.ticketing.shared.application.IdBatchCursor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -21,10 +24,12 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionOperations;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -37,14 +42,13 @@ import java.util.UUID;
  * a signed IPN or a signed query response from the provider is.
  */
 @Service
-@ConditionalOnProperty(name = "ticketing.payment.provider", havingValue = "vnpay")
+@org.springframework.boot.autoconfigure.condition.ConditionalOnExpression(com.ticketing.payment.application.service.PaymentCapabilities.VNPAY_ENABLED_EXPRESSION)
 @Slf4j
 @Transactional
 public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
 
-    private static final int MAX_LOOKUPS_PER_BATCH = 20;
-    private static final String EXPIRED_WITHOUT_PAYMENT = "payment window expired";
-    private static final Duration LATE_SETTLEMENT_WINDOW = Duration.ofMinutes(30);
+    private static final Duration FAILED_WATCH = Duration.ofHours(24);
+    private static final Duration FAILED_FIRST_RECHECK = Duration.ofMinutes(5);
 
     private final PaymentRequestRepositoryPort repository;
     private final OnlinePaymentPort provider;
@@ -52,24 +56,30 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
     private final ReservationPricingPort reservations;
     private final TransactionOperations transactions;
     private final PaymentRefundApplicationService refunds;
-    private final Duration queryAfter;
-    private final Duration expiryGrace;
-    private final IdBatchCursor pendingCursor = new IdBatchCursor(MAX_LOOKUPS_PER_BATCH);
-    private final IdBatchCursor lateCursor = new IdBatchCursor(MAX_LOOKUPS_PER_BATCH);
+    private final FinancialCasePort cases;
+    private final ProviderEventPort events;
+    private final Clock clock;
+    private final Duration followUp;
+    private final int claimBatch;
+    private final String workerId = "recon-" + UUID.randomUUID().toString().substring(0, 8);
 
     public OnlinePaymentApplicationService(PaymentRequestRepositoryPort repository, OnlinePaymentPort provider,
                                            OutboxEventPublisherPort outbox, ReservationPricingPort reservations,
                                            TransactionOperations transactions, PaymentRefundApplicationService refunds,
-                                           @Value("${ticketing.payment.reconcile.query-after-seconds:90}") long queryAfterSeconds,
-                                           @Value("${ticketing.payment.reconcile.expiry-grace-seconds:120}") long expiryGraceSeconds) {
+                                           FinancialCasePort cases, ProviderEventPort events, Clock clock,
+                                           @Value("${ticketing.payment.reconcile.follow-up-hours:6}") long followUpHours,
+                                           @Value("${ticketing.payment.reconcile.batch-size:20}") int claimBatch) {
         this.repository = repository;
         this.provider = provider;
         this.outbox = outbox;
         this.reservations = reservations;
         this.transactions = transactions;
         this.refunds = refunds;
-        this.queryAfter = Duration.ofSeconds(queryAfterSeconds);
-        this.expiryGrace = Duration.ofSeconds(expiryGraceSeconds);
+        this.cases = cases;
+        this.events = events;
+        this.clock = clock;
+        this.followUp = Duration.ofHours(followUpHours);
+        this.claimBatch = claimBatch;
     }
 
     // ---- IPN ----------------------------------------------------------------------------
@@ -78,7 +88,7 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
     public Map<String, String> handleIpn(Map<String, String> params) {
         var callback = provider.verifyCallback(params);
         if (callback.isEmpty()) {
-            log.warn("IPN rejected: bad signature or malformed");
+            log.warn("IPN rejected: bad signature, wrong merchant or malformed");
             return rsp("97", "Invalid signature");
         }
         var cb = callback.get();
@@ -87,16 +97,39 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
             return rsp("01", "Order not found");
         }
         PaymentRequest p = payment.get();
+        Verdict verdict = cb.verdict();
+        events.record(new ProviderEventPort.ProviderEvent(p.getPaymentRequestId(), "INBOUND_IPN", verdict.name(), cb.responseCode(),
+                cb.transactionStatus(), cb.providerTxnNo(), null, cb.amountCents(), true, true, ""));
         if (p.getAmountCents() != cb.amountCents()) {
             log.error("IPN amount mismatch for {}: expected {} got {}", cb.txnRef(), p.getAmountCents(), cb.amountCents());
+            if (verdict == Verdict.SUCCESS || verdict == Verdict.POSSIBLE_CAPTURE) {
+                openAmountMismatch(p, cb.providerTxnNo());
+            }
             return rsp("04", "Invalid amount");
         }
-        if (p.getStatus() != PaymentStatus.PENDING && !(cb.success() && p.getStatus() == PaymentStatus.FAILED)) {
-            return rsp("02", "Order already confirmed"); // duplicate delivery - already settled
+        boolean open = p.getStatus() == PaymentStatus.PENDING || p.getStatus() == PaymentStatus.FAILED;
+        switch (verdict) {
+            case SUCCESS -> {
+                if (!open) {
+                    return rsp("02", "Order already confirmed"); // duplicate delivery - already settled
+                }
+                return settle(p, true, cb.providerTxnNo(), cb.payDate(), null) ? rsp("00", "Confirm Success") : rsp("02", "Order already confirmed");
+            }
+            case DEFINITIVE_FAILURE -> {
+                if (p.getStatus() != PaymentStatus.PENDING) {
+                    return rsp("02", "Order already confirmed");
+                }
+                return settle(p, false, cb.providerTxnNo(), cb.payDate(), "provider code " + cb.responseCode())
+                        ? rsp("00", "Confirm Success") : rsp("02", "Order already confirmed");
+            }
+            default -> {
+                if (open) { // POSSIBLE_CAPTURE / AMBIGUOUS: never FAILED, never released; durable alert and recheck
+                    observeUnresolved(p, verdict == Verdict.POSSIBLE_CAPTURE, "IPN " + verdict.name());
+                    return rsp("99", "Outcome not final");
+                }
+                return rsp("02", "Order already confirmed");
+            }
         }
-        boolean changed = settle(p, cb.success(), cb.providerTxnNo(), cb.payDate(),
-                cb.success() ? null : "provider code " + cb.responseCode());
-        return changed ? rsp("00", "Confirm Success") : rsp("02", "Order already confirmed");
     }
 
     // ---- buyer return trip --------------------------------------------------------------
@@ -110,7 +143,7 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
             return payment;
         });
         ProviderTransaction answer = null;
-        if (p.getStatus() == PaymentStatus.PENDING || canCheckExpiredPayment(p, Instant.now())) {
+        if (p.getStatus() == PaymentStatus.PENDING || canCheckClosedPayment(p, clock.instant())) {
             try {
                 answer = provider.query(p);
             } catch (RuntimeException e) {
@@ -121,7 +154,9 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
         ProviderTransaction result = answer;
         return transactions.execute(status -> {
             if (result != null) {
-                resolveByQuery(p, false, result);
+                if (resolveByQuery(p.getPaymentRequestId(), result) == Observation.UNRESOLVED) {
+                    repository.markUnresolved(p.getPaymentRequestId(), clock.instant(), clock.instant().plus(Duration.ofMinutes(1)));
+                }
             }
             return repository.findByTxnRef(txnRef).orElse(p);
         });
@@ -138,74 +173,161 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
 
     @Override
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public PaymentRequest refund(UUID paymentRequestId, String requestedBy) {
-        return refunds.refund(paymentRequestId, requestedBy);
+    public PaymentRequest refund(UUID paymentRequestId, String requestedBy, String reason) {
+        return refunds.refund(paymentRequestId, requestedBy, reason);
     }
 
-    // ---- reconciliation -----------------------------------------------------------------
+    // ---- durable reconciliation ---------------------------------------------------------
 
+    /**
+     * Claims due payments in one short transaction (SKIP LOCKED; claims of crashed workers expire and are re-claimed), then queries the
+     * provider with no database lock or transaction open, then applies each answer in its own transaction after re-reading the
+     * payment. A failure of one item never affects the others.
+     */
     @Override
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public synchronized void reconcile() {
-        Instant now = Instant.now();
-        Instant expiredBefore = now.minus(expiryGrace);
-        var missedPayments = lateCursor.next(repository::latestPaymentId,
-                (after, through, limit) -> repository.findRecentFailedPayments(
-                        EXPIRED_WITHOUT_PAYMENT, now.minus(LATE_SETTLEMENT_WINDOW), after, through, limit),
-                PaymentRequest::getId);
-        var pendingPayments = pendingCursor.next(repository::latestPaymentId,
-                (after, through, limit) -> repository.findPendingPayments(now.minus(queryAfter), expiredBefore, after, through, limit),
-                PaymentRequest::getId);
-        for (PaymentRequest p : pendingPayments) {
-            boolean pastDeadline = p.getPayExpiresAt() != null && !p.getPayExpiresAt().isAfter(expiredBefore);
-            reconcilePayment(p, pastDeadline);
-        }
-        for (PaymentRequest p : missedPayments) {
-            reconcilePayment(p, false);
+    public void reconcile() {
+        Instant now = clock.instant();
+        List<PaymentRequest> claimed = transactions.execute(status ->
+                repository.claimDueReconciliations(now, claimBatch, workerId, now.plus(ReconciliationSchedule.CLAIM_TTL)));
+        if (claimed != null) {
+            for (PaymentRequest p : claimed) {
+                reconcileClaimed(p);
+            }
         }
         refunds.reconcile();
     }
 
-    private void reconcilePayment(PaymentRequest payment, boolean pastDeadline) {
+    private void reconcileClaimed(PaymentRequest claimed) {
+        Observation observation = Observation.WAITING;
+        String outcome;
         try {
-            ProviderTransaction tx = provider.query(payment);
-            transactions.executeWithoutResult(status -> resolveByQuery(payment, pastDeadline, tx));
+            Instant now = clock.instant();
+            if (claimed.getStatus() == PaymentStatus.FAILED && claimed.getCompletedAt() != null
+                    && Duration.between(claimed.getCompletedAt(), now).compareTo(FAILED_WATCH) >= 0) {
+                finishClaim(claimed, "WATCH_ENDED", Observation.WAITING, true);
+                return;
+            }
+            ProviderTransaction tx = provider.query(claimed); // no lock, no transaction
+            outcome = tx.state().name();
+            observation = transactions.execute(status -> resolveByQuery(claimed.getPaymentRequestId(), tx));
         } catch (RuntimeException e) {
-            log.warn("Reconciliation of payment {} failed; will retry", payment.getTxnRef(), e);
+            log.warn("Reconciliation of payment {} failed; will retry", claimed.getTxnRef(), e);
+            outcome = "ERROR";
+        }
+        finishClaim(claimed, outcome, observation == null ? Observation.WAITING : observation, false);
+    }
+
+    private void finishClaim(PaymentRequest claimed, String outcome, Observation observation, boolean endWatch) {
+        transactions.executeWithoutResult(status -> {
+            Instant now = clock.instant();
+            PaymentRequest current = repository.findByPaymentRequestId(claimed.getPaymentRequestId()).orElse(claimed);
+            Instant reference = current.getStatus() == PaymentStatus.FAILED && current.getCompletedAt() != null
+                    ? current.getCompletedAt() : current.getCreatedAt();
+            boolean unresolved = observation == Observation.UNRESOLVED;
+            String newState = endWatch ? "RESOLVED" : unresolved || current.getUnresolvedSince() != null ? "UNRESOLVED" : "SCHEDULED";
+            Instant next = endWatch ? null : ReconciliationSchedule.nextQueryAt(now, reference, followUp);
+            repository.recordQueryOutcome(claimed.getPaymentRequestId(), workerId, now, outcome, newState, next, unresolved);
+            alertIfUnresolvedTooLong(repository.findByPaymentRequestId(claimed.getPaymentRequestId()).orElse(current), now);
+        });
+    }
+
+    private void alertIfUnresolvedTooLong(PaymentRequest p, Instant now) {
+        if (p.getUnresolvedSince() != null && p.getStatus() == PaymentStatus.PENDING
+                && Duration.between(p.getUnresolvedSince(), now).compareTo(ReconciliationSchedule.ALERT_AFTER) >= 0) {
+            cases.open(new FinancialCasePort.CaseDraft(p.getPaymentRequestId(), p.getReservationId(), FinancialCasePort.UNRESOLVED_COLLECTION,
+                    "-", "HIGH", p.getProviderEnvironment(),
+                    "Collection could not be determined after 5 minutes; the hold stays protected until the provider gives verified evidence"));
         }
     }
 
-    private boolean canCheckExpiredPayment(PaymentRequest payment, Instant now) {
-        return payment.getStatus() == PaymentStatus.FAILED
-                && EXPIRED_WITHOUT_PAYMENT.equals(payment.getFailureReason())
-                && payment.getCompletedAt() != null
-                && !payment.getCompletedAt().isBefore(now.minus(LATE_SETTLEMENT_WINDOW));
+    private boolean canCheckClosedPayment(PaymentRequest payment, Instant now) {
+        return payment.getStatus() == PaymentStatus.FAILED && payment.getCompletedAt() != null
+                && !payment.getCompletedAt().isBefore(now.minus(FAILED_WATCH));
     }
 
     // ---- internals ----------------------------------------------------------------------
 
-     /** Asks the provider. With {@code pastDeadline}, "no record" / "still pending" means the buyer
-     * never finished - fail it so the reservation is freed instead of being held forever. */
-    private void resolveByQuery(PaymentRequest p, boolean pastDeadline, ProviderTransaction tx) {
-        if (tx.state() == TransactionState.SUCCESS) {
-            if (tx.amountCents() != p.getAmountCents()) {
-                log.error("Query amount mismatch for {}: expected {} got {}", p.getTxnRef(), p.getAmountCents(), tx.amountCents());
-                return;
-            }
-            settle(p, true, tx.providerTxnNo(), tx.payDate(), null);
-        } else if (p.getStatus() != PaymentStatus.PENDING) {
-            return; // A late lookup is only used to identify a confirmed charge.
-        } else if (tx.state() == TransactionState.FAILED) {
-            settle(p, false, tx.providerTxnNo(), tx.payDate(), "provider: " + tx.message());
-        } else if (pastDeadline) {
-            settle(p, false, null, null, EXPIRED_WITHOUT_PAYMENT);
+    private enum Observation { SETTLED, WAITING, UNRESOLVED }
+
+    /**
+     * Applies one provider answer. Re-reads the payment first, so a result that raced an IPN or a refund is judged against the
+     * current state; the conditional UPDATE in {@link #settle} remains the arbiter. Never settles FAILED on absence, timeout,
+     * expiry or an ambiguous status.
+     */
+    private Observation resolveByQuery(UUID paymentRequestId, ProviderTransaction tx) {
+        PaymentRequest p = repository.findByPaymentRequestId(paymentRequestId).orElse(null);
+        if (p == null) {
+            return Observation.WAITING;
         }
+        events.record(new ProviderEventPort.ProviderEvent(p.getPaymentRequestId(), "OUTBOUND_QUERY", tx.state().name(), tx.responseCode(),
+                tx.transactionStatus(), tx.providerTxnNo(), "01", tx.state() == TransactionState.NOT_FOUND ? null : tx.amountCents(),
+                true, true, String.valueOf(clock.instant().toEpochMilli())));
+        boolean open = p.getStatus() == PaymentStatus.PENDING || p.getStatus() == PaymentStatus.FAILED;
+        Instant now = clock.instant();
+        switch (tx.state()) {
+            case SUCCESS -> {
+                if (!open) {
+                    return Observation.WAITING;
+                }
+                if (tx.amountCents() != p.getAmountCents()) {
+                    log.error("Query amount mismatch for {}: expected {} got {}", p.getTxnRef(), p.getAmountCents(), tx.amountCents());
+                    openAmountMismatch(p, tx.providerTxnNo());
+                    return Observation.UNRESOLVED;
+                }
+                return settle(p, true, tx.providerTxnNo(), tx.payDate(), null) ? Observation.SETTLED : Observation.WAITING;
+            }
+            case FAILED -> {
+                if (p.getStatus() != PaymentStatus.PENDING) {
+                    return Observation.WAITING; // a late lookup only identifies a confirmed charge
+                }
+                return settle(p, false, tx.providerTxnNo(), tx.payDate(), "provider: " + tx.message()) ? Observation.SETTLED : Observation.WAITING;
+            }
+            case POSSIBLE_CAPTURE -> {
+                if (open) {
+                    openPossibleCapture(p, "provider status " + tx.transactionStatus());
+                    return Observation.UNRESOLVED;
+                }
+                return Observation.WAITING;
+            }
+            case AMBIGUOUS -> {
+                return open ? Observation.UNRESOLVED : Observation.WAITING;
+            }
+            default -> { // PENDING / NOT_FOUND: only meaningful once the payment window is over, and even then never a failure
+                boolean pastDeadline = p.getPayExpiresAt() != null && !p.getPayExpiresAt().isAfter(now);
+                return p.getStatus() == PaymentStatus.PENDING && pastDeadline ? Observation.UNRESOLVED : Observation.WAITING;
+            }
+        }
+    }
+
+    private void observeUnresolved(PaymentRequest p, boolean possibleCapture, String why) {
+        Instant now = clock.instant();
+        // Lock order: the payment row (L5) is written before any financial-case row, exactly as settle() does.
+        repository.markUnresolved(p.getPaymentRequestId(), now, now.plus(Duration.ofMinutes(1)));
+        if (possibleCapture) {
+            openPossibleCapture(p, why);
+        }
+        alertIfUnresolvedTooLong(repository.findByPaymentRequestId(p.getPaymentRequestId()).orElse(p), now);
+    }
+
+    private void openPossibleCapture(PaymentRequest p, String why) {
+        cases.open(new FinancialCasePort.CaseDraft(p.getPaymentRequestId(), p.getReservationId(), FinancialCasePort.POSSIBLE_CAPTURE_AMBIGUOUS,
+                "-", "HIGH", p.getProviderEnvironment(), "Money may have been debited (" + why + "); the payment is protected until verified"));
+    }
+
+    private void openAmountMismatch(PaymentRequest p, String providerTxnNo) {
+        // payment row (L5) first, then the case (see observeUnresolved)
+        repository.markUnresolved(p.getPaymentRequestId(), clock.instant(), clock.instant().plus(Duration.ofMinutes(1)));
+        cases.open(new FinancialCasePort.CaseDraft(p.getPaymentRequestId(), p.getReservationId(), FinancialCasePort.AMOUNT_MISMATCH_CAPTURED,
+                providerTxnNo == null ? "-" : providerTxnNo, "HIGH", p.getProviderEnvironment(),
+                "Provider reports a verified result with an amount different from the stored payment; ADMIN review required"));
     }
 
     private boolean settle(PaymentRequest p, boolean success, String providerTxnNo, String payDate, String failureReason) {
         reservations.lockReservation(p.getReservationId());
+        Instant now = clock.instant();
         PaymentRequest transition = copyOf(p);
-        transition.setCompletedAt(Instant.now());
+        transition.setCompletedAt(now);
         transition.setProviderTxnNo(providerTxnNo);
         transition.setProviderPaidAt(payDate);
         if (p.getStatus() == PaymentStatus.FAILED) {
@@ -214,13 +336,18 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
 
         if (success && reservations.isStillHeld(p.getReservationId())) {
             transition.setStatus(PaymentStatus.COMPLETED);
+            transition.setReconciliationState("RESOLVED");
         } else if (success) {
             // Paid, but the reservation is gone (cancelled meanwhile): never keep money for nothing.
             transition.setStatus(PaymentStatus.REFUND_REQUIRED);
             transition.setFailureReason("paid but reservation no longer held");
+            transition.setReconciliationState("RESOLVED");
         } else {
             transition.setStatus(PaymentStatus.FAILED);
             transition.setFailureReason(failureReason);
+            // keep watching for a late capture after a definitive failure
+            transition.setReconciliationState("SCHEDULED");
+            transition.setNextQueryAt(now.plus(FAILED_FIRST_RECHECK));
         }
 
         // A conditional database update is the arbiter when IPN, sync, and reconciliation race.
@@ -233,12 +360,16 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
         if (p.getStatus() == PaymentStatus.COMPLETED) {
             outbox.publish(p.getPaymentRequestId().toString(), "payment-completed", "payment-completed",
                     new PaymentCompletedEvent(UUID.randomUUID(), p.getPaymentRequestId(), p.getReservationId()));
+            cases.closeOpen(p.getPaymentRequestId(), List.of(FinancialCasePort.UNRESOLVED_COLLECTION, FinancialCasePort.POSSIBLE_CAPTURE_AMBIGUOUS), "PROVIDER_CONFIRMED");
         } else if (success) {
             log.error("Payment {} succeeded but reservation {} is not held - refund required", p.getTxnRef(), p.getReservationId());
+            openRefundObligation(p, "Paid but the reservation was no longer held");
+            cases.closeOpen(p.getPaymentRequestId(), List.of(FinancialCasePort.UNRESOLVED_COLLECTION, FinancialCasePort.POSSIBLE_CAPTURE_AMBIGUOUS), "PROVIDER_CONFIRMED");
         } else {
             outbox.publish(p.getPaymentRequestId().toString(), "payment-failed", "payment-failed",
                     new PaymentFailedEvent(UUID.randomUUID(), p.getPaymentRequestId(), p.getReservationId(),
                             failureReason == null ? "declined" : failureReason));
+            cases.closeOpen(p.getPaymentRequestId(), List.of(FinancialCasePort.UNRESOLVED_COLLECTION, FinancialCasePort.POSSIBLE_CAPTURE_AMBIGUOUS), "PROVIDER_RESOLVED_NO_CAPTURE");
         }
         log.info("Payment {} settled -> {}", p.getTxnRef(), p.getStatus());
         return true;
@@ -248,12 +379,21 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
         transition.setStatus(PaymentStatus.REFUND_REQUIRED);
         // The failure may already have released the reservation. Never reopen a failed checkout.
         transition.setFailureReason("payment confirmed after checkout was closed");
+        transition.setReconciliationState("RESOLVED");
+        transition.setNextQueryAt(null);
         if (!repository.saveIfFailed(transition)) {
             return false;
         }
         copySettlementFields(transition, payment);
+        openRefundObligation(payment, "Verified capture after the checkout was closed");
+        cases.closeOpen(payment.getPaymentRequestId(), List.of(FinancialCasePort.UNRESOLVED_COLLECTION, FinancialCasePort.POSSIBLE_CAPTURE_AMBIGUOUS), "PROVIDER_CONFIRMED");
         log.warn("Late charge for payment {} requires a refund", payment.getTxnRef());
         return true;
+    }
+
+    private void openRefundObligation(PaymentRequest p, String summary) {
+        cases.open(new FinancialCasePort.CaseDraft(p.getPaymentRequestId(), p.getReservationId(), FinancialCasePort.REFUND_REQUIRED_OBLIGATION,
+                "-", "HIGH", p.getProviderEnvironment(), summary));
     }
 
     private static PaymentRequest copyOf(PaymentRequest p) {
@@ -273,6 +413,7 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
                 .payExpiresAt(p.getPayExpiresAt())
                 .failureReason(p.getFailureReason())
                 .refundedAt(p.getRefundedAt())
+                .providerEnvironment(p.getProviderEnvironment())
                 .paymentUrl(p.getPaymentUrl())
                 .build();
     }
@@ -283,6 +424,8 @@ public class OnlinePaymentApplicationService implements OnlinePaymentUseCase {
         target.setProviderTxnNo(source.getProviderTxnNo());
         target.setProviderPaidAt(source.getProviderPaidAt());
         target.setFailureReason(source.getFailureReason());
+        target.setReconciliationState(source.getReconciliationState());
+        target.setNextQueryAt(source.getNextQueryAt());
     }
 
     private static Map<String, String> rsp(String code, String message) {

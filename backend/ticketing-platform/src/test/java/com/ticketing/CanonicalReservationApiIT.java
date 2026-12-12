@@ -423,7 +423,8 @@ class CanonicalReservationApiIT {
             UUID type = openType(1_000, 5, 1);
             UUID res = heldAt(type, email("p"), null);
             payments.save(PaymentRequest.builder().paymentRequestId(UUID.randomUUID()).reservationId(res).amountCents(1_000)
-                    .status(status).provider("MOCK").createdAt(CLOCK.now).build());
+                    .status(status).provider("MOCK").createdAt(CLOCK.now)
+                    .completedAt(status == PaymentStatus.PENDING ? null : CLOCK.now).build());
             CLOCK.now = expiresAt(res).plusSeconds(60);
             assertThat(expiry.releaseIfEligible(res)).isEqualTo(ReservationExpiryService.Result.SKIPPED_PROTECTED);
             assertThat(ticketsIn(res, "RESERVED")).isEqualTo(1);
@@ -450,7 +451,8 @@ class CanonicalReservationApiIT {
         UUID type = openType(1_000, 5, 1);
         UUID res = heldAt(type, email("u"), null);
         payments.save(PaymentRequest.builder().paymentRequestId(UUID.randomUUID()).reservationId(res).amountCents(1_000)
-                .status(PaymentStatus.PENDING).provider("VNPAY").createdAt(CLOCK.now).payExpiresAt(CLOCK.now.minusSeconds(1)).build());
+                .status(PaymentStatus.PENDING).provider("VNPAY").createdAt(CLOCK.now).payExpiresAt(CLOCK.now.minusSeconds(1))
+                .txnRef("T" + UUID.randomUUID().toString().replace("-", "").substring(0, 20)).providerCreatedAt("20261212120000").build());
         CLOCK.now = expiresAt(res).plus(Duration.ofHours(1));
         assertThat(expiry.releaseIfEligible(res)).isEqualTo(ReservationExpiryService.Result.SKIPPED_PROTECTED);
         assertThat(reservedCount(type)).isEqualTo(1);
@@ -513,7 +515,8 @@ class CanonicalReservationApiIT {
         for (PaymentStatus status : new PaymentStatus[] {PaymentStatus.PENDING, PaymentStatus.COMPLETED}) {
             UUID res = heldAt(type, owner, null);
             payments.save(PaymentRequest.builder().paymentRequestId(UUID.randomUUID()).reservationId(res).amountCents(1_000)
-                    .status(status).provider("MOCK").createdAt(CLOCK.now).build());
+                    .status(status).provider("MOCK").createdAt(CLOCK.now)
+                    .completedAt(status == PaymentStatus.PENDING ? null : CLOCK.now).build());
             assertThat(cancelStatus(buyer(owner), res)).isEqualTo(409);
             assertThat(ticketsIn(res, "RESERVED")).isEqualTo(1);
             assertThat(cancelStatus(buyer(email("stranger")), res)).isEqualTo(404);

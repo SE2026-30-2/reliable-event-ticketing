@@ -5,6 +5,7 @@ import com.ticketing.payment.application.port.CreatePaymentRequestUseCase;
 import com.ticketing.payment.application.port.OnlinePaymentUseCase;
 import com.ticketing.payment.web.dto.CreatePaymentRequestRequest;
 import com.ticketing.payment.web.dto.PaymentRequestResponse;
+import com.ticketing.payment.web.dto.RefundPaymentRequest;
 import com.ticketing.shared.web.AuthenticatedUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -32,6 +33,8 @@ public class PaymentController {
 
     private final CreatePaymentRequestUseCase createPaymentRequestUseCase;
     private final ObjectProvider<OnlinePaymentUseCase> onlinePayment;
+    private final com.ticketing.payment.application.service.GetBuyerPaymentApplicationService buyerPayments;
+    private final com.ticketing.payment.application.service.PaymentCapabilities capabilities;
 
     @org.springframework.beans.factory.annotation.Value("${ticketing.require-verified-email:true}")
     private boolean requireVerifiedEmail;
@@ -47,14 +50,20 @@ public class PaymentController {
         // Current (Identity) verification state, not the JWT snapshot; enforced by the service for NEW payments only.
         boolean verified = !requireVerifiedEmail || AuthenticatedUser.emailVerified(jwt, authentication);
         var result = createPaymentRequestUseCase.createPaymentRequest(new CreatePaymentRequestCommand(
-                AuthenticatedUser.email(jwt), request.reservationId(), request.forceOutcome(), clientIp(http), verified));
+                AuthenticatedUser.email(jwt), request.reservationId(), request.forceOutcome(), clientIp(http), verified, request.method()));
         return ResponseEntity.status(HttpStatus.CREATED).body(PaymentRequestResponse.from(result));
     }
 
-    /** Buyer polls the payment of one of their reservations. */
+    /** Server-controlled payment methods for the checkout; the client never chooses a provider. */
+    @GetMapping("/api/payment/capabilities")
+    public com.ticketing.payment.web.dto.PaymentCapabilitiesResponse capabilities(@AuthenticationPrincipal Jwt jwt) {
+        return com.ticketing.payment.web.dto.PaymentCapabilitiesResponse.from(capabilities.snapshotFor(AuthenticatedUser.email(jwt)));
+    }
+
+    /** Buyer polls the payment of one of their reservations (any provider, including MOCK and FREE). */
     @GetMapping("/api/payment/requests/by-reservation/{reservationId}")
     public PaymentRequestResponse getByReservation(@PathVariable UUID reservationId, @AuthenticationPrincipal Jwt jwt) {
-        return PaymentRequestResponse.from(online().getByReservation(reservationId, AuthenticatedUser.email(jwt)));
+        return PaymentRequestResponse.from(buyerPayments.getByReservation(reservationId, AuthenticatedUser.email(jwt)));
     }
 
     /** Buyer is back from the hosted page: ask the provider and settle now (IPN may lag or be unreachable). */
@@ -73,8 +82,9 @@ public class PaymentController {
 
     /** Admin: refund a completed online payment (also voids its tickets). */
     @PostMapping("/api/payment/requests/{paymentRequestId}/refund")
-    public PaymentRequestResponse refund(@PathVariable UUID paymentRequestId, @AuthenticationPrincipal Jwt jwt) {
-        return PaymentRequestResponse.from(online().refund(paymentRequestId, AuthenticatedUser.email(jwt)));
+    public PaymentRequestResponse refund(@PathVariable UUID paymentRequestId, @Valid @RequestBody RefundPaymentRequest request,
+                                         @AuthenticationPrincipal Jwt jwt) {
+        return PaymentRequestResponse.from(online().refund(paymentRequestId, AuthenticatedUser.email(jwt), request.reason()));
     }
 
     private OnlinePaymentUseCase online() {

@@ -119,6 +119,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/payment/requests/*/refund").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/payment/requests").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/payment/requests/by-reservation/*").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/payment/capabilities").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/payment/vnpay/sync/*").authenticated()
                         // VNPay's IPN: unauthenticated on purpose (the provider has no JWT); the HMAC is the auth.
                         .requestMatchers(HttpMethod.GET, "/api/payment/vnpay/ipn").permitAll()

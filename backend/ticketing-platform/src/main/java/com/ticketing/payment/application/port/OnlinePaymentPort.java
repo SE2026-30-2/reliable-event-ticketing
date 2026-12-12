@@ -30,20 +30,31 @@ public interface OnlinePaymentPort {
     RefundResult lookupRefund(PaymentRequest payment);
 
     record ProviderCallback(String txnRef, long amountCents, boolean success, String providerTxnNo,
-                            String payDate, String responseCode) {
+                            String payDate, String responseCode, String transactionStatus) {
+        public ProviderOutcomePolicy.Verdict verdict() {
+            return ProviderOutcomePolicy.classifyIpn(responseCode, transactionStatus);
+        }
     }
 
     enum TransactionState {
         SUCCESS,
-        /** The provider says it failed, was reversed, or was flagged. */
+        /** The provider reports a definitive no-capture failure under a verified, consistent contract. */
         FAILED,
+        /** TransactionStatus 04 / 07: money may have been debited; never a definitive failure. */
+        POSSIBLE_CAPTURE,
+        /** A valid signed answer that neither confirms nor safely excludes a capture. */
+        AMBIGUOUS,
         /** Started but not finished (buyer still on the page, or bank still processing). */
         PENDING,
         /** The provider has no record - the buyer never reached the page, or abandoned it. */
         NOT_FOUND
     }
 
-    record ProviderTransaction(TransactionState state, long amountCents, String providerTxnNo, String payDate, String message) {
+    record ProviderTransaction(TransactionState state, long amountCents, String providerTxnNo, String payDate, String message,
+                               String responseCode, String transactionStatus) {
+        public ProviderTransaction(TransactionState state, long amountCents, String providerTxnNo, String payDate, String message) {
+            this(state, amountCents, providerTxnNo, payDate, message, null, null);
+        }
     }
 
     record RefundResult(boolean accepted, boolean rejected, String message) {

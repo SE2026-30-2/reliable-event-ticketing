@@ -52,6 +52,7 @@ public class EventApplicationService implements CreateEventUseCase, GetEventUseC
 
     private final EventRepositoryPort eventRepositoryPort;
     private final TicketRepositoryPort ticketRepositoryPort;
+    private final com.ticketing.shared.application.port.EventCancellationObligationPort cancellationObligations;
     private final Clock clock;
 
     /** Development only: allow http://localhost banners. Default and production reject unapproved HTTP. */
@@ -186,8 +187,13 @@ public class EventApplicationService implements CreateEventUseCase, GetEventUseC
             event.setCancelReason(reason);
             event.setCancelledBy(command.actorEmail() == null ? null : command.actorEmail().trim().toLowerCase(Locale.ROOT));
         }
+        boolean newlyCancelled = target == EventStatus.CANCELLED && event.getStatus() != EventStatus.CANCELLED;
         event.setStatus(target);
-        return eventRepositoryPort.save(event);
+        Event saved = eventRepositoryPort.save(event);
+        if (newlyCancelled) {
+            cancellationObligations.openObligationsForCancelledEvent(saved.getEventId());
+        }
+        return saved;
     }
 
     private static boolean changesAnything(UpdateEventCommand c, Event e) {

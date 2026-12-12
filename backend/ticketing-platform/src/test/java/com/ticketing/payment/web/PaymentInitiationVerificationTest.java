@@ -45,6 +45,8 @@ class PaymentInitiationVerificationTest {
     @MockBean CreatePaymentRequestUseCase createPayment;
     @MockBean com.ticketing.payment.application.port.OnlinePaymentUseCase online;
     @MockBean CurrentAuthorityClient authorityClient;
+    @MockBean com.ticketing.payment.application.service.GetBuyerPaymentApplicationService buyerPayments;
+    @MockBean com.ticketing.payment.application.service.PaymentCapabilities paymentCapabilities;
 
     private static final UUID RESERVATION = UUID.randomUUID();
     private static final String BODY = "{\"reservationId\":\"" + RESERVATION + "\"}";

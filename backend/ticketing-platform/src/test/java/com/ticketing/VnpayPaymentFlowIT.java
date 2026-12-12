@@ -64,6 +64,9 @@ import static org.awaitility.Awaitility.await;
         "spring.kafka.consumer.auto-offset-reset=earliest",
         "ticketing.payment.provider=vnpay",
         "ticketing.payment.vnpay.tmn-code=TMN",
+        "ticketing.payment.vnpay.initiation-enabled=true",
+        "ticketing.payment.vnpay.refund-enabled=true",
+        "ticketing.payment.vnpay.recovery-enabled=true",
         "ticketing.payment.vnpay.hash-secret=IT-SECRET",
         "ticketing.payment.vnpay.return-url=http://localhost/return",
         // Keep the background reconciler out of the way; the tests drive settlement explicitly.
@@ -158,6 +161,7 @@ class VnpayPaymentFlowIT {
     private Map<String, String> ipn(PaymentRequest p, String responseCode, String txnStatus) {
         Map<String, String> m = new LinkedHashMap<>();
         m.put("vnp_TxnRef", p.getTxnRef());
+        m.put("vnp_TmnCode", "TMN");
         m.put("vnp_Amount", String.valueOf(p.getAmountCents()));
         m.put("vnp_ResponseCode", responseCode);
         m.put("vnp_TransactionStatus", txnStatus);
@@ -235,7 +239,7 @@ class VnpayPaymentFlowIT {
         onlinePayment.handleIpn(ipn(payment, "00", "00"));
         await().atMost(Duration.ofSeconds(45)).untilAsserted(() -> assertThat(status(reservation)).isEqualTo(TicketStatus.ISSUED));
 
-        PaymentRequest refunded = onlinePayment.refund(payment.getPaymentRequestId(), "admin@example.com");
+        PaymentRequest refunded = onlinePayment.refund(payment.getPaymentRequestId(), "admin@example.com", "IT refund");
 
         assertThat(refunded.getStatus()).isEqualTo(PaymentStatus.REFUNDED);
         await().atMost(Duration.ofSeconds(45)).untilAsserted(() -> assertThat(status(reservation)).isEqualTo(TicketStatus.REFUNDED));

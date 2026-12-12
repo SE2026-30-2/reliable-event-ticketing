@@ -10,4 +10,9 @@ class PaymentSyncTestConfiguration {
     ObjectMapper testObjectMapper() {
         return new ObjectMapper();
     }
+
+    @Bean
+    java.time.Clock testClock() {
+        return java.time.Clock.systemUTC();
+    }
 }

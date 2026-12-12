@@ -47,4 +47,21 @@ public interface PaymentRequestRepositoryPort {
     List<PaymentRequest> findRefundedReservationsAwaitingRevocation(long afterId, long throughId, int limit);
 
     Optional<PaymentStatus> findStatusByReservationId(UUID reservationId);
+
+    /** Atomically claims up to {@code limit} due VNPAY payments (SKIP LOCKED); expired claims of crashed workers are reclaimed. */
+    List<PaymentRequest> claimDueReconciliations(Instant now, int limit, String workerId, Instant claimExpiresAt);
+
+    /** Records a query outcome and reschedules; false when this worker no longer owns the claim (a settlement won). */
+    boolean recordQueryOutcome(UUID paymentRequestId, String workerId, Instant now, String outcome, String newState,
+                               Instant nextQueryAt, boolean markUnresolved);
+
+    /** Marks an unresolved observation from a non-reconciler path (IPN, buyer sync) and brings the next query forward. */
+    boolean markUnresolved(UUID paymentRequestId, Instant now, Instant nextQueryAt);
+
+    long countAbandonedClaims(Instant now);
+
+    /** CLAIMED -> SUBMITTING; true only for the single caller allowed to send the provider refund command. */
+    boolean markRefundSubmitting(UUID paymentRequestId, Instant now);
+
+    boolean scheduleRecheck(UUID paymentRequestId, Instant now);
 }

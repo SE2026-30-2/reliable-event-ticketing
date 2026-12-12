@@ -19,4 +19,7 @@ public interface GetReservationPaymentUseCase {
 
     /** Lock order for initiating a payment: event (FOR SHARE) then reservation. */
     void lockReservationForNewPayment(UUID reservationId);
+
+    /** Current event timing/status and the reservation's tickets; read under the caller's reservation lock. */
+    RefundFacts refundFacts(UUID reservationId);
 }

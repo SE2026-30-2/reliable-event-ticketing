@@ -94,7 +94,7 @@ class VnpayGatewayTest {
         });
         server.start();
         gateway = new VnpayGateway(MAPPER, "TMN", SECRET, "https://pay.example/vpcpay.html",
-                "http://127.0.0.1:" + server.getAddress().getPort() + "/api", "http://localhost/return", "other", "10.0.0.1");
+                "http://127.0.0.1:" + server.getAddress().getPort() + "/api", "http://localhost/return", "other", "10.0.0.1", false);
     }
 
     @AfterEach
@@ -133,7 +133,7 @@ class VnpayGatewayTest {
 
     @Test
     void verifyCallbackRequiresValidSignatureAndBothCodesZeroForSuccess() {
-        Map<String, String> cb = new LinkedHashMap<>(Map.of("vnp_TxnRef", "ref1", "vnp_Amount", "5000000",
+        Map<String, String> cb = new LinkedHashMap<>(Map.of("vnp_TxnRef", "ref1", "vnp_Amount", "5000000", "vnp_TmnCode", "TMN",
                 "vnp_ResponseCode", "00", "vnp_TransactionStatus", "00", "vnp_TransactionNo", "999", "vnp_PayDate", "20260101101010"));
         cb.put("vnp_SecureHash", signer.signQuery(cb));
         var ok = gateway.verifyCallback(cb).orElseThrow();
@@ -153,6 +153,16 @@ class VnpayGatewayTest {
         Map<String, String> forged = new LinkedHashMap<>(cb);
         forged.put("vnp_Amount", "1"); // hash no longer matches
         assertThat(gateway.verifyCallback(forged)).isEmpty();
+        // F-07: a correctly signed callback for another merchant is rejected, as is one with no merchant at all
+        Map<String, String> otherMerchant = new LinkedHashMap<>(cb);
+        otherMerchant.put("vnp_TmnCode", "OTHER");
+        otherMerchant.put("vnp_SecureHash", signer.signQuery(otherMerchant));
+        assertThat(gateway.verifyCallback(otherMerchant)).isEmpty();
+        Map<String, String> noMerchant = new LinkedHashMap<>(cb);
+        noMerchant.remove("vnp_TmnCode");
+        noMerchant.remove("vnp_SecureHash");
+        noMerchant.put("vnp_SecureHash", signer.signQuery(noMerchant));
+        assertThat(gateway.verifyCallback(noMerchant)).isEmpty();
         Map<String, String> unsigned = new LinkedHashMap<>(cb);
         unsigned.remove("vnp_SecureHash");
         assertThat(gateway.verifyCallback(unsigned)).isEmpty();
@@ -177,8 +187,22 @@ class VnpayGatewayTest {
         assertThat(gateway.query(payment()).state()).isEqualTo(TransactionState.NOT_FOUND);
         nextResponse = paymentResponse("01");
         assertThat(gateway.query(payment()).state()).isEqualTo(TransactionState.PENDING);
+        // OI-01/OI-05: status 02 is not a proven no-capture signal until the Sandbox contract is verified
         nextResponse = paymentResponse("02");
-        assertThat(gateway.query(payment()).state()).isEqualTo(TransactionState.FAILED);
+        assertThat(gateway.query(payment()).state()).isEqualTo(TransactionState.AMBIGUOUS);
+        // 04 (debited at the bank) and 07 (suspected fraud) are possible captures, never failures (F-05)
+        nextResponse = paymentResponse("04");
+        assertThat(gateway.query(payment()).state()).isEqualTo(TransactionState.POSSIBLE_CAPTURE);
+        nextResponse = paymentResponse("07");
+        assertThat(gateway.query(payment()).state()).isEqualTo(TransactionState.POSSIBLE_CAPTURE);
+    }
+
+    @Test
+    void queryStatus02IsDefinitiveOnlyWhenTheContractIsVerifiedAndEnabled() {
+        var enabled = new VnpayGateway(MAPPER, "TMN", SECRET, "https://pay.example/vpcpay.html",
+                "http://127.0.0.1:" + server.getAddress().getPort() + "/api", "http://localhost/return", "other", "10.0.0.1", true);
+        nextResponse = paymentResponse("02");
+        assertThat(enabled.query(payment()).state()).isEqualTo(TransactionState.FAILED);
     }
 
     @Test
@@ -231,6 +255,32 @@ class VnpayGatewayTest {
     }
 
     @Test
+    void approvedLocalReturnUrlIsPercentEncodedInTheUrlAndCoveredByTheSignature() {
+        // OI-06: the approved local Return URL travels per transaction as vnp_ReturnUrl (no portal field exists for it)
+        var local = new VnpayGateway(MAPPER, "TMN", SECRET, "https://pay.example/vpcpay.html", "http://127.0.0.1:1/api",
+                "http://localhost:5173/payment/result", "other", "10.0.0.1", false);
+        String url = local.buildPaymentUrl(payment(), "1.2.3.4");
+        assertThat(url).contains("vnp_ReturnUrl=http%3A%2F%2Flocalhost%3A5173%2Fpayment%2Fresult");
+        Map<String, String> q = queryParams(url);
+        assertThat(q).containsEntry("vnp_ReturnUrl", "http://localhost:5173/payment/result");
+        assertThat(signer.verifyQuery(q, q.get("vnp_SecureHash"))).isTrue();
+        // tampering with the return URL breaks the signature
+        Map<String, String> tampered = new LinkedHashMap<>(q);
+        tampered.put("vnp_ReturnUrl", "https://evil.example/");
+        assertThat(signer.verifyQuery(tampered, q.get("vnp_SecureHash"))).isFalse();
+    }
+
+    @Test
+    void refundLookupNotFoundNeverConfirmsOrRejectsTheAttempt() {
+        // F-09: querydr identifies the payment, not a refund attempt, so "91 not found" must stay unresolved
+        // (neither confirmed nor rejected) and can never allow a second refund submission.
+        nextResponse = Map.of("vnp_ResponseCode", "91", "vnp_Message", "not found");
+        var result = gateway.lookupRefund(payment());
+        assertThat(result.accepted()).isFalse();
+        assertThat(result.rejected()).isFalse();
+    }
+
+    @Test
     void refundDoesNotRetryHttpServerErrors() {
         nextHttpStatus = 503;
         assertThatThrownBy(() -> gateway.refund(payment(), "admin@x.com")).isInstanceOf(IllegalStateException.class);
@@ -255,7 +305,7 @@ class VnpayGatewayTest {
 
     @Test
     void startupFailsFastWhenCredentialsAreMissing() {
-        assertThatThrownBy(() -> new VnpayGateway(MAPPER, "", "", "p", "a", "", "other", "ip"))
+        assertThatThrownBy(() -> new VnpayGateway(MAPPER, "", "", "p", "a", "", "other", "ip", false))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

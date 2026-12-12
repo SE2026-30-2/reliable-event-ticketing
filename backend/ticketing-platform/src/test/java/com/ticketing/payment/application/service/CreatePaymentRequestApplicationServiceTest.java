@@ -51,10 +51,18 @@ class CreatePaymentRequestApplicationServiceTest {
     private static final String BUYER = "buyer@example.com";
     private final UUID reservationId = UUID.randomUUID();
 
+    private static PaymentCapabilities capabilities() {
+        PaymentCapabilities c = org.mockito.Mockito.mock(PaymentCapabilities.class);
+        org.mockito.Mockito.lenient().when(c.mockInitiationAllowedFor(any())).thenReturn(true);
+        org.mockito.Mockito.lenient().when(c.vnpayInitiationEnabled()).thenReturn(false);
+        org.mockito.Mockito.lenient().when(c.vnpayEnvironment()).thenReturn("VNPAY_SANDBOX");
+        return c;
+    }
+
     @BeforeEach
     void setUp() {
         service = new CreatePaymentRequestApplicationService(
-                paymentRequestRepositoryPort, paymentGatewayPort, outboxEventPublisherPort, reservationPricingPort, onlinePaymentProvider);
+                paymentRequestRepositoryPort, paymentGatewayPort, outboxEventPublisherPort, reservationPricingPort, onlinePaymentProvider, capabilities());
         ReflectionTestUtils.setField(service, "allowForceOutcome", true);
     }
 
@@ -192,5 +200,107 @@ class CreatePaymentRequestApplicationServiceTest {
 
         assertThat(service.createPaymentRequest(new CreatePaymentRequestCommand(BUYER, reservationId, null, null, true)).getStatus())
                 .isEqualTo(PaymentStatus.COMPLETED);
+    }
+
+    // ---- D-11: server-controlled method selection ----
+
+    private PaymentCapabilities caps(boolean vnpayInitiation, boolean mockAllowed) {
+        PaymentCapabilities c = org.mockito.Mockito.mock(PaymentCapabilities.class);
+        org.mockito.Mockito.lenient().when(c.mockInitiationAllowedFor(any())).thenReturn(mockAllowed);
+        org.mockito.Mockito.lenient().when(c.vnpayInitiationEnabled()).thenReturn(vnpayInitiation);
+        org.mockito.Mockito.lenient().when(c.vnpayEnvironment()).thenReturn("VNPAY_SANDBOX");
+        return c;
+    }
+
+    private CreatePaymentRequestApplicationService serviceWith(PaymentCapabilities c) {
+        var s = new CreatePaymentRequestApplicationService(paymentRequestRepositoryPort, paymentGatewayPort, outboxEventPublisherPort,
+                reservationPricingPort, onlinePaymentProvider, c);
+        ReflectionTestUtils.setField(s, "allowForceOutcome", true);
+        return s;
+    }
+
+    @Test
+    void mockRequestedByAnAccountThatIsNotAuthorizedIsForbiddenAndNothingIsChargedOrSaved() {
+        var s = serviceWith(caps(true, false));
+        when(paymentRequestRepositoryPort.findByReservationId(reservationId)).thenReturn(Optional.empty());
+        when(reservationPricingPort.quote(reservationId, BUYER)).thenReturn(new ReservationPricingPort.Quote(5000L, null));
+        assertThatThrownBy(() -> s.createPaymentRequest(new CreatePaymentRequestCommand(BUYER, reservationId, null, null, true, "MOCK")))
+                .isInstanceOf(com.ticketing.payment.domain.exception.PaymentMethodForbiddenException.class);
+        verify(paymentGatewayPort, never()).charge(anyLong(), any());
+        verify(paymentRequestRepositoryPort, never()).save(any());
+    }
+
+    @Test
+    void forceOutcomeWithoutAnAuthorizedMockPathIsNeverApplied() {
+        var s = serviceWith(caps(true, false));
+        when(paymentRequestRepositoryPort.findByReservationId(reservationId)).thenReturn(Optional.empty());
+        when(reservationPricingPort.quote(reservationId, BUYER)).thenReturn(new ReservationPricingPort.Quote(5000L, null));
+        assertThatThrownBy(() -> s.createPaymentRequest(new CreatePaymentRequestCommand(BUYER, reservationId, "COMPLETED", null, true, null)))
+                .isInstanceOf(ForceOutcomeNotAllowedException.class);
+        verify(paymentGatewayPort, never()).charge(anyLong(), any());
+    }
+
+    @Test
+    void aClientCannotSelectFreeAndANonzeroTotalIsNeverWaivedByTheMethodField() {
+        var s = serviceWith(caps(false, true));
+        when(paymentRequestRepositoryPort.findByReservationId(reservationId)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> s.createPaymentRequest(new CreatePaymentRequestCommand(BUYER, reservationId, null, null, true, "FREE")))
+                .isInstanceOf(com.ticketing.payment.domain.exception.InvalidPaymentInputException.class);
+        verify(paymentRequestRepositoryPort, never()).save(any());
+    }
+
+    @Test
+    void aZeroTotalIsCompletedAsFreeWithoutAnyMethodBeingEnabled() {
+        var s = serviceWith(caps(false, false));
+        when(paymentRequestRepositoryPort.findByReservationId(reservationId)).thenReturn(Optional.empty());
+        when(reservationPricingPort.quote(reservationId, BUYER)).thenReturn(new ReservationPricingPort.Quote(0L, null));
+        when(paymentRequestRepositoryPort.save(any(PaymentRequest.class))).thenAnswer(inv -> inv.getArgument(0));
+        PaymentRequest result = s.createPaymentRequest(new CreatePaymentRequestCommand(BUYER, reservationId, null, null, true, "VNPAY"));
+        assertThat(result.getProvider()).isEqualTo("FREE");
+        assertThat(result.getAmountCents()).isZero();
+        assertThat(result.getStatus()).isEqualTo(PaymentStatus.COMPLETED);
+    }
+
+    @Test
+    void vnpayRequestedWhileInitiationIsDisabledIsUnavailable() {
+        var s = serviceWith(caps(false, true));
+        when(paymentRequestRepositoryPort.findByReservationId(reservationId)).thenReturn(Optional.empty());
+        when(reservationPricingPort.quote(reservationId, BUYER)).thenReturn(new ReservationPricingPort.Quote(5000L, null));
+        assertThatThrownBy(() -> s.createPaymentRequest(new CreatePaymentRequestCommand(BUYER, reservationId, null, null, true, "VNPAY")))
+                .isInstanceOf(com.ticketing.payment.domain.exception.PaymentMethodUnavailableException.class);
+    }
+
+    @Test
+    void replayNamingAnotherMethodIsAConflictAndLeavesTheExistingPaymentUntouched() {
+        var s = serviceWith(caps(true, true));
+        PaymentRequest existing = PaymentRequest.builder().paymentRequestId(UUID.randomUUID()).reservationId(reservationId)
+                .amountCents(5000).status(PaymentStatus.COMPLETED).provider("MOCK").build();
+        when(paymentRequestRepositoryPort.findByReservationId(reservationId)).thenReturn(Optional.of(existing));
+        assertThatThrownBy(() -> s.createPaymentRequest(new CreatePaymentRequestCommand(BUYER, reservationId, null, null, true, "VNPAY")))
+                .isInstanceOf(com.ticketing.payment.domain.exception.PaymentMethodConflictException.class);
+        assertThat(s.createPaymentRequest(new CreatePaymentRequestCommand(BUYER, reservationId, null, null, true, "MOCK"))).isSameAs(existing);
+        assertThat(s.createPaymentRequest(new CreatePaymentRequestCommand(BUYER, reservationId, null))).isSameAs(existing);
+        verify(paymentRequestRepositoryPort, never()).save(any());
+    }
+
+    @Test
+    void vnpayRefusesAFractionalOrOversizedTotalBeforeAnyWriteWhileMockIsNotRestricted() {
+        var online = org.mockito.Mockito.mock(com.ticketing.payment.application.port.OnlinePaymentPort.class);
+        when(onlinePaymentProvider.getIfAvailable()).thenReturn(online);
+        var vnpay = serviceWith(caps(true, true));
+        when(paymentRequestRepositoryPort.findByReservationId(reservationId)).thenReturn(Optional.empty());
+        for (long total : new long[]{5_000_050L, 1_000_000_000_000L}) {
+            when(reservationPricingPort.quote(reservationId, BUYER)).thenReturn(new ReservationPricingPort.Quote(total, null));
+            assertThatThrownBy(() -> vnpay.createPaymentRequest(new CreatePaymentRequestCommand(BUYER, reservationId, null, null, true, "VNPAY")))
+                    .isInstanceOf(com.ticketing.payment.domain.exception.VnpayAmountNotSupportedException.class);
+        }
+        verify(paymentRequestRepositoryPort, never()).save(any());
+        verify(online, never()).buildPaymentUrl(any(), any());
+
+        when(reservationPricingPort.quote(reservationId, BUYER)).thenReturn(new ReservationPricingPort.Quote(5_000_050L, null));
+        when(paymentGatewayPort.charge(anyLong(), any())).thenReturn(true);
+        when(paymentRequestRepositoryPort.save(any(PaymentRequest.class))).thenAnswer(inv -> inv.getArgument(0));
+        assertThat(vnpay.createPaymentRequest(new CreatePaymentRequestCommand(BUYER, reservationId, null, null, true, "MOCK")).getAmountCents())
+                .isEqualTo(5_000_050L);
     }
 }

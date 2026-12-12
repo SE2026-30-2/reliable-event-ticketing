@@ -86,6 +86,9 @@ import static org.mockito.Mockito.when;
         "spring.kafka.consumer.auto-offset-reset=earliest",
         "ticketing.payment.provider=vnpay",
         "ticketing.payment.vnpay.tmn-code=TMN",
+        "ticketing.payment.vnpay.initiation-enabled=true",
+        "ticketing.payment.vnpay.refund-enabled=true",
+        "ticketing.payment.vnpay.recovery-enabled=true",
         "ticketing.payment.vnpay.hash-secret=LOCAL-TEST-SECRET",
         "ticketing.payment.vnpay.return-url=http://localhost/return",
         "ticketing.payment.reconcile.interval-ms=3600000"
@@ -110,6 +113,8 @@ class PaymentRecoveryIT {
     private static final Map<String, Boolean> REFUNDED_AT_PROVIDER = new ConcurrentHashMap<>();
     private static final Map<String, Boolean> SHOW_REFUND_IN_QUERY = new ConcurrentHashMap<>();
     private static final Map<String, String> REFUND_REQUEST_IDS = new ConcurrentHashMap<>();
+    /** Per-reference querydr TransactionStatus override (response code stays 00), e.g. 04 / 07 / 01 / 02. */
+    private static final Map<String, String> QUERY_STATUS = new ConcurrentHashMap<>();
     private static final ExecutorService PROVIDER_THREADS = Executors.newVirtualThreadPerTaskExecutor();
     private static final HttpServer PROVIDER = startProvider();
 
@@ -122,6 +127,7 @@ class PaymentRecoveryIT {
     }
 
     @Autowired CreateEventUseCase events;
+    @Autowired com.ticketing.catalog.application.port.UpdateEventUseCase updateEvent;
     @Autowired CreateTicketTypeUseCase types;
     @Autowired ReserveTicketUseCase reserve;
     @Autowired CreatePaymentRequestUseCase createPayment;
@@ -130,6 +136,11 @@ class PaymentRecoveryIT {
     @Autowired OnlinePaymentUseCase onlinePayment;
     @Autowired ExpireReservationsJob expire;
     @Autowired JdbcTemplate db;
+    @Autowired com.ticketing.payment.application.port.FinancialCasePort financialCases;
+    @Autowired com.ticketing.payment.application.port.PaymentRequestRepositoryPort paymentRepository;
+    @Autowired com.ticketing.catalog.application.port.TransferTicketUseCase transfers;
+    @Autowired com.ticketing.payment.application.service.PaymentRefundApplicationService refundService;
+    @Autowired org.springframework.transaction.PlatformTransactionManager txManager;
     @Autowired TestRestTemplate http;
     @Autowired KafkaContainer kafka;
     @Autowired KafkaListenerEndpointRegistry listeners;
@@ -149,6 +160,7 @@ class PaymentRecoveryIT {
     @BeforeEach
     void setupTokens() {
         when(jwtDecoder.decode(ADMIN_TOKEN)).thenReturn(token(ADMIN_TOKEN, ADMIN, "ADMIN"));
+        when(jwtDecoder.decode("local-runtime-buyer")).thenReturn(token("local-runtime-buyer", BUYER, "USER"));
         when(authorityClient.resolve(org.mockito.ArgumentMatchers.any(Jwt.class))).thenAnswer(invocation -> {
             Jwt jwt = invocation.getArgument(0);
             return new com.ticketing.shared.security.CurrentAuthority("ACTIVE", jwt.getClaimAsStringList("roles"), true);
@@ -161,23 +173,60 @@ class PaymentRecoveryIT {
         PROVIDER_THREADS.shutdownNow();
     }
 
+    private void makeDue(Order order) {
+        db.update("UPDATE payment_requests SET next_query_at = now() - interval '1 second' WHERE txn_ref = ? AND reconciliation_state IN ('SCHEDULED','UNRESOLVED')", order.ref());
+    }
+
+    /** D-01 (replaces the F-04 behaviour): an expired window with no provider record is never a failure; the hold stays protected. */
     @Test
-    void reconciliationRefundsALateChargeWithNoIpn() {
+    void reconciliationNeverFailsAnExpiredPaymentTheProviderDoesNotKnowAndSettlesItWhenTheProviderLaterConfirms() {
         Order order = newOrder();
         db.update("UPDATE payment_requests SET pay_expires_at = now() - interval '10 minutes' WHERE txn_ref = ?", order.ref());
+        makeDue(order);
         onlinePayment.reconcile();
-        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(ticketStatus(order)).isEqualTo(TicketStatus.CANCELLED));
-        assertThat(paymentStatus(order)).isEqualTo("FAILED");
-        int initialCalls = QUERY_CALLS.get(order.ref());
-        assertThat(initialCalls).isBetween(1, 3); // The gateway may retry a slow response.
+
+        assertThat(QUERY_CALLS.get(order.ref())).isGreaterThanOrEqualTo(1);
+        assertThat(paymentStatus(order)).isEqualTo("PENDING");
+        assertThat(ticketStatus(order)).isEqualTo(TicketStatus.RESERVED);
+        assertThat(db.queryForObject("SELECT reconciliation_state FROM payment_requests WHERE txn_ref = ?", String.class, order.ref()))
+                .isEqualTo("UNRESOLVED");
+        assertThat(db.queryForObject("SELECT unresolved_since IS NOT NULL AND query_attempts = 1 AND next_query_at > now() "
+                + "FROM payment_requests WHERE txn_ref = ?", Boolean.class, order.ref())).isTrue();
+
         PAID_AT_PROVIDER.put(order.ref(), true);
+        makeDue(order);
+        onlinePayment.reconcile();
+
+        assertThat(paymentStatus(order)).isEqualTo("COMPLETED");
+        await().atMost(Duration.ofSeconds(40)).untilAsserted(() -> assertThat(ticketStatus(order)).isEqualTo(TicketStatus.ISSUED));
+        assertThat(REFUND_CALLS.getOrDefault(order.ref(), 0)).isZero();
+    }
+
+    /** A late capture after a DEFINITIVE failure (verified IPN 24/02) is still found and refunded. */
+    @Test
+    void reconciliationRefundsALateChargeAfterADefinitiveFailure() {
+        Order order = newOrder();
+        sendIpn(order, "24", "02");
+        assertThat(paymentStatus(order)).isEqualTo("FAILED");
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(ticketStatus(order)).isEqualTo(TicketStatus.CANCELLED));
+        PAID_AT_PROVIDER.put(order.ref(), true);
+        makeDue(order);
 
         onlinePayment.reconcile();
 
-        assertThat(QUERY_CALLS.get(order.ref())).isGreaterThan(initialCalls);
+        // F-19 / PD-03: the obligation is durable and visible, but no provider refund command is sent without an ADMIN request
+        assertThat(paymentStatus(order)).isEqualTo("REFUND_REQUIRED");
+        assertThat(REFUND_CALLS.getOrDefault(order.ref(), 0)).isZero();
+        assertThat(db.queryForObject("SELECT count(*) FROM payment_financial_cases c JOIN payment_requests p ON p.payment_request_id = c.payment_request_id "
+                + "WHERE p.txn_ref = ? AND c.case_type = 'REFUND_REQUIRED_OBLIGATION' AND c.state = 'OPEN'", Integer.class, order.ref())).isEqualTo(1);
+
+        assertThat(post("/api/payment/requests/" + order.payment().getPaymentRequestId() + "/refund", ADMIN_TOKEN).getStatusCode().value()).isEqualTo(200);
+
         assertThat(REFUND_CALLS.get(order.ref())).isEqualTo(1);
         assertThat(paymentStatus(order)).isEqualTo("REFUNDED");
         assertThat(ticketStatus(order)).isEqualTo(TicketStatus.CANCELLED);
+        assertThat(db.queryForObject("SELECT count(*) FROM payment_financial_cases c JOIN payment_requests p ON p.payment_request_id = c.payment_request_id "
+                + "WHERE p.txn_ref = ? AND c.state <> 'CLOSED'", Integer.class, order.ref())).isZero();
     }
 
     @Test
@@ -214,8 +263,10 @@ class PaymentRecoveryIT {
     @Test
     void concurrentRefundsWithoutATicketRowSubmitOnlyOnce() throws Exception {
         Order order = newOrder();
-        db.update("DELETE FROM tickets WHERE ticket_id = ?", order.ticketId());
-        db.update("UPDATE payment_requests SET status = 'COMPLETED', completed_at = now() WHERE txn_ref = ?", order.ref());
+        // Superseded fixture (F-08): a voluntary refund now needs a verified capture and ISSUED tickets, so the order is made eligible.
+        db.update("UPDATE tickets SET status = 'ISSUED' WHERE ticket_id = ?", order.ticketId());
+        db.update("UPDATE payment_requests SET status = 'COMPLETED', completed_at = now(), provider_txn_no = '14000001', "
+                + "provider_paid_at = '20261128080000', reconciliation_state = 'RESOLVED', next_query_at = NULL WHERE txn_ref = ?", order.ref());
         String path = "/api/payment/requests/" + order.payment().getPaymentRequestId() + "/refund";
         var callers = new CyclicBarrier(2);
         try (var executor = Executors.newFixedThreadPool(2)) {
@@ -322,7 +373,7 @@ class PaymentRecoveryIT {
 
     private String checkin(Order order) {
         var ticket = tickets.getTicket(order.ticketId());
-        var device = devices.registerDevice(new RegisterDeviceCommand("Recovery test gate", ticket.getEventId(), ADMIN));
+        var device = devices.registerDevice(new RegisterDeviceCommand("Recovery test gate", null, ADMIN)); // global: online scanning, no offline authority
         HttpHeaders headers = new HttpHeaders();
         headers.set("X-Device-Key", device.plaintextApiKey());
         var scan = Map.of("qrPayload", ticket.getQrPayload(), "idempotencyKey", UUID.randomUUID().toString(),
@@ -340,6 +391,10 @@ class PaymentRecoveryIT {
     private ResponseEntity<JsonNode> post(String path, String bearer) {
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(bearer);
+        if (path.endsWith("/refund")) {
+            headers.setContentType(org.springframework.http.MediaType.APPLICATION_JSON);
+            return http.exchange(path, HttpMethod.POST, new HttpEntity<>("{\"reason\":\"IT refund\"}", headers), JsonNode.class);
+        }
         return http.exchange(path, HttpMethod.POST, new HttpEntity<>(headers), JsonNode.class);
     }
 
@@ -348,19 +403,31 @@ class PaymentRecoveryIT {
                 Instant.now().plus(Duration.ofDays(30)), Instant.now().plus(Duration.ofDays(31))));
         var type = types.createTicketType(new CreateTicketTypeCommand(event.getEventId(), "GA", 5_000_000, 10,
                 Instant.now().minusSeconds(60), Instant.now().plus(Duration.ofDays(32))));
-        var reservation = reserve.reserveTickets(new ReserveTicketCommand(BUYER, type.getTicketTypeId(), 1,
-                "Fixture", BUYER));
-        var payment = createPayment.createPaymentRequest(new CreatePaymentRequestCommand(BUYER,
+        // a distinct buyer per order: held PENDING payments are protected and count toward the per-account cap by design (F04-22)
+        String buyer = "buyer-" + UUID.randomUUID().toString().substring(0, 8) + "@example.test";
+        var reservation = reserve.reserveTickets(new ReserveTicketCommand(buyer, type.getTicketTypeId(), 1,
+                "Fixture", buyer));
+        var payment = createPayment.createPaymentRequest(new CreatePaymentRequestCommand(buyer,
                 reservation.reservationId(), null, "127.0.0.1"));
-        return new Order(payment, reservation.tickets().getFirst().getTicketId());
+        return new Order(payment, reservation.tickets().getFirst().getTicketId(), buyer);
     }
 
     private void sendSuccessfulIpn(Order order) {
+        sendIpn(order, "00", "00");
+    }
+
+    private void sendIpn(Order order, String responseCode, String transactionStatus) {
+        assertThat(sendIpnRaw(order, responseCode, transactionStatus)).isEqualTo("00");
+    }
+
+    /** Sends a signed IPN and returns the RspCode answered to the provider. */
+    private String sendIpnRaw(Order order, String responseCode, String transactionStatus) {
         Map<String, String> params = new LinkedHashMap<>();
         params.put("vnp_TxnRef", order.ref());
+        params.put("vnp_TmnCode", "TMN");
         params.put("vnp_Amount", Long.toString(order.payment().getAmountCents()));
-        params.put("vnp_ResponseCode", "00");
-        params.put("vnp_TransactionStatus", "00");
+        params.put("vnp_ResponseCode", responseCode);
+        params.put("vnp_TransactionStatus", transactionStatus);
         params.put("vnp_TransactionNo", "14000001");
         params.put("vnp_PayDate", "20261128080000");
         params.put("vnp_SecureHash", VN_SIGNER.signQuery(params));
@@ -368,7 +435,7 @@ class PaymentRecoveryIT {
         params.forEach(path::queryParam);
         var response = http.getForEntity(path.toUriString(), JsonNode.class);
         assertThat(response.getStatusCode().value()).isEqualTo(200);
-        assertThat(response.getBody().path("RspCode").asText()).isEqualTo("00");
+        return response.getBody().path("RspCode").asText();
     }
 
     private String paymentStatus(Order order) {
@@ -412,7 +479,10 @@ class PaymentRecoveryIT {
                             response.put("vnp_Message", "Refund confirmed");
                             response.put("vnp_Amount", "5000000");
                         } else {
-                            response.put("vnp_ResponseCode", PAID_AT_PROVIDER.containsKey(ref) ? "00" : "91");
+                            response.put("vnp_ResponseCode", PAID_AT_PROVIDER.containsKey(ref) || QUERY_STATUS.containsKey(ref) ? "00" : "91");
+                            if (QUERY_STATUS.containsKey(ref)) {
+                                response.put("vnp_TransactionStatus", QUERY_STATUS.get(ref));
+                            }
                             response.put("vnp_Message", PAID_AT_PROVIDER.containsKey(ref) ? "Paid" : "Not found yet");
                             response.put("vnp_Amount", "5000000");
                         }
@@ -446,7 +516,676 @@ class PaymentRecoveryIT {
         }
     }
 
-    record Order(PaymentRequest payment, UUID ticketId) {
+    // ---- BATCH-05 integrity evidence (SUP-* / TC-PAY-* mapped in docs/qa/batch-05/implementation-evidence.md) ----
+
+    private int openCases(Order order, String type) {
+        return db.queryForObject("SELECT count(*) FROM payment_financial_cases c JOIN payment_requests p ON p.payment_request_id = c.payment_request_id "
+                + "WHERE p.txn_ref = ? AND c.case_type = ? AND c.state <> 'CLOSED'", Integer.class, order.ref(), type);
+    }
+
+    private ResponseEntity<JsonNode> signedIpn(Order order, Map<String, String> overrides) {
+        Map<String, String> params = new LinkedHashMap<>();
+        params.put("vnp_TxnRef", order.ref());
+        params.put("vnp_TmnCode", "TMN");
+        params.put("vnp_Amount", Long.toString(order.payment().getAmountCents()));
+        params.put("vnp_ResponseCode", "00");
+        params.put("vnp_TransactionStatus", "00");
+        params.put("vnp_TransactionNo", "14000002");
+        params.put("vnp_PayDate", "20261128080000");
+        params.putAll(overrides);
+        params.put("vnp_SecureHash", VN_SIGNER.signQuery(params));
+        var path = UriComponentsBuilder.fromPath("/api/payment/vnpay/ipn");
+        params.forEach(path::queryParam);
+        return http.getForEntity(path.toUriString(), JsonNode.class);
+    }
+
+    @Test
+    void aValidlySignedCallbackForAnotherMerchantChangesNothing() {
+        Order order = newOrder();
+        var response = signedIpn(order, Map.of("vnp_TmnCode", "OTHERMERCHANT"));
+        assertThat(response.getBody().path("RspCode").asText()).isEqualTo("97");
+        assertThat(paymentStatus(order)).isEqualTo("PENDING");
+        assertThat(db.queryForObject("SELECT count(*) FROM payment_provider_events e JOIN payment_requests p ON p.payment_request_id = e.payment_request_id WHERE p.txn_ref = ?",
+                Integer.class, order.ref())).isZero();
+    }
+
+    @Test
+    void aVerifiedSuccessWithAnotherAmountOpensOneHighCaseAndNeverCompletesOrFails() {
+        Order order = newOrder();
+        long other = order.payment().getAmountCents() + 100;
+        for (int i = 0; i < 3; i++) { // VNPay retries; the case is deduplicated
+            assertThat(signedIpn(order, Map.of("vnp_Amount", Long.toString(other))).getBody().path("RspCode").asText()).isEqualTo("04");
+        }
+        assertThat(paymentStatus(order)).isEqualTo("PENDING");
+        assertThat(openCases(order, "AMOUNT_MISMATCH_CAPTURED")).isEqualTo(1);
+        assertThat(ticketStatus(order)).isEqualTo(TicketStatus.RESERVED);
+    }
+
+    @Test
+    void transactionStatus04And07KeepTheHoldAndRaiseAHighAlertWhileConflictingCodesStayUnresolved() {
+        Order order = newOrder();
+        assertThat(signedIpn(order, Map.of("vnp_ResponseCode", "24", "vnp_TransactionStatus", "04")).getBody().path("RspCode").asText()).isEqualTo("99");
+        assertThat(signedIpn(order, Map.of("vnp_ResponseCode", "07", "vnp_TransactionStatus", "07")).getBody().path("RspCode").asText()).isEqualTo("99");
+        assertThat(signedIpn(order, Map.of("vnp_ResponseCode", "00", "vnp_TransactionStatus", "02")).getBody().path("RspCode").asText()).isEqualTo("99");
+        assertThat(paymentStatus(order)).isEqualTo("PENDING");
+        assertThat(ticketStatus(order)).isEqualTo(TicketStatus.RESERVED);
+        assertThat(openCases(order, "POSSIBLE_CAPTURE_AMBIGUOUS")).isEqualTo(1);
+        assertThat(db.queryForObject("SELECT severity FROM payment_financial_cases c JOIN payment_requests p ON p.payment_request_id = c.payment_request_id WHERE p.txn_ref = ?",
+                String.class, order.ref())).isEqualTo("HIGH");
+        assertThat(db.queryForObject("SELECT count(*) FROM payment_provider_events e JOIN payment_requests p ON p.payment_request_id = e.payment_request_id WHERE p.txn_ref = ?",
+                Integer.class, order.ref())).isEqualTo(3);
+    }
+
+    @Test
+    void querydrStatus04And07NeverFailAPaymentAndOpenOneCase() {
+        for (String status : new String[]{"04", "07"}) {
+            Order order = newOrder();
+            QUERY_STATUS.put(order.ref(), status);
+            makeDue(order);
+            onlinePayment.reconcile();
+            makeDue(order);
+            onlinePayment.reconcile();
+            assertThat(paymentStatus(order)).isEqualTo("PENDING");
+            assertThat(ticketStatus(order)).isEqualTo(TicketStatus.RESERVED);
+            assertThat(openCases(order, "POSSIBLE_CAPTURE_AMBIGUOUS")).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void anUnresolvedCollectionRaisesOneDurableAlertAfterFiveMinutesAndStaysProtected() {
+        Order order = newOrder();
+        db.update("UPDATE payment_requests SET pay_expires_at = now() - interval '1 minute' WHERE txn_ref = ?", order.ref());
+        makeDue(order);
+        onlinePayment.reconcile();
+        assertThat(openCases(order, "UNRESOLVED_COLLECTION")).isZero(); // not yet 5 minutes
+        db.update("UPDATE payment_requests SET unresolved_since = now() - interval '6 minutes' WHERE txn_ref = ?", order.ref());
+        makeDue(order);
+        onlinePayment.reconcile();
+        makeDue(order);
+        onlinePayment.reconcile();
+        assertThat(openCases(order, "UNRESOLVED_COLLECTION")).isEqualTo(1);
+        assertThat(paymentStatus(order)).isEqualTo("PENDING");
+        assertThat(ticketStatus(order)).isEqualTo(TicketStatus.RESERVED);
+        // the expiry sweep never releases a PENDING payment's hold
+        db.update("UPDATE tickets SET reservation_expires_at = now() - interval '1 hour' WHERE ticket_id = ?", order.ticketId());
+        expire.reconcileTicketState();
+        assertThat(ticketStatus(order)).isEqualTo(TicketStatus.RESERVED);
+    }
+
+    @Test
+    void anAbandonedClaimIsRecoveredAndTwoWorkersClaimDisjointRows() {
+        Order a = newOrder();
+        Order b = newOrder();
+        db.update("UPDATE payment_requests SET reconciliation_state = 'CLAIMED', claimed_by = 'crashed-worker', claim_expires_at = now() - interval '1 minute', "
+                + "next_query_at = now() - interval '1 hour' WHERE txn_ref = ?", a.ref());
+        makeDue(b);
+        var tx = new org.springframework.transaction.support.TransactionTemplate(txManager);
+        tx.executeWithoutResult(first -> {
+            var firstBatch = paymentRepository.claimDueReconciliations(java.time.Instant.now(), 1, "worker-1", java.time.Instant.now().plusSeconds(120));
+            assertThat(firstBatch).hasSize(1);
+            var otherTx = new org.springframework.transaction.support.TransactionTemplate(txManager);
+            otherTx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            otherTx.executeWithoutResult(second -> {
+                var secondBatch = paymentRepository.claimDueReconciliations(java.time.Instant.now(), 50, "worker-2", java.time.Instant.now().plusSeconds(120));
+                assertThat(secondBatch).extracting(p -> p.getTxnRef()).doesNotContain(firstBatch.get(0).getTxnRef());
+            });
+        });
+        // the crashed worker's expired claim is processed again by a normal run
+        db.update("UPDATE payment_requests SET reconciliation_state = 'CLAIMED', claimed_by = 'crashed-worker', claim_expires_at = now() - interval '1 minute' WHERE txn_ref = ?", a.ref());
+        int before = QUERY_CALLS.getOrDefault(a.ref(), 0);
+        onlinePayment.reconcile();
+        assertThat(QUERY_CALLS.getOrDefault(a.ref(), 0)).isGreaterThan(before);
+        assertThat(db.queryForObject("SELECT claimed_by IS NULL FROM payment_requests WHERE txn_ref = ?", Boolean.class, a.ref())).isTrue();
+    }
+
+    @Test
+    void financialCasesAreDeduplicatedPerPaymentTypeAndKeyAndDispositionsAreAppendOnly() {
+        Order order = newOrder();
+        var draft = new com.ticketing.payment.application.port.FinancialCasePort.CaseDraft(order.payment().getPaymentRequestId(),
+                order.payment().getReservationId(), "UNRESOLVED_COLLECTION", "-", "HIGH", "VNPAY_SANDBOX", "test");
+        assertThat(financialCases.open(draft)).isTrue();
+        assertThat(financialCases.open(draft)).isFalse();
+        var other = new com.ticketing.payment.application.port.FinancialCasePort.CaseDraft(order.payment().getPaymentRequestId(),
+                order.payment().getReservationId(), "AMOUNT_MISMATCH_CAPTURED", "txn-1", "HIGH", "VNPAY_SANDBOX", "test");
+        assertThat(financialCases.open(other)).isTrue(); // a separate legitimate anomaly
+        var id = financialCases.findForPayment(order.payment().getPaymentRequestId()).getFirst().caseId();
+        assertThat(financialCases.acknowledge(id, ADMIN, "seen")).isTrue();
+        assertThat(financialCases.acknowledge(id, ADMIN, "seen again")).isFalse(); // idempotent
+        assertThat(financialCases.dispositions(id)).extracting(d -> d.action()).containsExactly("SYSTEM_OPENED", "ACKNOWLEDGE");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> db.update("UPDATE payment_dispositions SET reason = 'edit'"))
+                .hasMessageContaining("append-only");
+    }
+
+    @Test
+    void refundNeedsAReasonAndRefusesWindowUsedTicketsAndNonVnpayPayments() {
+        Order order = newOrder();
+        sendSuccessfulIpn(order);
+        await().atMost(Duration.ofSeconds(40)).untilAsserted(() -> assertThat(ticketStatus(order)).isEqualTo(TicketStatus.ISSUED));
+        String path = "/api/payment/requests/" + order.payment().getPaymentRequestId() + "/refund";
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(ADMIN_TOKEN);
+        headers.setContentType(org.springframework.http.MediaType.APPLICATION_JSON);
+        for (String body : new String[]{"{}", "{\"reason\":\"   \"}", "{\"reason\":\"" + "x".repeat(501) + "\"}", ""}) {
+            assertThat(http.exchange(path, HttpMethod.POST, new HttpEntity<>(body, headers), JsonNode.class).getStatusCode().value()).isEqualTo(400);
+        }
+        assertThat(REFUND_CALLS.getOrDefault(order.ref(), 0)).isZero();
+
+        // inside the 24 h cut-off: refused before any provider command
+        db.update("UPDATE events SET starts_at = now() + interval '2 hours' WHERE event_id = (SELECT event_id FROM tickets WHERE ticket_id = ?)", order.ticketId());
+        assertThat(post(path, ADMIN_TOKEN).getStatusCode().value()).isEqualTo(409);
+        assertThat(REFUND_CALLS.getOrDefault(order.ref(), 0)).isZero();
+        assertThat(db.queryForObject("SELECT refund_state FROM payment_requests WHERE txn_ref = ?", String.class, order.ref())).isEqualTo("NONE");
+        // the boundary is inclusive: exactly 24 h before is still allowed -> move just outside the cut-off to check eligibility again
+        db.update("UPDATE events SET starts_at = now() + interval '30 days' WHERE event_id = (SELECT event_id FROM tickets WHERE ticket_id = ?)", order.ticketId());
+
+        // a ticket that already entered blocks a voluntary refund
+        db.update("INSERT INTO checkin_records(ticket_id,event_id,idempotency_key,server_received_at,outcome) "
+                + "SELECT ticket_id,event_id,gen_random_uuid(),now(),'ACCEPTED' FROM tickets WHERE ticket_id = ?", order.ticketId());
+        assertThat(post(path, ADMIN_TOKEN).getStatusCode().value()).isEqualTo(409);
+        assertThat(REFUND_CALLS.getOrDefault(order.ref(), 0)).isZero();
+        assertThat(db.queryForObject("SELECT count(*) FROM voided_tickets WHERE ticket_id = ?", Integer.class, order.ticketId())).isZero();
+        assertThat(paymentStatus(order)).isEqualTo("COMPLETED");
+    }
+
+    @Test
+    void aMockPaymentIsNeverRefundedThroughTheProvider() {
+        Order order = newOrder();
+        // replace the VNPAY row by a legacy-shaped MOCK row for the same reservation (environment attribution is immutable by trigger)
+        db.update("DELETE FROM payment_requests WHERE payment_request_id = ?", order.payment().getPaymentRequestId());
+        db.update("INSERT INTO payment_requests(payment_request_id, reservation_id, amount_cents, status, completed_at, provider, provider_environment) "
+                + "VALUES (?, ?, 5000000, 'COMPLETED', now(), 'MOCK', 'MOCK_SIMULATED')", order.payment().getPaymentRequestId(), order.payment().getReservationId());
+        String path = "/api/payment/requests/" + order.payment().getPaymentRequestId() + "/refund";
+        assertThat(post(path, ADMIN_TOKEN).getStatusCode().value()).isEqualTo(409);
+        assertThat(db.queryForObject("SELECT status FROM payment_requests WHERE payment_request_id = ?", String.class, order.payment().getPaymentRequestId()))
+                .isEqualTo("COMPLETED");
+    }
+
+    @Test
+    void anActiveRefundClaimBlocksTransferAndScanAndHoldsNoLockDuringTheProviderCall() throws Exception {
+        Order order = newOrder();
+        sendSuccessfulIpn(order);
+        await().atMost(Duration.ofSeconds(40)).untilAsserted(() -> assertThat(ticketStatus(order)).isEqualTo(TicketStatus.ISSUED));
+        LOSE_FIRST_REFUND_ACK.put(order.ref(), true); // the provider call stays in flight for ~15 s
+        String path = "/api/payment/requests/" + order.payment().getPaymentRequestId() + "/refund";
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var inFlight = executor.submit(() -> post(path, ADMIN_TOKEN).getStatusCode().value());
+            await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> assertThat(
+                    db.queryForObject("SELECT refund_state FROM payment_requests WHERE txn_ref = ?", String.class, order.ref())).isEqualTo("SUBMITTING"));
+
+            // transfer is refused while the claim is active
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> transfers.transferTicket(
+                    new com.ticketing.catalog.application.port.TransferTicketCommand(order.ticketId(), order.buyer(), "friend@example.test", "Friend")))
+                    .hasMessageContaining("refund is in progress");
+            // the gate refuses the scan
+            assertThat(checkin(order)).isEqualTo("TICKET_VOIDED");
+            assertThat(db.queryForObject("SELECT reason FROM voided_tickets WHERE ticket_id = ?", String.class, order.ticketId())).isEqualTo("refund pending");
+            // no row or advisory lock is held by the refund thread while it waits for the provider: a competing lock-taking statement does not block
+            Boolean locked = db.queryForObject("SELECT (SELECT count(*) FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid "
+                    + "WHERE a.state = 'idle in transaction' AND a.query LIKE '%payment_requests%') = 0", Boolean.class);
+            assertThat(locked).isTrue();
+            db.queryForObject("SELECT ticket_id FROM tickets WHERE ticket_id = ? FOR UPDATE NOWAIT", UUID.class, order.ticketId());
+
+            assertThat(inFlight.get(40, TimeUnit.SECONDS)).isEqualTo(409); // unconfirmed after the provider timeout
+        }
+        assertThat(db.queryForObject("SELECT refund_state FROM payment_requests WHERE txn_ref = ?", String.class, order.ref())).isEqualTo("UNCONFIRMED");
+        assertThat(openCases(order, "REFUND_UNCONFIRMED")).isEqualTo(1);
+        assertThat(REFUND_CALLS.get(order.ref())).isEqualTo(1);
+        assertThat(paymentStatus(order)).isEqualTo("COMPLETED");
+    }
+
+
+    private ResponseEntity<JsonNode> call(HttpMethod method, String path, String bearer, String body) {
+        HttpHeaders headers = new HttpHeaders();
+        if (bearer != null) {
+            headers.setBearerAuth(bearer);
+        }
+        headers.setContentType(org.springframework.http.MediaType.APPLICATION_JSON);
+        return http.exchange(path, method, new HttpEntity<>(body, headers), JsonNode.class);
+    }
+
+    /** D-13: admin list/filters, case queue, acknowledge, dispositions and provider events; buyers are refused; no secrets exposed. */
+    @Test
+    void adminFinancialApisFilterAcknowledgeAndRecordDispositionsWithoutClosingARealObligation() {
+        Order order = newOrder();
+        assertThat(sendIpnRaw(order, "00", "07")).isEqualTo("99"); // possible capture: not final, provider is asked to retry
+        assertThat(openCases(order, "POSSIBLE_CAPTURE_AMBIGUOUS")).isEqualTo(1);
+        String paymentId = order.payment().getPaymentRequestId().toString();
+
+        assertThat(call(HttpMethod.GET, "/api/admin/payments", "local-runtime-buyer", null).getStatusCode().value()).isEqualTo(403);
+        assertThat(call(HttpMethod.GET, "/api/admin/payments", null, null).getStatusCode().value()).isEqualTo(401);
+
+        var list = call(HttpMethod.GET, "/api/admin/payments?provider=VNPAY&status=PENDING&q=" + order.ref() + "&size=500", ADMIN_TOKEN, null);
+        assertThat(list.getStatusCode().value()).isEqualTo(200);
+        assertThat(list.getBody().path("total").asLong()).isEqualTo(1);
+        assertThat(list.getBody().path("size").asInt()).isEqualTo(100); // page size is capped
+        var item = list.getBody().path("items").get(0);
+        assertThat(item.path("paymentRequestId").asText()).isEqualTo(paymentId);
+        assertThat(item.path("providerEnvironment").asText()).isEqualTo("VNPAY_SANDBOX");
+        assertThat(item.toString()).doesNotContain("LOCAL-TEST-SECRET").doesNotContain("secureHash").doesNotContain("paymentUrl");
+        assertThat(call(HttpMethod.GET, "/api/admin/payments?provider=MOCK&q=" + order.ref(), ADMIN_TOKEN, null)
+                .getBody().path("total").asLong()).isZero();
+
+        var events = call(HttpMethod.GET, "/api/admin/payments/" + paymentId + "/provider-events", ADMIN_TOKEN, null);
+        assertThat(events.getStatusCode().value()).isEqualTo(200);
+        assertThat(events.getBody().size()).isGreaterThanOrEqualTo(1);
+        assertThat(events.getBody().toString()).doesNotContain("LOCAL-TEST-SECRET").doesNotContain("vnp_SecureHash");
+        assertThat(call(HttpMethod.GET, "/api/admin/payments/" + UUID.randomUUID() + "/provider-events", ADMIN_TOKEN, null)
+                .getStatusCode().value()).isEqualTo(404);
+
+        var cases = call(HttpMethod.GET, "/api/admin/payments/financial-cases?type=POSSIBLE_CAPTURE_AMBIGUOUS&state=OPEN", ADMIN_TOKEN, null);
+        assertThat(cases.getStatusCode().value()).isEqualTo(200);
+        String caseId = null;
+        for (var c : cases.getBody().path("items")) {
+            if (c.path("paymentRequestId").asText().equals(paymentId)) {
+                caseId = c.path("caseId").asText();
+            }
+        }
+        assertThat(caseId).isNotNull();
+        String base = "/api/admin/payments/financial-cases/" + caseId;
+
+        assertThat(call(HttpMethod.POST, base + "/acknowledge", ADMIN_TOKEN, "{}").getStatusCode().value()).isEqualTo(200);
+        assertThat(call(HttpMethod.POST, base + "/acknowledge", ADMIN_TOKEN, "{}").getStatusCode().value()).isEqualTo(200); // idempotent
+        assertThat(db.queryForObject("SELECT count(*) FROM payment_dispositions WHERE case_id = ?::uuid AND action = 'ACKNOWLEDGE'",
+                Integer.class, caseId)).isLessThanOrEqualTo(1);
+
+        assertThat(call(HttpMethod.POST, base + "/dispositions", ADMIN_TOKEN, "{\"action\":\"BOGUS\",\"reason\":\"x\"}")
+                .getStatusCode().value()).isEqualTo(400);
+        assertThat(call(HttpMethod.POST, base + "/dispositions", ADMIN_TOKEN, "{\"action\":\"RECORD_ACTION\",\"reason\":\" \"}")
+                .getStatusCode().value()).isEqualTo(400);
+        assertThat(call(HttpMethod.POST, base + "/dispositions", ADMIN_TOKEN, "{\"action\":\"RECORD_ACTION\",\"reason\":\"Contacted provider\"}")
+                .getStatusCode().value()).isEqualTo(200);
+        // a real-provider obligation is never closed by a note, and an external refund needs evidence and never writes REFUNDED
+        assertThat(call(HttpMethod.POST, base + "/dispositions", ADMIN_TOKEN, "{\"action\":\"NON_FINANCIAL_CLOSE\",\"reason\":\"close\"}")
+                .getStatusCode().value()).isEqualTo(409);
+        assertThat(call(HttpMethod.POST, base + "/dispositions", ADMIN_TOKEN,
+                "{\"action\":\"EXTERNAL_REFUND_RECORDED\",\"reason\":\"manual\"}").getStatusCode().value()).isEqualTo(400);
+        assertThat(call(HttpMethod.POST, base + "/dispositions", ADMIN_TOKEN,
+                "{\"action\":\"EXTERNAL_REFUND_RECORDED\",\"reason\":\"manual\",\"evidenceType\":\"BANK_REF\",\"evidenceReference\":\"R-1\"}")
+                .getStatusCode().value()).isEqualTo(200);
+        assertThat(paymentStatus(order)).isEqualTo("PENDING");
+        assertThat(db.queryForObject("SELECT state FROM payment_financial_cases WHERE case_id = ?::uuid", String.class, caseId))
+                .isNotEqualTo("CLOSED");
+
+        var detail = call(HttpMethod.GET, base, ADMIN_TOKEN, null);
+        assertThat(detail.getStatusCode().value()).isEqualTo(200);
+        assertThat(detail.getBody().path("dispositions").size()).isGreaterThanOrEqualTo(3);
+
+        // recheck brings the payment forward on the reconciliation schedule
+        db.update("UPDATE payment_requests SET next_query_at = now() + interval '1 hour' WHERE txn_ref = ?", order.ref());
+        assertThat(call(HttpMethod.POST, base + "/dispositions", ADMIN_TOKEN, "{\"action\":\"RECHECK_PROVIDER\",\"reason\":\"recheck\"}")
+                .getStatusCode().value()).isEqualTo(200);
+        assertThat(db.queryForObject("SELECT next_query_at <= now() FROM payment_requests WHERE txn_ref = ?", Boolean.class, order.ref())).isTrue();
+    }
+
+
+    /** D-10 / SUP-RS-06: cancelling an event opens exactly one durable obligation case per captured payment with ISSUED tickets. */
+    @Test
+    void cancellingAnEventOpensOneObligationCaseForEachCapturedPaymentWithIssuedTickets() {
+        Order captured = newOrder();
+        sendSuccessfulIpn(captured);
+        await().atMost(Duration.ofSeconds(40)).untilAsserted(() -> assertThat(ticketStatus(captured)).isEqualTo(TicketStatus.ISSUED));
+        Order pending = newOrder(); // different event: untouched
+        UUID eventId = tickets.getTicket(captured.ticketId()).getEventId();
+
+        updateEvent.updateEvent(new com.ticketing.catalog.application.port.UpdateEventCommand(eventId, null, null, null, null, null, null,
+                com.ticketing.catalog.domain.model.EventStatus.CANCELLED, null, null, null, false, "Venue closed", ADMIN));
+        assertThat(openCases(captured, "CAPTURE_ON_CANCELLED_EVENT_ISSUED")).isEqualTo(1);
+        assertThat(openCases(pending, "CAPTURE_ON_CANCELLED_EVENT_ISSUED")).isZero();
+        assertThat(paymentStatus(captured)).isEqualTo("COMPLETED"); // the case records the obligation; money moves only via a confirmed refund
+        // re-running the hook is idempotent
+        db.update("UPDATE payment_requests SET status = status WHERE txn_ref = ?", captured.ref());
+        assertThat(openCases(captured, "CAPTURE_ON_CANCELLED_EVENT_ISSUED")).isEqualTo(1);
+    }
+
+
+    /** SUP-RF-09: a scan and a refund of the same ticket race on real PostgreSQL; exactly one side wins and the money never moves for a used ticket. */
+    @Test
+    void aRefundRacingAScanNeverRefundsAnAdmittedTicketNorAdmitsARefundedOne() throws Exception {
+        for (int round = 0; round < 4; round++) {
+            Order order = newOrder();
+            sendSuccessfulIpn(order);
+            await().atMost(Duration.ofSeconds(40)).untilAsserted(() -> assertThat(ticketStatus(order)).isEqualTo(TicketStatus.ISSUED));
+            String path = "/api/payment/requests/" + order.payment().getPaymentRequestId() + "/refund";
+            var start = new java.util.concurrent.CountDownLatch(1);
+            try (var pool = Executors.newFixedThreadPool(2)) {
+                var scan = pool.submit(() -> { start.await(); return checkin(order); });
+                var refund = pool.submit(() -> { start.await(); return post(path, ADMIN_TOKEN).getStatusCode().value(); });
+                start.countDown();
+                String scanOutcome = scan.get(60, TimeUnit.SECONDS);
+                int refundStatus = refund.get(60, TimeUnit.SECONDS);
+                boolean admitted = "ACCEPTED".equals(scanOutcome);
+                String status = paymentStatus(order);
+                assertThat(REFUND_CALLS.getOrDefault(order.ref(), 0)).isLessThanOrEqualTo(1);
+                if (admitted) {
+                    assertThat(refundStatus).as("round %d: an admitted ticket cannot be refunded", round).isEqualTo(409);
+                    assertThat(status).isEqualTo("COMPLETED");
+                    assertThat(REFUND_CALLS.getOrDefault(order.ref(), 0)).isZero();
+                } else {
+                    assertThat(scanOutcome).as("round %d", round).isEqualTo("TICKET_VOIDED");
+                    assertThat(refundStatus).isEqualTo(200);
+                    assertThat(status).isEqualTo("REFUNDED");
+                }
+            }
+        }
+    }
+
+    /** SUP-RS-06: a refund racing the event cancellation completes without deadlock and leaves no stale obligation behind. */
+    @Test
+    void aRefundRacingTheEventCancellationLeavesAConsistentLedger() throws Exception {
+        for (int round = 0; round < 3; round++) {
+            Order order = newOrder();
+            sendSuccessfulIpn(order);
+            await().atMost(Duration.ofSeconds(40)).untilAsserted(() -> assertThat(ticketStatus(order)).isEqualTo(TicketStatus.ISSUED));
+            UUID eventId = tickets.getTicket(order.ticketId()).getEventId();
+            String path = "/api/payment/requests/" + order.payment().getPaymentRequestId() + "/refund";
+            var start = new java.util.concurrent.CountDownLatch(1);
+            try (var pool = Executors.newFixedThreadPool(2)) {
+                var cancel = pool.submit(() -> {
+                    start.await();
+                    updateEvent.updateEvent(new com.ticketing.catalog.application.port.UpdateEventCommand(eventId, null, null, null, null, null, null,
+                            com.ticketing.catalog.domain.model.EventStatus.CANCELLED, null, null, null, false, "Venue closed", ADMIN));
+                    return true;
+                });
+                var refund = pool.submit(() -> { start.await(); return post(path, ADMIN_TOKEN).getStatusCode().value(); });
+                start.countDown();
+                assertThat(cancel.get(60, TimeUnit.SECONDS)).isTrue();
+                int refundStatus = refund.get(60, TimeUnit.SECONDS);
+                assertThat(REFUND_CALLS.getOrDefault(order.ref(), 0)).isLessThanOrEqualTo(1);
+                String status = paymentStatus(order);
+                if ("REFUNDED".equals(status)) {
+                    assertThat(refundStatus).isEqualTo(200);
+                    assertThat(ticketStatus(order)).isNotEqualTo(TicketStatus.ISSUED);
+                    assertThat(openCases(order, "CAPTURE_ON_CANCELLED_EVENT_ISSUED")).as("round %d: refunded obligation is closed", round).isZero();
+                } else {
+                    assertThat(status).isEqualTo("COMPLETED");
+                    assertThat(openCases(order, "CAPTURE_ON_CANCELLED_EVENT_ISSUED")).isLessThanOrEqualTo(1);
+                }
+            }
+        }
+    }
+
+
+    // ------------------------------------------------------------------ BATCH-05 checkpoint-2 evidence
+
+    /** Brings a captured VNPAY order to COMPLETED with an ISSUED ticket. */
+    private Order issuedOrder() {
+        Order order = newOrder();
+        sendSuccessfulIpn(order);
+        await().atMost(Duration.ofSeconds(40)).untilAsserted(() -> assertThat(ticketStatus(order)).isEqualTo(TicketStatus.ISSUED));
+        return order;
+    }
+
+    private String refundPath(Order order) {
+        return "/api/payment/requests/" + order.payment().getPaymentRequestId() + "/refund";
+    }
+
+    private String refundState(Order order) {
+        return db.queryForObject("SELECT refund_state FROM payment_requests WHERE txn_ref = ?", String.class, order.ref());
+    }
+
+    /**
+     * SUP-RF-18 (Technical Lead decision: no idle-time criterion). While an ACTIVE device designated for the event exists and the ticket's
+     * validity window is open, offline admissions may still be queued, so a voluntary refund is refused whatever the device's last contact.
+     */
+    @Test
+    void aVoluntaryRefundIsRefusedWhileADesignatedOfflineDeviceCouldStillHoldQueuedScans() {
+        Order order = issuedOrder();
+        UUID eventId = tickets.getTicket(order.ticketId()).getEventId();
+        UUID typeId = ticketTypeOf(order);
+        var original = db.queryForMap("SELECT valid_from, valid_until FROM ticket_types WHERE ticket_type_id = ?", typeId);
+        UUID deviceId = null;
+        try {
+            db.update("UPDATE ticket_types SET valid_from = now() - interval '1 hour', valid_until = now() + interval '30 days' WHERE ticket_type_id = ?", typeId);
+            deviceId = devices.registerDevice(new RegisterDeviceCommand("Offline gate", eventId, ADMIN)).device().getDeviceId();
+            // a device that has just synced is still a possible holder of queued scans: recency is not evidence
+            db.update("UPDATE checkin_devices SET last_seen_at = now() WHERE device_id = ?", deviceId);
+
+            assertThat(post(refundPath(order), ADMIN_TOKEN).getStatusCode().value()).isEqualTo(409);
+            assertThat(REFUND_CALLS.getOrDefault(order.ref(), 0)).isZero();
+            assertThat(refundState(order)).isEqualTo("NONE");
+            assertThat(cacheVoided(order)).as("no hold is left behind by a refused refund").isFalse();
+            assertThat(paymentStatus(order)).isEqualTo("COMPLETED");
+            assertThat(post(refundPath(order), ADMIN_TOKEN).getStatusCode().value()).as("repeated ADMIN request stays refused").isEqualTo(409);
+            assertThat(REFUND_CALLS.getOrDefault(order.ref(), 0)).isZero();
+
+            // D-15: revocation does not prove that previously accepted offline scans were synchronized, so the refund stays refused
+            db.update("UPDATE checkin_devices SET status = 'REVOKED', revoked_at = now() WHERE device_id = ?", deviceId);
+            assertThat(post(refundPath(order), ADMIN_TOKEN).getStatusCode().value()).as("a revoked designated device is not proof of sync").isEqualTo(409);
+            // neither does the end of the validity window
+            db.update("UPDATE ticket_types SET valid_from = now() - interval '3 days', valid_until = now() - interval '1 day' WHERE ticket_type_id = ?", typeId);
+            assertThat(post(refundPath(order), ADMIN_TOKEN).getStatusCode().value()).as("an ended window is not proof of sync").isEqualTo(409);
+            assertThat(REFUND_CALLS.getOrDefault(order.ref(), 0)).isZero();
+            assertThat(refundState(order)).isEqualTo("NONE");
+            assertThat(paymentStatus(order)).isEqualTo("COMPLETED");
+        } finally {
+            if (deviceId != null) {
+                db.update("DELETE FROM checkin_devices WHERE device_id = ?", deviceId); // the guard counts revoked devices too; keep the shared event clean
+            }
+            db.update("UPDATE ticket_types SET valid_from = ?, valid_until = ? WHERE ticket_type_id = ?", original.get("valid_from"), original.get("valid_until"), typeId);
+        }
+    }
+
+    /** A global (not event-scoped) device is not a designated offline admission authority (BRule-012), so it does not block a voluntary refund. */
+    @Test
+    void aGlobalDeviceIsNotAnOfflineAdmissionAuthorityAndDoesNotBlockAVoluntaryRefund() {
+        Order order = issuedOrder();
+        UUID typeId = ticketTypeOf(order);
+        var original = db.queryForMap("SELECT valid_from, valid_until FROM ticket_types WHERE ticket_type_id = ?", typeId);
+        UUID globalDevice = null;
+        try {
+            db.update("UPDATE ticket_types SET valid_from = now() - interval '1 hour', valid_until = now() + interval '30 days' WHERE ticket_type_id = ?", typeId);
+            globalDevice = devices.registerDevice(new RegisterDeviceCommand("Global gate", null, ADMIN)).device().getDeviceId();
+            assertThat(post(refundPath(order), ADMIN_TOKEN).getStatusCode().value()).isEqualTo(200);
+        } finally {
+            if (globalDevice != null) {
+                db.update("DELETE FROM checkin_devices WHERE device_id = ?", globalDevice);
+            }
+            db.update("UPDATE ticket_types SET valid_from = ?, valid_until = ? WHERE ticket_type_id = ?", original.get("valid_from"), original.get("valid_until"), typeId);
+        }
+    }
+
+    private UUID ticketTypeOf(Order order) {
+        return db.queryForObject("SELECT ticket_type_id FROM tickets WHERE ticket_id = ?", UUID.class, order.ticketId());
+    }
+
+    /** Test helper: the durable state a JVM would leave behind when it dies after the claim commit. */
+    private UUID simulateCommittedClaim(Order order, String state, boolean heldTickets) {
+        UUID requestId = UUID.randomUUID();
+        db.update("UPDATE payment_requests SET refund_request_id = ?, refund_state = ?, refund_kind = 'VOLUNTARY', refund_reason = 'crash window test', "
+                + "refund_requested_by = ?, refund_requested_at = now() - interval '5 minutes', "
+                + "refund_submit_started_at = CASE WHEN ? = 'SUBMITTING' THEN now() - interval '5 minutes' END WHERE txn_ref = ?",
+                requestId, state, ADMIN, state, order.ref());
+        if (heldTickets) {
+            db.update("INSERT INTO voided_tickets(ticket_id, reason, voided_at) VALUES (?, 'refund pending', now()) ON CONFLICT DO NOTHING", order.ticketId());
+        }
+        return requestId;
+    }
+
+    /** SUP-RF-15 window 1: died after the claim committed, before SUBMITTING. The recovery sends the provider command exactly once. */
+    @Test
+    void aClaimThatCrashedBeforeSubmittingIsSentExactlyOnceByRecovery() {
+        Order order = issuedOrder();
+        UUID requestId = simulateCommittedClaim(order, "CLAIMED", true);
+        refundService.reconcile();
+        refundService.reconcile(); // a second pass must not send another command
+        assertThat(REFUND_CALLS.getOrDefault(order.ref(), 0)).isEqualTo(1);
+        assertThat(REFUND_REQUEST_IDS.get(order.ref())).isNotBlank();
+        assertThat(paymentStatus(order)).isEqualTo("REFUNDED");
+        assertThat(db.queryForObject("SELECT refund_request_id FROM payment_requests WHERE txn_ref = ?", UUID.class, order.ref())).isEqualTo(requestId);
+        assertThat(ticketStatus(order)).isEqualTo(TicketStatus.REFUNDED);
+        assertThat(db.queryForObject("SELECT count(*) FROM outbox_events WHERE event_type = 'payment-refunded' AND aggregate_id = ?",
+                Integer.class, order.payment().getPaymentRequestId().toString())).isEqualTo(1);
+    }
+
+    /** SUP-RF-15 window 2: died after SUBMITTING and the provider did receive the command: lookup confirms it, nothing is re-sent. */
+    @Test
+    void aSubmissionThatCrashedAfterTheProviderReceivedItIsConfirmedByLookupWithoutResending() {
+        Order order = issuedOrder();
+        simulateCommittedClaim(order, "SUBMITTING", true);
+        SHOW_REFUND_IN_QUERY.put(order.ref(), true);
+        refundService.reconcile();
+        assertThat(REFUND_CALLS.getOrDefault(order.ref(), 0)).as("lookup only: no refund command").isZero();
+        assertThat(paymentStatus(order)).isEqualTo("REFUNDED");
+        assertThat(refundState(order)).isEqualTo("CONFIRMED");
+        assertThat(ticketStatus(order)).isEqualTo(TicketStatus.REFUNDED);
+    }
+
+    /** SUP-RF-15 window 3: died after SUBMITTING and the provider has no trace: stays unconfirmed, never blindly re-sent, ticket stays held. */
+    @Test
+    void anAmbiguousSubmissionIsNeverBlindlyResentAndKeepsTheHold() {
+        Order order = issuedOrder();
+        simulateCommittedClaim(order, "SUBMITTING", true);
+        refundService.reconcile();
+        refundService.reconcile();
+        assertThat(REFUND_CALLS.getOrDefault(order.ref(), 0)).isZero();
+        assertThat(paymentStatus(order)).isEqualTo("COMPLETED");
+        assertThat(refundState(order)).isEqualTo("UNCONFIRMED");
+        assertThat(openCases(order, "REFUND_UNCONFIRMED")).isEqualTo(1);
+        assertThat(cacheVoided(order)).isTrue();
+        assertThat(ticketStatus(order)).isEqualTo(TicketStatus.ISSUED);
+    }
+
+    /** SUP-RS-07: the (slow) refund response and the reconciliation lookup both try to settle the same refund; exactly one outcome is applied. */
+    @Test
+    void aRefundResponseRacingTheReconciliationLookupAppliesExactlyOneOutcome() throws Exception {
+        Order order = issuedOrder();
+        LOSE_FIRST_REFUND_ACK.put(order.ref(), true); // the provider processes the command but its answer is held back ~17 s
+        SHOW_REFUND_IN_QUERY.put(order.ref(), true);
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var inFlight = executor.submit(() -> post(refundPath(order), ADMIN_TOKEN).getStatusCode().value());
+            await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> assertThat(refundState(order)).isEqualTo("SUBMITTING"));
+            db.update("UPDATE payment_requests SET refund_requested_at = now() - interval '5 minutes' WHERE txn_ref = ?", order.ref());
+            refundService.reconcile(); // lookup confirms the refund while the original call is still waiting
+            assertThat(paymentStatus(order)).isEqualTo("REFUNDED");
+            inFlight.get(40, TimeUnit.SECONDS); // the late/lost response must not change anything
+        }
+        assertThat(paymentStatus(order)).isEqualTo("REFUNDED");
+        assertThat(refundState(order)).isEqualTo("CONFIRMED");
+        assertThat(REFUND_CALLS.get(order.ref())).isEqualTo(1);
+        assertThat(openCases(order, "REFUND_UNCONFIRMED")).isZero();
+        assertThat(db.queryForObject("SELECT count(*) FROM outbox_events WHERE event_type = 'payment-refunded' AND aggregate_id = ?",
+                Integer.class, order.payment().getPaymentRequestId().toString())).isEqualTo(1);
+    }
+
+    /** SUP-FC-09: FREE orders and tickets issued without a payment never create a commercial refund obligation or provider command. */
+    @Test
+    void freeOrdersAndPaymentlessTicketsNeverProduceARefundObligation() {
+        var event = events.createEvent(new CreateEventCommand("Free fixture " + UUID.randomUUID(), "Venue",
+                Instant.now().plus(Duration.ofDays(30)), Instant.now().plus(Duration.ofDays(31))));
+        var type = types.createTicketType(new CreateTicketTypeCommand(event.getEventId(), "Free", 0, 10,
+                Instant.now().minusSeconds(60), Instant.now().plus(Duration.ofDays(32))));
+        String buyer = "free-" + UUID.randomUUID().toString().substring(0, 8) + "@example.test";
+        var reservation = reserve.reserveTickets(new ReserveTicketCommand(buyer, type.getTicketTypeId(), 1, "Fixture", buyer));
+        var payment = createPayment.createPaymentRequest(new CreatePaymentRequestCommand(buyer, reservation.reservationId(), null, "127.0.0.1"));
+        assertThat(payment.getProvider()).isEqualTo("FREE");
+        UUID ticketId = reservation.tickets().getFirst().getTicketId();
+        await().atMost(Duration.ofSeconds(40)).untilAsserted(() -> assertThat(tickets.getTicket(ticketId).getStatus()).isEqualTo(TicketStatus.ISSUED));
+
+        assertThat(post("/api/payment/requests/" + payment.getPaymentRequestId() + "/refund", ADMIN_TOKEN).getStatusCode().value()).isEqualTo(409);
+        updateEvent.updateEvent(new com.ticketing.catalog.application.port.UpdateEventCommand(event.getEventId(), null, null, null, null, null, null,
+                com.ticketing.catalog.domain.model.EventStatus.CANCELLED, null, null, null, false, "Cancelled", ADMIN));
+        assertThat(db.queryForObject("SELECT count(*) FROM payment_financial_cases WHERE payment_request_id = ?", Integer.class, payment.getPaymentRequestId()))
+                .isZero();
+        assertThat(db.queryForObject("SELECT refund_state FROM payment_requests WHERE payment_request_id = ?", String.class, payment.getPaymentRequestId()))
+                .isEqualTo("NONE");
+        assertThat(db.queryForObject("SELECT status FROM payment_requests WHERE payment_request_id = ?", String.class, payment.getPaymentRequestId()))
+                .isEqualTo("COMPLETED");
+    }
+
+    /**
+     * SUP-LK-01: observed lock behaviour under a mixed workload on the same payments (IPN settle, ambiguous IPN, sync, reconcile, admin case
+     * actions, refund, scan, transfer, event cancellation). Evidence is the PostgreSQL deadlock counter (pg_stat_database.deadlocks) plus a
+     * sampler of blocked sessions; it shows no deadlock occurred in these rounds. It does NOT prove deadlock freedom in general.
+     */
+    @Test
+    void mixedConcurrentWorkloadProducesNoDeadlockAndTheSamplerObservesBlockedSessionsOnly() throws Exception {
+        long deadlocksBefore = db.queryForObject("SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()", Long.class);
+        var maxBlocked = new java.util.concurrent.atomic.AtomicInteger();
+        var samples = new java.util.concurrent.atomic.AtomicInteger();
+        var lockTypes = java.util.concurrent.ConcurrentHashMap.<String>newKeySet();
+        var running = new java.util.concurrent.atomic.AtomicBoolean(true);
+        var failures = new java.util.concurrent.ConcurrentLinkedQueue<Throwable>();
+        Thread sampler = Thread.ofPlatform().daemon().start(() -> {
+            while (running.get()) {
+                try {
+                    int blocked = db.queryForObject("SELECT count(*) FROM pg_stat_activity WHERE cardinality(pg_blocking_pids(pid)) > 0", Integer.class);
+                    maxBlocked.accumulateAndGet(blocked, Math::max);
+                    lockTypes.addAll(db.queryForList("SELECT DISTINCT locktype FROM pg_locks WHERE NOT granted", String.class));
+                    samples.incrementAndGet();
+                    Thread.sleep(15);
+                } catch (InterruptedException e) {
+                    return;
+                } catch (RuntimeException ignored) {
+                    // sampling must never disturb the workload
+                }
+            }
+        });
+        try {
+            for (int round = 0; round < 3; round++) {
+                Order order = newOrder();
+                String ref = order.ref();
+                try (var pool = Executors.newFixedThreadPool(6)) {
+                    var start = new java.util.concurrent.CountDownLatch(1);
+                    List<java.util.concurrent.Future<?>> work = new java.util.ArrayList<>();
+                    java.util.function.Consumer<Runnable> go = r -> work.add(pool.submit(() -> {
+                        try {
+                            start.await();
+                            r.run();
+                        } catch (Throwable t) {
+                            failures.add(t);
+                        }
+                    }));
+                    go.accept(() -> sendIpnRaw(order, "00", "07"));
+                    go.accept(() -> sendIpnRaw(order, "00", "00"));
+                    go.accept(() -> onlinePayment.sync(ref, order.buyer()));
+                    go.accept(() -> { makeDue(order); onlinePayment.reconcile(); });
+                    go.accept(() -> call(HttpMethod.GET, "/api/admin/payments?q=" + ref, ADMIN_TOKEN, null));
+                    go.accept(() -> { makeDue(order); onlinePayment.reconcile(); });
+                    start.countDown();
+                    for (var f : work) {
+                        f.get(90, TimeUnit.SECONDS);
+                    }
+                }
+                await().atMost(Duration.ofSeconds(40)).untilAsserted(() -> assertThat(paymentStatus(order)).isEqualTo("COMPLETED"));
+                await().atMost(Duration.ofSeconds(40)).untilAsserted(() -> assertThat(ticketStatus(order)).isEqualTo(TicketStatus.ISSUED));
+                UUID eventId = tickets.getTicket(order.ticketId()).getEventId();
+                try (var pool = Executors.newFixedThreadPool(5)) {
+                    var start = new java.util.concurrent.CountDownLatch(1);
+                    List<java.util.concurrent.Future<?>> work = new java.util.ArrayList<>();
+                    java.util.function.Consumer<Runnable> go = r -> work.add(pool.submit(() -> {
+                        try {
+                            start.await();
+                            r.run();
+                        } catch (Throwable t) {
+                            failures.add(t);
+                        }
+                    }));
+                    go.accept(() -> post(refundPath(order), ADMIN_TOKEN));
+                    go.accept(() -> checkin(order));
+                    go.accept(() -> { try { transfers.transferTicket(new com.ticketing.catalog.application.port.TransferTicketCommand(
+                            order.ticketId(), order.buyer(), "friend@example.test", "Friend")); } catch (RuntimeException expected) { /* refused when refund wins */ } });
+                    go.accept(() -> updateEvent.updateEvent(new com.ticketing.catalog.application.port.UpdateEventCommand(eventId, null, null, null, null,
+                            null, null, com.ticketing.catalog.domain.model.EventStatus.CANCELLED, null, null, null, false, "Cancelled", ADMIN)));
+                    go.accept(() -> { makeDue(order); refundService.reconcile(); });
+                    start.countDown();
+                    for (var f : work) {
+                        f.get(90, TimeUnit.SECONDS);
+                    }
+                }
+            }
+        } finally {
+            running.set(false);
+            sampler.interrupt();
+        }
+        long deadlocksAfter = db.queryForObject("SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()", Long.class);
+        System.out.println("SUP-LK-01 observation: rounds=3 samples=" + samples.get() + " maxBlockedSessions=" + maxBlocked.get()
+                + " waitingLockTypes=" + lockTypes + " deadlocksDelta=" + (deadlocksAfter - deadlocksBefore) + " threadFailures=" + failures.size());
+        assertThat(deadlocksAfter - deadlocksBefore).as("PostgreSQL deadlock counter").isZero();
+        assertThat(failures.stream().filter(t -> String.valueOf(t.getMessage()).toLowerCase().contains("deadlock")).toList()).isEmpty();
+    }
+
+    record Order(PaymentRequest payment, UUID ticketId, String buyer) {
         String ref() { return payment.getTxnRef(); }
     }
 }

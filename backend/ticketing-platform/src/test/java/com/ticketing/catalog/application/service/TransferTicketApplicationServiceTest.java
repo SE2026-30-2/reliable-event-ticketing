@@ -43,6 +43,7 @@ class TransferTicketApplicationServiceTest {
     @Mock private QrPayloadSignerPort signer;
     @Mock private OutboxEventPublisherPort outbox;
     @Mock private TicketUsagePort usage;
+    @Mock private com.ticketing.shared.application.port.RefundClaimGuardPort refundClaims;
 
     private TransferTicketApplicationService service;
     private Ticket ticket;
@@ -51,7 +52,7 @@ class TransferTicketApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new TransferTicketApplicationService(tickets, events, signer, outbox, usage);
+        service = new TransferTicketApplicationService(tickets, events, signer, outbox, usage, refundClaims);
         ReflectionTestUtils.setField(service, "maxTransfers", 2);
         ReflectionTestUtils.setField(service, "cutoffMinutes", 60L);
         Instant now = Instant.now();
@@ -137,5 +138,18 @@ class TransferTicketApplicationServiceTest {
     void canBeDisabled() {
         ReflectionTestUtils.setField(service, "maxTransfers", 0);
         assertThatThrownBy(() -> service.transferTicket(cmd("alice@x.com", "bob@x.com"))).isInstanceOf(TicketNotTransferableException.class);
+    }
+
+    @Test
+    void anActiveRefundClaimBlocksTheTransferBeforeAnythingIsVoided() {
+        org.mockito.Mockito.lenient().when(tickets.findReservationIdByTicketId(ticket.getTicketId())).thenReturn(java.util.Optional.of(reservationId));
+        org.mockito.Mockito.lenient().when(tickets.findByTicketIdForUpdate(ticket.getTicketId())).thenReturn(java.util.Optional.of(ticket));
+        org.mockito.Mockito.when(refundClaims.hasActiveRefundClaim(reservationId)).thenReturn(true);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.transferTicket(
+                new com.ticketing.catalog.application.port.TransferTicketCommand(ticket.getTicketId(), "alice@x.com", "bob@x.com", "Bob")))
+                .isInstanceOf(com.ticketing.catalog.domain.exception.TicketNotTransferableException.class)
+                .hasMessageContaining("refund is in progress");
+        org.mockito.Mockito.verifyNoInteractions(usage);
     }
 }

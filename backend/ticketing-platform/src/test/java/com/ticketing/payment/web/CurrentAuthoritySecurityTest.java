@@ -33,6 +33,10 @@ class CurrentAuthoritySecurityTest {
 
     @Autowired MockMvc mvc;
     @MockBean GetAdminPaymentUseCase payments;
+    @MockBean com.ticketing.payment.application.port.AdminPaymentQueryPort adminQuery;
+    @MockBean com.ticketing.payment.application.port.FinancialCasePort financialCases;
+    @MockBean com.ticketing.payment.application.port.ProviderEventPort providerEvents;
+    @MockBean com.ticketing.payment.application.service.AdminFinancialCaseApplicationService caseActions;
     @MockBean CurrentAuthorityClient authorityClient;
 
     @Test

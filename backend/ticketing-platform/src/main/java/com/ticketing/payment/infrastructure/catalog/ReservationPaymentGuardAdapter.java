@@ -16,6 +16,7 @@ import java.util.UUID;
 public class ReservationPaymentGuardAdapter implements ReservationPaymentGuardPort {
 
     private final PaymentRequestRepositoryPort paymentRequestRepositoryPort;
+    private final com.ticketing.payment.application.port.FinancialCasePort financialCases;
 
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
@@ -41,7 +42,14 @@ public class ReservationPaymentGuardAdapter implements ReservationPaymentGuardPo
 
     @Override
     public boolean markCapturedForRefund(UUID reservationId, String reason) {
-        return paymentRequestRepositoryPort.markRefundRequiredIfCaptured(reservationId, reason);
+        boolean marked = paymentRequestRepositoryPort.markRefundRequiredIfCaptured(reservationId, reason);
+        if (marked) { // RB-1: the obligation is durable and visible, for MOCK (non-financial disposition) and VNPAY alike
+            paymentRequestRepositoryPort.findByReservationId(reservationId).ifPresent(p -> financialCases.open(
+                    new com.ticketing.payment.application.port.FinancialCasePort.CaseDraft(p.getPaymentRequestId(), reservationId,
+                            com.ticketing.payment.application.port.FinancialCasePort.REFUND_REQUIRED_OBLIGATION, "-", "HIGH",
+                            p.getProviderEnvironment(), reason)));
+        }
+        return marked;
     }
 
     @Override

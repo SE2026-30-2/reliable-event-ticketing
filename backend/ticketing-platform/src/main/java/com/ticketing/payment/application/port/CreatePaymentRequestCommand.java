@@ -8,7 +8,12 @@ import java.util.UUID;
  *                      real value (or true only when ticketing.require-verified-email is disabled for demos).
  */
 public record CreatePaymentRequestCommand(String requesterEmail, UUID reservationId, String forceOutcome, String clientIp,
-                                          boolean emailVerified) {
+                                          boolean emailVerified, String method) {
+
+    public CreatePaymentRequestCommand(String requesterEmail, UUID reservationId, String forceOutcome, String clientIp,
+                                       boolean emailVerified) {
+        this(requesterEmail, reservationId, forceOutcome, clientIp, emailVerified, null);
+    }
 
     public CreatePaymentRequestCommand(String requesterEmail, UUID reservationId, String forceOutcome, String clientIp) {
         this(requesterEmail, reservationId, forceOutcome, clientIp, true);

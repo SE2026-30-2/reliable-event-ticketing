@@ -68,6 +68,8 @@ class BuyerEndpointsSecurityTest {
     @MockBean com.ticketing.catalog.application.port.TransferTicketUseCase transferTicketUseCase;
     @MockBean com.ticketing.shared.application.port.EventAccessPort eventAccessPort;
     @MockBean CreatePaymentRequestUseCase createPaymentRequestUseCase;
+    @MockBean com.ticketing.payment.application.service.GetBuyerPaymentApplicationService buyerPayments;
+    @MockBean com.ticketing.payment.application.service.PaymentCapabilities paymentCapabilities;
     @MockBean com.ticketing.catalog.application.port.GetReservationUseCase getReservationUseCase;
     @MockBean com.ticketing.catalog.application.port.BuyerCancelReservationUseCase buyerCancelReservationUseCase;
 

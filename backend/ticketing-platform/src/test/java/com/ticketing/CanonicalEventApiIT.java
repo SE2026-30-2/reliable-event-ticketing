@@ -442,7 +442,7 @@ class CanonicalEventApiIT {
         insertTicket(id, type, "ISSUED", null);
         insertTicket(id, type, "RESERVED", reservation);
         db.update("UPDATE ticket_types SET issued_count = 1, reserved_count = 1 WHERE ticket_type_id = ?", type);
-        db.update("INSERT INTO payment_requests(reservation_id, amount_cents, status, provider) VALUES (?, 1000, 'PENDING', 'MOCK')", reservation);
+        db.update("INSERT INTO payment_requests(reservation_id, amount_cents, status, provider, provider_environment) VALUES (?, 1000, 'PENDING', 'MOCK', 'MOCK_SIMULATED')", reservation);
         String snapshot = "SELECT string_agg(t::text, '|' ORDER BY ticket_id) FROM tickets t WHERE event_id = ?";
         String tickets = db.queryForObject(snapshot, String.class, id);
         String payments = db.queryForObject("SELECT string_agg(p::text, '|') FROM payment_requests p WHERE reservation_id = ?", String.class, reservation);

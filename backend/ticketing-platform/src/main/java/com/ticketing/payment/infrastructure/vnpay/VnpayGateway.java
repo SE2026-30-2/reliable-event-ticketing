@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ticketing.payment.application.port.OnlinePaymentPort;
+import com.ticketing.payment.application.port.ProviderOutcomePolicy;
 import com.ticketing.payment.application.port.ProviderQueryException;
 import com.ticketing.payment.domain.model.PaymentRequest;
 import lombok.extern.slf4j.Slf4j;
@@ -39,7 +40,7 @@ import java.util.concurrent.TimeoutException;
 
 /** VNPay (sandbox or production, by {@code ticketing.payment.vnpay.*}) behind {@link OnlinePaymentPort}. */
 @Component
-@ConditionalOnProperty(name = "ticketing.payment.provider", havingValue = "vnpay")
+@org.springframework.boot.autoconfigure.condition.ConditionalOnExpression(com.ticketing.payment.application.service.PaymentCapabilities.VNPAY_ENABLED_EXPRESSION)
 @Slf4j
 public class VnpayGateway implements OnlinePaymentPort {
 
@@ -75,6 +76,7 @@ public class VnpayGateway implements OnlinePaymentPort {
     private final String returnUrl;
     private final String orderType;
     private final String serverIp;
+    private final boolean queryFailureDefinitive;
 
     public VnpayGateway(
             ObjectMapper objectMapper,
@@ -84,10 +86,11 @@ public class VnpayGateway implements OnlinePaymentPort {
             @Value("${ticketing.payment.vnpay.api-url:https://sandbox.vnpayment.vn/merchant_webapi/api/transaction}") String apiUrl,
             @Value("${ticketing.payment.vnpay.return-url:}") String returnUrl,
             @Value("${ticketing.payment.vnpay.order-type:other}") String orderType,
-            @Value("${ticketing.payment.vnpay.server-ip:127.0.0.1}") String serverIp) {
+            @Value("${ticketing.payment.vnpay.server-ip:127.0.0.1}") String serverIp,
+            @Value("${ticketing.payment.vnpay.query-failure-definitive:false}") boolean queryFailureDefinitive) {
         if (tmnCode.isBlank() || hashSecret.isBlank() || returnUrl.isBlank()) {
             // Fail at startup, not on the first buyer's checkout.
-            throw new IllegalStateException("ticketing.payment.provider=vnpay requires ticketing.payment.vnpay.tmn-code, "
+            throw new IllegalStateException("VNPay is enabled (ticketing.payment.vnpay.enabled, or the legacy ticketing.payment.provider=vnpay) and requires ticketing.payment.vnpay.tmn-code, "
                     + "hash-secret and return-url (see docs/setup.md)");
         }
         this.objectMapper = objectMapper;
@@ -98,6 +101,7 @@ public class VnpayGateway implements OnlinePaymentPort {
         this.returnUrl = returnUrl;
         this.orderType = orderType;
         this.serverIp = serverIp;
+        this.queryFailureDefinitive = queryFailureDefinitive;
     }
 
     public static String formatVnTime(Instant instant) {
@@ -134,10 +138,15 @@ public class VnpayGateway implements OnlinePaymentPort {
         if (txnRef == null || amount == null || !amount.matches("\\d{1,12}")) {
             return Optional.empty();
         }
+        // F-07: a callback for another merchant is rejected before any state is touched (the field is required by the contract).
+        if (!tmnCode.equals(params.get("vnp_TmnCode"))) {
+            return Optional.empty();
+        }
         // Both fields must be "00": ResponseCode alone can be 00 while the transaction itself is not final.
         boolean success = "00".equals(params.get("vnp_ResponseCode")) && "00".equals(params.get("vnp_TransactionStatus"));
         return Optional.of(new ProviderCallback(txnRef, Long.parseLong(amount), success,
-                params.get("vnp_TransactionNo"), params.get("vnp_PayDate"), params.get("vnp_ResponseCode")));
+                params.get("vnp_TransactionNo"), params.get("vnp_PayDate"), params.get("vnp_ResponseCode"),
+                params.get("vnp_TransactionStatus")));
     }
 
     @Override
@@ -150,7 +159,7 @@ public class VnpayGateway implements OnlinePaymentPort {
                     || differsWhenPresent(res.get("vnp_TxnRef"), payment.getTxnRef())) {
                 throw new ProviderQueryException("VNPay querydr not-found response does not match the payment");
             }
-            return new ProviderTransaction(TransactionState.NOT_FOUND, 0, null, null, res.get("vnp_Message"));
+            return new ProviderTransaction(TransactionState.NOT_FOUND, 0, null, null, res.get("vnp_Message"), code, null);
         }
         if (!"00".equals(code)) {
             throw new ProviderQueryException("VNPay querydr failed: " + code + " " + res.get("vnp_Message"));
@@ -167,10 +176,13 @@ public class VnpayGateway implements OnlinePaymentPort {
         TransactionState state = switch (String.valueOf(res.get("vnp_TransactionStatus"))) {
             case "00" -> TransactionState.SUCCESS;
             case "01" -> TransactionState.PENDING;
-            case "02", "04", "07" -> TransactionState.FAILED;
+            // 02 is "error" in the contract, but its consistency with the Sandbox merchant is unproven (OI-05): definitive only when enabled.
+            case "02" -> queryFailureDefinitive ? TransactionState.FAILED : TransactionState.AMBIGUOUS;
+            case "04", "07" -> TransactionState.POSSIBLE_CAPTURE; // debited-but-not-successful / suspected: never a no-capture proof
             default -> throw new ProviderQueryException("VNPay querydr returned an unknown payment status");
         };
-        return new ProviderTransaction(state, amount, res.get("vnp_TransactionNo"), res.get("vnp_PayDate"), res.get("vnp_Message"));
+        return new ProviderTransaction(state, amount, res.get("vnp_TransactionNo"), res.get("vnp_PayDate"), res.get("vnp_Message"),
+                code, res.get("vnp_TransactionStatus"));
     }
 
     private static boolean differsWhenPresent(String actual, String expected) {
@@ -228,7 +240,7 @@ public class VnpayGateway implements OnlinePaymentPort {
         // querydr identifies the payment, not a particular refund attempt. Only a response to the
         // refund submission can reject that attempt and allow another submission.
         boolean rejected = matching && "refund".equals(command)
-                && (("00".equals(code) && "09".equals(status)) || "91".equals(code) || "95".equals(code));
+                && ProviderOutcomePolicy.isDefinitiveRefundRejection(code, status);
         return new RefundResult(confirmed, rejected, code + " " + res.get("vnp_Message"));
     }
 

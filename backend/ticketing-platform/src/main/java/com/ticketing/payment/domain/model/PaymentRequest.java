@@ -40,6 +40,25 @@ public class PaymentRequest {
     private UUID refundRequestId;
     private Instant refundRequestedAt;
     private boolean refundRejected;
+    /** MOCK_SIMULATED, FREE, VNPAY_SANDBOX, VNPAY_PRODUCTION or UNKNOWN_LEGACY; set once at creation (D-08). */
+    private String providerEnvironment;
+    /** Durable reconciliation bookkeeping, separate from the payment status (D-02). */
+    private String reconciliationState;
+    private Instant nextQueryAt;
+    private Instant lastQueryAt;
+    private Instant unresolvedSince;
+    private Instant claimExpiresAt;
+    private String claimedBy;
+    private int queryAttempts;
+    private String lastQueryOutcome;
+    /** Refund-processing state, separate from the payment status: NONE, CLAIMED, SUBMITTING, UNCONFIRMED, CONFIRMED, REJECTED. */
+    private String refundState;
+    private String refundKind;
+    private String refundReason;
+    private String refundRequestedBy;
+    private Instant refundSubmitStartedAt;
+    private Instant refundLastAttemptAt;
+    private String refundLastResponseCode;
     /** Hosted payment page to send the buyer to; derived on demand, never persisted. */
     private String paymentUrl;
 }

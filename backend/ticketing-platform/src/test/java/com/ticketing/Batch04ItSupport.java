@@ -215,7 +215,9 @@ abstract class Batch04ItSupport {
 
     void payment(UUID reservation, PaymentStatus status) {
         payments.save(PaymentRequest.builder().paymentRequestId(UUID.randomUUID()).reservationId(reservation).amountCents(1_000)
-                .status(status).provider("MOCK").createdAt(CLOCK.now).build());
+                .status(status).provider("MOCK").createdAt(CLOCK.now)
+                // V17: a settled payment always carries completed_at (chk_pr_completed_at)
+                .completedAt(status == PaymentStatus.PENDING ? null : CLOCK.now).build());
     }
 
     UUID eventOf(UUID typeId) { return db.queryForObject("SELECT event_id FROM ticket_types WHERE ticket_type_id=?", UUID.class, typeId); }

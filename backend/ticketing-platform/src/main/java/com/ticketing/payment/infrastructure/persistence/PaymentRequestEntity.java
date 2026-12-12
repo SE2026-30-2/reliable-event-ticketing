@@ -78,4 +78,52 @@ public class PaymentRequestEntity {
 
     @Column(name = "refund_rejected", nullable = false)
     private boolean refundRejected;
+
+    @Column(name = "provider_environment")
+    private String providerEnvironment;
+
+    @Column(name = "reconciliation_state")
+    private String reconciliationState;
+
+    @Column(name = "next_query_at")
+    private Instant nextQueryAt;
+
+    @Column(name = "last_query_at")
+    private Instant lastQueryAt;
+
+    @Column(name = "unresolved_since")
+    private Instant unresolvedSince;
+
+    @Column(name = "claim_expires_at")
+    private Instant claimExpiresAt;
+
+    @Column(name = "claimed_by")
+    private String claimedBy;
+
+    @Column(name = "query_attempts")
+    private int queryAttempts;
+
+    @Column(name = "last_query_outcome")
+    private String lastQueryOutcome;
+
+    @Column(name = "refund_state")
+    private String refundState;
+
+    @Column(name = "refund_kind")
+    private String refundKind;
+
+    @Column(name = "refund_reason")
+    private String refundReason;
+
+    @Column(name = "refund_requested_by")
+    private String refundRequestedBy;
+
+    @Column(name = "refund_submit_started_at")
+    private Instant refundSubmitStartedAt;
+
+    @Column(name = "refund_last_attempt_at")
+    private Instant refundLastAttemptAt;
+
+    @Column(name = "refund_last_response_code")
+    private String refundLastResponseCode;
 }

@@ -39,4 +39,9 @@ public class CatalogReservationPricingAdapter implements ReservationPricingPort 
     public void lockReservationForNewPayment(UUID reservationId) {
         getReservationPaymentUseCase.lockReservationForNewPayment(reservationId);
     }
+
+    @Override
+    public com.ticketing.catalog.application.port.RefundFacts refundFacts(UUID reservationId) {
+        return getReservationPaymentUseCase.refundFacts(reservationId);
+    }
 }

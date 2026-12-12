@@ -60,7 +60,7 @@ class VnpayQueryRetryPropertyTest {
         server.start();
         try {
             VnpayGateway gateway = new VnpayGateway(MAPPER, "TMN", SECRET, "https://pay.example/pay",
-                    "http://127.0.0.1:" + server.getAddress().getPort() + "/api", "http://localhost/return", "other", "127.0.0.1");
+                    "http://127.0.0.1:" + server.getAddress().getPort() + "/api", "http://localhost/return", "other", "127.0.0.1", false);
 
             if (failuresBeforeSuccess < 3) {
                 var result = gateway.query(payment());

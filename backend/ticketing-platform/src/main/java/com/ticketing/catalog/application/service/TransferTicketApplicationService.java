@@ -46,6 +46,7 @@ public class TransferTicketApplicationService implements TransferTicketUseCase {
     private final QrPayloadSignerPort qrPayloadSignerPort;
     private final OutboxEventPublisherPort outboxEventPublisherPort;
     private final TicketUsagePort ticketUsagePort;
+    private final com.ticketing.shared.application.port.RefundClaimGuardPort refundClaims;
 
     /** A ticket may change hands this many times in total; stops scalper chains. 0 disables transfers. */
     @Value("${ticketing.transfer.max-per-ticket:2}")
@@ -64,6 +65,10 @@ public class TransferTicketApplicationService implements TransferTicketUseCase {
                 .orElseThrow(() -> new TicketNotFoundException(command.ticketId()));
         if (old.getOwnerEmail() == null || !old.getOwnerEmail().equalsIgnoreCase(command.requesterEmail())) {
             throw new TicketNotFoundException(command.ticketId()); // not yours looks like missing
+        }
+        // Both this path and a refund claim hold the reservation anchor (L2), so this read cannot race a claim's commit.
+        if (old.getReservationId() != null && refundClaims.hasActiveRefundClaim(old.getReservationId())) {
+            throw new TicketNotTransferableException("A refund is in progress for this order; the ticket cannot be transferred");
         }
         if (old.getStatus() != TicketStatus.ISSUED) {
             throw new TicketNotTransferableException("Only a valid (ISSUED) ticket can be transferred; this one is " + old.getStatus());

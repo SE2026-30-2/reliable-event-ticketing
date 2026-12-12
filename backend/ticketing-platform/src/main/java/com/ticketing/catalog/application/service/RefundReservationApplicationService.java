@@ -45,7 +45,10 @@ public class RefundReservationApplicationService implements RefundReservationUse
         int refunded = 0;
         Instant changedAt = Instant.now();
         String reason = "payment refunded";
-        for (Ticket ticket : tickets) {
+        // Per-ticket advisory locks (L6) are taken one after another: always in the same order as the refund claim
+        // (ticket id text), so two multi-ticket holders can never wait for each other in opposite orders.
+        List<Ticket> ordered = tickets.stream().sorted(java.util.Comparator.comparing(t -> t.getTicketId().toString())).toList();
+        for (Ticket ticket : ordered) {
             if (!ticket.getStatus().canTransitionTo(TicketStatus.REFUNDED)) {
                 continue;
             }

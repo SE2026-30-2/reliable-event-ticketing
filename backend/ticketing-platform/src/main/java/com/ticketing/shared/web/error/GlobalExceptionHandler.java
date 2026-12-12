@@ -22,6 +22,7 @@ import com.ticketing.catalog.domain.exception.TooManyActiveReservationsException
 import com.ticketing.checkin.domain.exception.DeviceNotFoundException;
 import com.ticketing.payment.domain.exception.ForceOutcomeNotAllowedException;
 import com.ticketing.payment.domain.exception.PaymentEmailNotVerifiedException;
+import com.ticketing.payment.domain.exception.InvalidPaymentInputException;
 import com.ticketing.payment.domain.exception.PaymentNotFoundException;
 import com.ticketing.payment.domain.exception.PaymentNotRefundableException;
 import jakarta.validation.ConstraintViolationException;
@@ -135,6 +136,21 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponse.of(HttpStatus.CONFLICT, ex.getMessage()));
     }
 
+    @ExceptionHandler(com.ticketing.payment.domain.exception.PaymentMethodForbiddenException.class)
+    public ResponseEntity<ErrorResponse> handlePaymentMethodForbidden(com.ticketing.payment.domain.exception.PaymentMethodForbiddenException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ErrorResponse.of(HttpStatus.FORBIDDEN, ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.ticketing.payment.domain.exception.PaymentMethodConflictException.class)
+    public ResponseEntity<ErrorResponse> handlePaymentMethodConflict(com.ticketing.payment.domain.exception.PaymentMethodConflictException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponse.of(HttpStatus.CONFLICT, ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidPaymentInputException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidPaymentInput(InvalidPaymentInputException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ErrorResponse.of(HttpStatus.BAD_REQUEST, ex.getMessage()));
+    }
+
     @ExceptionHandler(PaymentNotFoundException.class)
     public ResponseEntity<ErrorResponse> handlePaymentNotFound(PaymentNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorResponse.of(HttpStatus.NOT_FOUND, ex.getMessage()));
@@ -142,6 +158,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(PaymentNotRefundableException.class)
     public ResponseEntity<ErrorResponse> handleNotRefundable(PaymentNotRefundableException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponse.of(HttpStatus.CONFLICT, ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.ticketing.payment.domain.exception.PaymentMethodUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handlePaymentMethodUnavailable(com.ticketing.payment.domain.exception.PaymentMethodUnavailableException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponse.of(HttpStatus.CONFLICT, ex.getMessage()));
     }
 

@@ -15,7 +15,7 @@ class SchedulingConfig {
     }
 
     @Bean
-    @ConditionalOnProperty(name = "ticketing.payment.provider", havingValue = "vnpay")
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnExpression(com.ticketing.payment.application.service.PaymentCapabilities.VNPAY_ENABLED_EXPRESSION)
     ThreadPoolTaskScheduler vnpayReconciliationScheduler(ThreadPoolTaskSchedulerBuilder builder) {
         return builder.poolSize(1).threadNamePrefix("vnpay-reconciliation-").build();
     }

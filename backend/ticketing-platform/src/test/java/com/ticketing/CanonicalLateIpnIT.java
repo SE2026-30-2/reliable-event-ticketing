@@ -58,6 +58,8 @@ import static org.awaitility.Awaitility.await;
         "ticketing.storage.cleanup.enabled=false",
         "ticketing.payment.provider=vnpay",
         "ticketing.payment.vnpay.tmn-code=TMN",
+        "ticketing.payment.vnpay.initiation-enabled=true",
+        "ticketing.payment.vnpay.recovery-enabled=true",
         "ticketing.payment.vnpay.hash-secret=IT-SECRET",
         "ticketing.payment.vnpay.return-url=http://localhost/return",
         "ticketing.payment.vnpay.api-url=http://127.0.0.1:1/unreachable",
@@ -93,6 +95,7 @@ class CanonicalLateIpnIT {
     private Map<String, String> ipn(PaymentRequest p, long amount, String code, String status, String txnNo) {
         Map<String, String> m = new LinkedHashMap<>();
         m.put("vnp_TxnRef", p.getTxnRef());
+        m.put("vnp_TmnCode", "TMN");
         m.put("vnp_Amount", String.valueOf(amount));
         m.put("vnp_ResponseCode", code);
         m.put("vnp_TransactionStatus", status);

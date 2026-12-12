@@ -50,6 +50,10 @@ class OnlinePaymentApplicationServiceTest {
     private OutboxEventPublisherPort outbox;
     @Mock
     private ReservationPricingPort reservations;
+    @Mock
+    private com.ticketing.payment.application.port.FinancialCasePort cases;
+    @Mock
+    private com.ticketing.payment.application.port.ProviderEventPort events;
 
     private OnlinePaymentApplicationService service;
 
@@ -60,14 +64,15 @@ class OnlinePaymentApplicationServiceTest {
     @BeforeEach
     void setUp() {
         service = new OnlinePaymentApplicationService(repository, provider, outbox, reservations,
-                TransactionOperations.withoutTransaction(), refunds, 90, 120);
+                TransactionOperations.withoutTransaction(), refunds, cases, events, java.time.Clock.systemUTC(), 6, 20);
         pending = PaymentRequest.builder().paymentRequestId(UUID.randomUUID()).reservationId(reservationId)
                 .amountCents(5_000_000L).status(PaymentStatus.PENDING).provider("VNPAY").txnRef("ref1")
-                .createdAt(Instant.now()).payExpiresAt(Instant.now().plus(Duration.ofMinutes(10))).build();
+                .createdAt(Instant.now()).payExpiresAt(Instant.now().plus(Duration.ofMinutes(10))).providerEnvironment("VNPAY_SANDBOX").build();
+        org.mockito.Mockito.lenient().when(repository.findByPaymentRequestId(pending.getPaymentRequestId())).thenReturn(Optional.of(pending));
     }
 
     private ProviderCallback cb(long amount, boolean success) {
-        return new ProviderCallback("ref1", amount, success, "999", "20260101101010", success ? "00" : "24");
+        return new ProviderCallback("ref1", amount, success, "999", "20260101101010", success ? "00" : "24", success ? "00" : "02");
     }
 
     @Test
@@ -219,30 +224,114 @@ class OnlinePaymentApplicationServiceTest {
     }
 
     @Test
-    void reconcileFailsAPaymentPastItsDeadlineThatTheProviderNeverSaw() {
+    void reconcilePastTheDeadlineNeverFailsAPaymentTheProviderDoesNotKnow() {
         pending.setPayExpiresAt(Instant.now().minus(Duration.ofMinutes(10)));
         pending.setCreatedAt(Instant.now().minus(Duration.ofMinutes(20)));
-        when(repository.latestPaymentId()).thenReturn(1L);
-        when(repository.findPendingPayments(any(), any(), eq(0L), eq(1L), eq(20))).thenReturn(List.of(pending));
+        when(repository.claimDueReconciliations(any(), eq(20), any(), any())).thenReturn(List.of(pending));
         when(provider.query(pending)).thenReturn(new ProviderTransaction(TransactionState.NOT_FOUND, 0, null, null, "none"));
-        when(repository.saveIfPending(any())).thenReturn(true);
 
         service.reconcile();
 
-        assertThat(pending.getStatus()).isEqualTo(PaymentStatus.FAILED);
-        verify(outbox).publish(any(), eq("payment-failed"), eq("payment-failed"), any(PaymentFailedEvent.class));
+        assertThat(pending.getStatus()).isEqualTo(PaymentStatus.PENDING);
+        verify(repository, never()).saveIfPending(any());
+        verify(outbox, never()).publish(any(), any(), any(), any());
+        verify(repository).recordQueryOutcome(eq(pending.getPaymentRequestId()), any(), any(), eq("NOT_FOUND"), eq("UNRESOLVED"), any(), eq(true));
     }
 
     @Test
-    void reconcileLeavesFreshPaymentsAlone() {
+    void reconcileKeepsAPaymentStillInsideItsWindowScheduledNotUnresolved() {
+        when(repository.claimDueReconciliations(any(), eq(20), any(), any())).thenReturn(List.of(pending));
+        when(provider.query(pending)).thenReturn(new ProviderTransaction(TransactionState.PENDING, 0, null, null, "01"));
+
+        service.reconcile();
+
+        verify(repository).recordQueryOutcome(eq(pending.getPaymentRequestId()), any(), any(), eq("PENDING"), eq("SCHEDULED"), any(), eq(false));
+    }
+
+    @Test
+    void reconcileWithNothingDueDoesNotCallTheProvider() {
         service.reconcile();
         verifyNoInteractions(provider);
     }
 
     @Test
+    void aProviderErrorForOneItemIsIsolatedAndRescheduled() {
+        PaymentRequest other = PaymentRequest.builder().paymentRequestId(UUID.randomUUID()).reservationId(UUID.randomUUID())
+                .amountCents(1_000_000L).status(PaymentStatus.PENDING).provider("VNPAY").txnRef("ref2").createdAt(Instant.now())
+                .payExpiresAt(Instant.now().plusSeconds(600)).providerEnvironment("VNPAY_SANDBOX").build();
+        org.mockito.Mockito.lenient().when(repository.findByPaymentRequestId(other.getPaymentRequestId())).thenReturn(Optional.of(other));
+        when(repository.claimDueReconciliations(any(), eq(20), any(), any())).thenReturn(List.of(other, pending));
+        when(provider.query(other)).thenThrow(new IllegalStateException("timeout"));
+        when(provider.query(pending)).thenReturn(new ProviderTransaction(TransactionState.PENDING, 0, null, null, "01"));
+
+        service.reconcile();
+
+        verify(repository).recordQueryOutcome(eq(other.getPaymentRequestId()), any(), any(), eq("ERROR"), eq("SCHEDULED"), any(), eq(false));
+        verify(repository).recordQueryOutcome(eq(pending.getPaymentRequestId()), any(), any(), eq("PENDING"), eq("SCHEDULED"), any(), eq(false));
+    }
+
+    @Test
+    void transactionStatus04And07NeverFailThePaymentAndOpenAHighAlert() {
+        for (String status : new String[]{"04", "07"}) {
+            pending.setStatus(PaymentStatus.PENDING);
+            when(provider.verifyCallback(any())).thenReturn(Optional.of(new ProviderCallback("ref1", 5_000_000L, false, "999",
+                    "20260101101010", "00".equals(status) ? "00" : "24", status)));
+            when(repository.findByTxnRef("ref1")).thenReturn(Optional.of(pending));
+
+            assertThat(service.handleIpn(Map.of())).containsEntry("RspCode", "99");
+            assertThat(pending.getStatus()).isEqualTo(PaymentStatus.PENDING);
+        }
+        verify(repository, never()).saveIfPending(any());
+        verify(outbox, never()).publish(any(), any(), any(), any());
+        verify(cases, org.mockito.Mockito.atLeastOnce()).open(org.mockito.ArgumentMatchers.argThat(d ->
+                d.caseType().equals("POSSIBLE_CAPTURE_AMBIGUOUS") && d.severity().equals("HIGH")));
+    }
+
+    @Test
+    void conflictingIpnCodesAreNotAFailure() {
+        when(provider.verifyCallback(any())).thenReturn(Optional.of(new ProviderCallback("ref1", 5_000_000L, false, "999",
+                "20260101101010", "00", "02")));
+        when(repository.findByTxnRef("ref1")).thenReturn(Optional.of(pending));
+
+        assertThat(service.handleIpn(Map.of())).containsEntry("RspCode", "99");
+        assertThat(pending.getStatus()).isEqualTo(PaymentStatus.PENDING);
+        verify(repository, never()).saveIfPending(any());
+    }
+
+    @Test
+    void anUnknownDeclineCodeIsAmbiguousNotAFailure() {
+        when(provider.verifyCallback(any())).thenReturn(Optional.of(new ProviderCallback("ref1", 5_000_000L, false, "999",
+                "20260101101010", "99", "02")));
+        when(repository.findByTxnRef("ref1")).thenReturn(Optional.of(pending));
+
+        assertThat(service.handleIpn(Map.of())).containsEntry("RspCode", "99");
+        assertThat(pending.getStatus()).isEqualTo(PaymentStatus.PENDING);
+    }
+
+    @Test
+    void aVerifiedSuccessWithADifferentAmountOpensACaseAndKeepsThePaymentPending() {
+        when(provider.verifyCallback(any())).thenReturn(Optional.of(cb(5_000_001L, true)));
+        when(repository.findByTxnRef("ref1")).thenReturn(Optional.of(pending));
+
+        assertThat(service.handleIpn(Map.of())).containsEntry("RspCode", "04");
+        assertThat(pending.getStatus()).isEqualTo(PaymentStatus.PENDING);
+        verify(cases).open(org.mockito.ArgumentMatchers.argThat(d -> d.caseType().equals("AMOUNT_MISMATCH_CAPTURED")));
+    }
+
+    @Test
+    void queryStatus04KeepsThePaymentPendingAndOpensAHighCase() {
+        when(repository.findByTxnRef("ref1")).thenReturn(Optional.of(pending));
+        when(provider.query(pending)).thenReturn(new ProviderTransaction(TransactionState.POSSIBLE_CAPTURE, 5_000_000L, "999", null, "04", "00", "04"));
+
+        assertThat(service.sync("ref1", BUYER).getStatus()).isEqualTo(PaymentStatus.PENDING);
+        verify(cases).open(org.mockito.ArgumentMatchers.argThat(d -> d.caseType().equals("POSSIBLE_CAPTURE_AMBIGUOUS")));
+        verify(repository, never()).saveIfPending(any());
+    }
+
+    @Test
     void syncFindsConfirmedLateChargeForATimedOutPayment() {
         pending.setStatus(PaymentStatus.FAILED);
-        pending.setFailureReason("payment window expired");
+        pending.setFailureReason("provider code 24");
         pending.setCompletedAt(Instant.now().minusSeconds(30));
         when(repository.findByTxnRef("ref1")).thenReturn(Optional.of(pending));
         when(provider.query(pending)).thenReturn(new ProviderTransaction(TransactionState.SUCCESS,
@@ -254,10 +343,10 @@ class OnlinePaymentApplicationServiceTest {
     }
 
     @Test
-    void syncDoesNotReopenAnOldExpiredPayment() {
+    void syncDoesNotReopenAPaymentOlderThanTheWatchWindow() {
         pending.setStatus(PaymentStatus.FAILED);
-        pending.setFailureReason("payment window expired");
-        pending.setCompletedAt(Instant.now().minus(Duration.ofHours(2)));
+        pending.setFailureReason("provider code 24");
+        pending.setCompletedAt(Instant.now().minus(Duration.ofHours(26)));
         when(repository.findByTxnRef("ref1")).thenReturn(Optional.of(pending));
 
         assertThat(service.sync("ref1", BUYER).getStatus()).isEqualTo(PaymentStatus.FAILED);

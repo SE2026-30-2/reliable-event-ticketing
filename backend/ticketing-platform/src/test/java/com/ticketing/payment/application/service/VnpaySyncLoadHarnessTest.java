@@ -40,7 +40,8 @@ class VnpaySyncLoadHarnessTest {
         CountingProvider provider = new CountingProvider();
         CountingOutbox outbox = new CountingOutbox();
         OnlinePaymentApplicationService service = new OnlinePaymentApplicationService(repository, provider, outbox,
-                new HeldReservation(), TransactionOperations.withoutTransaction(), null, 90, 120);
+                new HeldReservation(), TransactionOperations.withoutTransaction(), null,
+                new NoCases(), new NoEvents(), java.time.Clock.systemUTC(), 6, 20);
 
         List<String> txnRefs = new ArrayList<>();
         for (int index = 0; index < USERS; index++) {
@@ -113,6 +114,23 @@ class VnpaySyncLoadHarnessTest {
                 .refundedAt(source.getRefundedAt()).paymentUrl(source.getPaymentUrl()).build();
     }
 
+    private static final class NoCases implements com.ticketing.payment.application.port.FinancialCasePort {
+        public boolean open(CaseDraft d) { return false; }
+        public int closeOpen(java.util.UUID id, java.util.Collection<String> t, String r) { return 0; }
+        public List<FinancialCase> list(String a, String b, String c, boolean d, int e, int f) { return List.of(); }
+        public long count(String a, String b, String c, boolean d) { return 0; }
+        public java.util.Optional<FinancialCase> find(java.util.UUID id) { return java.util.Optional.empty(); }
+        public List<FinancialCase> findForPayment(java.util.UUID id) { return List.of(); }
+        public List<Disposition> dispositions(java.util.UUID id) { return List.of(); }
+        public boolean acknowledge(java.util.UUID id, String a, String r) { return false; }
+        public boolean disposition(java.util.UUID id, String a, String n, String c, String ac, String r, String et, String er) { return false; }
+    }
+
+    private static final class NoEvents implements com.ticketing.payment.application.port.ProviderEventPort {
+        public boolean record(ProviderEvent e) { return true; }
+        public List<Stored> forPayment(java.util.UUID id) { return List.of(); }
+    }
+
     private static final class InMemoryPaymentRepository implements PaymentRequestRepositoryPort {
         private final Map<String, PaymentRequest> payments = new ConcurrentHashMap<>();
         private final AtomicInteger transitionCount = new AtomicInteger();
@@ -180,6 +198,12 @@ class VnpaySyncLoadHarnessTest {
         }
 
         @Override
+        public List<PaymentRequest> claimDueReconciliations(Instant now, int limit, String workerId, Instant claimExpiresAt) { return List.of(); }
+        public boolean recordQueryOutcome(UUID id, String w, Instant now, String o, String s, Instant n, boolean m) { return false; }
+        public boolean markUnresolved(UUID id, Instant now, Instant next) { return false; }
+        public long countAbandonedClaims(Instant now) { return 0; }
+        public boolean markRefundSubmitting(UUID id, Instant now) { return false; }
+        public boolean scheduleRecheck(UUID id, Instant now) { return false; }
         public Optional<PaymentStatus> findStatusByReservationId(UUID reservationId) {
             return findByReservationId(reservationId).map(PaymentRequest::getStatus);
         }
@@ -253,6 +277,11 @@ class VnpaySyncLoadHarnessTest {
     }
 
     private static final class HeldReservation implements ReservationPricingPort {
+        @Override
+        public com.ticketing.catalog.application.port.RefundFacts refundFacts(UUID reservationId) {
+            throw new UnsupportedOperationException("not used by the load harness");
+        }
+
         @Override
         public Quote quote(UUID reservationId, String requesterEmail) {
             throw new UnsupportedOperationException("not used by the load harness");

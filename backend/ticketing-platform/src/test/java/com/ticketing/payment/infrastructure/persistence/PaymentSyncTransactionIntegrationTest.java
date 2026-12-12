@@ -79,6 +79,13 @@ class PaymentSyncTransactionIntegrationTest {
     @MockBean
     private TicketUsagePort ticketUsage;
 
+    /** The PostgreSQL-specific JDBC adapters are exercised by the Testcontainers suites, not this H2 slice. */
+    @MockBean
+    private com.ticketing.payment.application.port.FinancialCasePort financialCases;
+
+    @MockBean
+    private com.ticketing.payment.application.port.ProviderEventPort providerEvents;
+
     private static final String BUYER = "vt048-transaction@example.test";
 
     @Autowired
@@ -250,7 +257,7 @@ class PaymentSyncTransactionIntegrationTest {
 
     private void acceptSuccessfulIpn(SeededPayment payment) {
         var callback = new OnlinePaymentPort.ProviderCallback(payment.txnRef(), payment.amountCents(),
-                true, "vnp-late", "20261110120000", "00");
+                true, "vnp-late", "20261110120000", "00", "00");
         when(provider.verifyCallback(Map.of())).thenReturn(Optional.of(callback));
     }
 

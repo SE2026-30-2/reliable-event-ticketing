@@ -20,7 +20,7 @@ public interface OnlinePaymentUseCase {
     PaymentRequest getByReservation(UUID reservationId, String requesterEmail);
 
     /** Admin: full refund of a COMPLETED online payment; voids the tickets via an event. */
-    PaymentRequest refund(UUID paymentRequestId, String requestedBy);
+    PaymentRequest refund(UUID paymentRequestId, String requestedBy, String reason);
 
     /** Scheduled safety net: resolve stuck PENDING payments, retry orphan refunds. */
     void reconcile();

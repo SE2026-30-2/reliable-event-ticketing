@@ -122,7 +122,7 @@ class Batch04ClosureIT extends Batch04ItSupport {
         CLOCK.now = expiresAt(res).plusSeconds(600);
         assertThat(expiry.releaseIfEligible(res)).isEqualTo(ReservationExpiryService.Result.SKIPPED_PROTECTED);
         assertThat(reservedCount(type)).isEqualTo(1);
-        db.update("UPDATE payment_requests SET status='FAILED' WHERE reservation_id=?", res);   // the verified outcome arrives
+        db.update("UPDATE payment_requests SET status='FAILED', completed_at=now() WHERE reservation_id=?", res);   // the verified outcome arrives
         assertThat(expiry.releaseIfEligible(res)).isEqualTo(ReservationExpiryService.Result.RELEASED);
         assertThat(reservedCount(type)).isZero();
     }

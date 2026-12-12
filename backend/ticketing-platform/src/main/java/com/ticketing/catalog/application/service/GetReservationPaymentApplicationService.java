@@ -2,6 +2,7 @@ package com.ticketing.catalog.application.service;
 
 import com.ticketing.catalog.application.port.EventRepositoryPort;
 import com.ticketing.catalog.application.port.GetReservationPaymentUseCase;
+import com.ticketing.catalog.application.port.RefundFacts;
 import com.ticketing.catalog.domain.model.EventStatus;
 import com.ticketing.catalog.application.port.ReservationPayment;
 import com.ticketing.catalog.application.port.TicketRepositoryPort;
@@ -57,6 +58,16 @@ public class GetReservationPaymentApplicationService implements GetReservationPa
         }
         // RB-1: a settlement landing for a cancelled event is not fulfillable - payment records it as REFUND_REQUIRED.
         return ticketRepositoryPort.findEventIdByReservationId(reservationId).map(id -> !eventCancelled(id)).orElse(true);
+    }
+
+    @Override
+    public RefundFacts refundFacts(UUID reservationId) {
+        List<Ticket> tickets = ticketRepositoryPort.findByReservationId(reservationId);
+        var event = tickets.isEmpty() ? java.util.Optional.<com.ticketing.catalog.domain.model.Event>empty()
+                : eventRepositoryPort.findByEventId(tickets.get(0).getEventId());
+        return new RefundFacts(event.map(e -> e.getStartsAt()).orElse(null),
+                event.map(e -> e.getStatus() == EventStatus.CANCELLED).orElse(false),
+                tickets.stream().map(t -> new RefundFacts.TicketFact(t.getTicketId(), t.getStatus().name())).toList());
     }
 
     private boolean eventCancelled(UUID eventId) {

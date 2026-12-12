@@ -23,4 +23,7 @@ public interface ReservationPricingPort {
 
     /** Event (FOR SHARE) then reservation; only for initiating a payment. */
     void lockReservationForNewPayment(UUID reservationId);
+
+    /** Event timing/status and ticket states for refund eligibility; call after {@link #lockReservation}. */
+    com.ticketing.catalog.application.port.RefundFacts refundFacts(UUID reservationId);
 }

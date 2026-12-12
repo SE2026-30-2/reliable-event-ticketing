@@ -237,7 +237,8 @@ class Batch04ReservationConcurrencyIT {
         for (PaymentStatus status : new PaymentStatus[] {PaymentStatus.PENDING, PaymentStatus.COMPLETED}) {
             UUID r = hold(owner, type, 1);
             payments.save(PaymentRequest.builder().paymentRequestId(UUID.randomUUID()).reservationId(r).amountCents(10_001)
-                    .status(status).provider("MOCK").createdAt(Instant.now()).build());
+                    .status(status).provider("MOCK").createdAt(Instant.now())
+                    .completedAt(status == PaymentStatus.PENDING ? null : Instant.now()).build());
             jdbc.update("UPDATE tickets SET reservation_expires_at = now() - interval '1 minute' WHERE reservation_id=?", r);
             assertThat(expiry.releaseIfEligible(r)).isEqualTo(ReservationExpiryService.Result.SKIPPED_PROTECTED);
             assertThatThrownBy(() -> buyerCancel.cancel(r, owner)).isInstanceOf(ReservationNotCancellableException.class);
@@ -245,7 +246,7 @@ class Batch04ReservationConcurrencyIT {
         }
         UUID refundRequired = hold(owner, type, 1);
         payments.save(PaymentRequest.builder().paymentRequestId(UUID.randomUUID()).reservationId(refundRequired).amountCents(10_001)
-                .status(PaymentStatus.REFUND_REQUIRED).provider("MOCK").createdAt(Instant.now()).build());
+                .status(PaymentStatus.REFUND_REQUIRED).provider("MOCK").createdAt(Instant.now()).completedAt(Instant.now()).build());
         jdbc.update("UPDATE tickets SET reservation_expires_at = now() - interval '1 minute' WHERE reservation_id=?", refundRequired);
         assertThat(expiry.releaseIfEligible(refundRequired)).isEqualTo(ReservationExpiryService.Result.RELEASED);
         // the durable financial obligation is untouched

@@ -28,6 +28,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AdminPaymentControllerTest {
     @Autowired MockMvc mvc;
     @MockBean GetAdminPaymentUseCase payments;
+    @MockBean com.ticketing.payment.application.port.AdminPaymentQueryPort adminQuery;
+    @MockBean com.ticketing.payment.application.port.FinancialCasePort financialCases;
+    @MockBean com.ticketing.payment.application.port.ProviderEventPort providerEvents;
+    @MockBean com.ticketing.payment.application.service.AdminFinancialCaseApplicationService caseActions;
     private final UUID reservationId = UUID.randomUUID();
     private final UUID paymentId = UUID.randomUUID();
 
