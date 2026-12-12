@@ -106,3 +106,8 @@ pnpm-lock.yaml
 !/tests/batch04-bundle.live.spec.mjs
 !/tests/batch04-journey.live.spec.mjs
 !/tests/helpers/batch04Shots.mjs
+
+# BATCH-06 ticket lifecycle verification sources (reports, results, traces and auth state stay ignored via /tmp/ and test-results).
+!/playwright.batch06.config.mjs
+!/tests/batch06-tickets.live.spec.mjs
+!/tests/batch06-live-transfer.live.spec.mjs
