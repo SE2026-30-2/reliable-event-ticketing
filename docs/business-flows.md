@@ -63,7 +63,7 @@ Quy tắc:
 - **Thanh toán lặp lại** cho cùng reservation không tính tiền lần hai — trả lại kết quả cũ. Chỉ chủ reservation thanh toán được; reservation hết hạn/đã xử lý → `409`.
 - Trang `/checkout/:id` poll `GET /api/ticket/{id}` tối đa ~15 giây đến khi `ISSUED`, vì việc phát hành là bất đồng bộ qua Kafka.
 
-### Thanh toán qua VNPay (`TICKETING_PAYMENT_PROVIDER=vnpay`)
+### Thanh toán qua VNPay (`TICKETING_PAYMENT_VNPAY_ENABLED=true`)
 
 Vé chỉ được phát hành khi **VNPay xác nhận có chữ ký**; trình duyệt không bao giờ là nguồn sự thật.
 

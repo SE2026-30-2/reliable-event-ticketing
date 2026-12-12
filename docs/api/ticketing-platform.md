@@ -164,6 +164,20 @@ Body: `{ "reservationId": uuid, "forceOutcome"?: "COMPLETED" | "FAILED" }`. **Kh
 - **Chế độ `vnpay`**: trả `status: "PENDING"`, `provider: "VNPAY"`, `txnRef` và `paymentUrl` (link trang thanh toán VNPay, đã ký, hết hạn cùng reservation) — frontend chuyển hướng người mua tới đó. Gọi lại khi payment còn mở trả **cùng một** link; `forceOutcome` bị `400`.
 - Rate limit 20 request/phút/IP.
 
+### `GET /api/payment/capabilities` 👤
+Phương thức thanh toán **dành cho người gọi hiện tại**: `{ "methods": [{ "code": "VNPAY"|"MOCK", "environment": "VNPAY_SANDBOX"|"VNPAY_PRODUCTION"|"MOCK_SIMULATED", "purpose": "CUSTOMER"|"TEST" }] }`, VNPAY luôn đứng trước. MOCK chỉ xuất hiện khi MOCK bật và (checkout khách hàng mở hoặc email người gọi nằm trong `authorized-accounts`). FREE không bao giờ do client chọn.
+
+`POST /api/payment/requests` nhận thêm trường tùy chọn `method` (`VNPAY` | `MOCK`; giá trị khác → `400`). Mặc định VNPAY, nếu không khả dụng thì MOCK khi người gọi được phép. MOCK không được phép → `403`; VNPay chưa bật khởi tạo hoặc số tiền ngoài giới hạn giao thức VNPay → `409`; gọi lại với `method` khác payment đã tồn tại → `409` (payment cũ không bị đổi nhà cung cấp); tổng bằng 0 → tự động FREE với mọi `method`. `forceOutcome` bị `400` khi không được bật; môi trường production tắt MOCK và `forceOutcome`.
+
+### Trạng thái buyer (`statusDetail`)
+`status` giữ nguyên (`PENDING|COMPLETED|FAILED|REFUND_REQUIRED|REFUNDED`); `statusDetail` ∈ `AWAITING_PAYMENT | UNDER_REVIEW | PAID | FAILED | REFUND_PENDING | REFUND_PROCESSING | REFUNDED` là nguồn duy nhất để hiển thị. Hết hạn/callback thiếu/không tìm thấy/timeout **không bao giờ** thành `FAILED` (D-01); tham số return của trình duyệt không phải xác nhận thanh toán.
+
+### Refund bắt buộc có lý do
+`POST …/refund` nhận body `{ "reason": "…" }`, bắt buộc, sau trim 1..500 ký tự, nếu không `400`. Refund tự nguyện bị `409` khi không xác lập được việc sử dụng vé (D-15): có thiết bị được chỉ định cho sự kiện (BRule-012) khi cửa soát vé đã mở nên quét offline có thể chưa về server; thu hồi thiết bị, hết cửa sổ hay thời gian trôi qua không chứng minh đã đồng bộ. Không dùng ngưỡng thời gian im lặng. Refund còn bị `409` ("disabled") khi `ticketing.payment.vnpay.refund-enabled=false` (mặc định). Trạng thái refund: `NONE|CLAIMED|SUBMITTING|UNCONFIRMED|CONFIRMED|REJECTED`.
+
+### API quản trị tài chính 🛡
+`GET /api/admin/payments` (lọc `status, provider, environment, reconciliationState, refundState, q`; `page`, `size` ≤ 100), `GET /api/admin/payments/{id}/provider-events` (sự kiện đã làm sạch), `GET /api/admin/payments/{id}/financial-cases`, `GET /api/admin/payments/financial-cases` (lọc `state, type, severity, overdue`), `GET …/financial-cases/{caseId}` (case + lịch sử + payment), `POST …/financial-cases/{caseId}/acknowledge` (`{reason?}`), `POST …/financial-cases/{caseId}/dispositions` (`{action, reason, evidenceType?, evidenceReference?}`; `action` ∈ `RECORD_ACTION | RECHECK_PROVIDER | NON_FINANCIAL_CLOSE | EXTERNAL_REFUND_RECORDED`). Lịch sử xử lý chỉ ghi thêm; không có endpoint ép payment sang `FAILED`; `EXTERNAL_REFUND_RECORDED` cần bằng chứng và không ghi `REFUNDED`.
+
 ### `GET /api/payment/requests/by-reservation/{reservationId}` 👤
 Trạng thái payment của một reservation (chỉ chủ reservation; người khác `404`). Chỉ khi bật VNPay, ngược lại `404`.
 
