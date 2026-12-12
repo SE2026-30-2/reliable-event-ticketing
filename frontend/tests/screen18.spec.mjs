@@ -11,6 +11,8 @@ async function setup(page, options = {}) {
   await page.route('http://localhost:8091/api/**', async (route) => {
     const req = route.request();
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204 });
+    const path = new URL(req.url()).pathname;
+    if (req.method() === 'GET' && (path === '/api/admin/payments' || path === '/api/admin/payments/financial-cases')) return route.fulfill({ json: { items: [], page: 0, size: 10, total: 0 } });
     calls.push({ method: req.method(), url: req.url(), auth: req.headers().authorization, body: req.postData() });
     if (req.method() === 'GET') return route.fulfill({ status: options.lookupStatus || 200, json: options.lookupStatus ? {} : { ...payment, ...options.payment } });
     if (options.refund) return options.refund(route);
@@ -71,12 +73,16 @@ test('refund waits for server confirmation, blocks double submit and prevents di
   await dialog.getByRole('button', { name: 'Hủy', exact: true }).click();
   expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0);
   await page.getByRole('button', { name: '↶ Hoàn tiền', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Xác nhận hoàn tiền', exact: true }).click();
+  await expect(dialog).toContainText('Cần nhập lý do hoàn tiền');
+  expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0);
+  await dialog.getByLabel('Lý do hoàn tiền (bắt buộc)').fill('Khách yêu cầu hoàn tiền');
   await dialog.getByRole('button', { name: 'Xác nhận hoàn tiền', exact: true }).dblclick();
   await expect(dialog.getByRole('button', { name: 'Đang hoàn tiền…' })).toBeDisabled();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeVisible();
   await expect(page.locator('.ap-panel-title')).toContainText('Thanh toán thành công');
-  expect(calls.filter((call) => call.method === 'POST')).toEqual([{ method: 'POST', url: `http://localhost:8091/api/payment/requests/${paymentRequestId}/refund`, auth: 'Bearer test-token', body: '{}' }]);
+  expect(calls.filter((call) => call.method === 'POST')).toEqual([{ method: 'POST', url: `http://localhost:8091/api/payment/requests/${paymentRequestId}/refund`, auth: 'Bearer test-token', body: '{"reason":"Khách yêu cầu hoàn tiền"}' }]);
   release();
   await expect(dialog).not.toBeVisible();
   await expect(page.locator('.ap-panel-title')).toContainText('Đã hoàn tiền');
@@ -137,7 +143,8 @@ for (const status of [403, 404, 500]) {
 test('refund conflict keeps payment unchanged and requires lookup before retry', async ({ page }) => {
   await setup(page, { refund: (route) => route.fulfill({ status: 409, json: {} }) }); await lookup(page);
   await page.getByRole('button', { name: '↶ Hoàn tiền', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận hoàn tiền', exact: true }).click();
+  await page.getByRole('dialog').getByLabel('Lý do hoàn tiền (bắt buộc)').fill('Khách yêu cầu hoàn tiền');
+    await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận hoàn tiền', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('tra cứu lại');
   await expect(page.locator('.ap-panel-title')).toContainText('Thanh toán thành công');
   await page.getByRole('button', { name: 'Đóng và tra cứu lại' }).click();
@@ -151,6 +158,7 @@ for (const outcome of ['network', 'pending', 'wrong-payment', 'wrong-amount', 'w
     const calls = await setup(page, { refund: (route) => outcome === 'network' ? route.abort('failed') : route.fulfill({ json: { ...payment, status: outcome === 'pending' ? 'PENDING' : 'REFUNDED', paymentRequestId: outcome === 'wrong-payment' ? reservationId : paymentRequestId, amountCents: outcome === 'wrong-amount' ? 1 : payment.amountCents, provider: outcome === 'wrong-provider' ? 'MOCK' : payment.provider } }) });
     await lookup(page);
     await page.getByRole('button', { name: '↶ Hoàn tiền', exact: true }).click();
+    await page.getByRole('dialog').getByLabel('Lý do hoàn tiền (bắt buộc)').fill('Khách yêu cầu hoàn tiền');
     await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận hoàn tiền', exact: true }).click();
     await expect(page.getByRole('alert')).toContainText('tra cứu lại');
     await expect(page.locator('.ap-panel-title')).toContainText('Thanh toán thành công');

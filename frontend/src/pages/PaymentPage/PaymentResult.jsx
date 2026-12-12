@@ -7,9 +7,10 @@ import { paymentService, validatePayment } from '../../services/paymentService';
 import { ticketService } from '../../services/ticketService';
 import { eventService } from '../../services/eventService';
 import { formatCents } from '../../utils/eventPresentation';
+import { BUYER_DETAIL, buyerDetail, buyerDetailKey, methodLabel } from '../../utils/paymentPresentation';
 
 const money = cents => formatCents(cents);
-const titles = { PENDING: 'Giao dịch đang chờ xác nhận', COMPLETED: 'Thanh toán thành công!', FAILED: 'Thanh toán không thành công', REFUND_REQUIRED: 'Giao dịch đang chờ hoàn tiền', REFUNDED: 'Giao dịch đã được hoàn tiền' };
+const POLL_KEYS = new Set(['AWAITING_PAYMENT', 'UNDER_REVIEW', 'REFUND_PROCESSING']);
 
 function Result({ txnRef, reservationId }) {
   const location = useLocation();
@@ -44,8 +45,9 @@ function Result({ txnRef, reservationId }) {
         const issued = tickets.length > 0 && tickets.every(ticket => ticket.status === 'ISSUED' && ticket.qrPayload);
         const status = payment?.status || (issued ? 'COMPLETED' : tickets.length && tickets.every(ticket => ticket.status === 'CANCELLED') ? 'FAILED' : tickets.length && tickets.every(ticket => ticket.status === 'REFUNDED') ? 'REFUNDED' : 'PENDING');
         if (signal.aborted) return;
-        setSnapshot({ payment, reservation, status, tickets, issued, event: eventInfo, ticketError }); setError('');
-        if (++polls < 10 && (status === 'PENDING' || (status === 'COMPLETED' && !issued))) timer = setTimeout(load, 1500);
+        const detailKey = payment ? buyerDetailKey(payment) : status === 'COMPLETED' ? 'PAID' : status === 'FAILED' ? 'FAILED' : status === 'REFUNDED' ? 'REFUNDED' : 'AWAITING_PAYMENT';
+        setSnapshot({ payment, reservation, status, detailKey, tickets, issued, event: eventInfo, ticketError }); setError('');
+        if (++polls < 10 && (POLL_KEYS.has(detailKey) || (status === 'COMPLETED' && !issued))) timer = setTimeout(load, 1500);
       } catch (failure) {
         if (!signal.aborted) setError(failure.message || 'Chưa xác nhận được kết quả giao dịch.');
       }
@@ -65,7 +67,7 @@ function Result({ txnRef, reservationId }) {
   const payment = snapshot?.payment, reservation = snapshot?.reservation;
   const status = snapshot?.status;
   const amount = payment?.amountCents ?? reservation?.totalCents;
-  const title = empty ? 'Chưa có giao dịch để tra cứu' : !snapshot ? error ? 'Chưa xác nhận được giao dịch' : 'Đang kiểm tra giao dịch…' : !payment && status === 'COMPLETED' ? 'Vé đã được phát hành' : titles[status];
+  const title = empty ? 'Chưa có giao dịch để tra cứu' : !snapshot ? error ? 'Chưa xác nhận được giao dịch' : 'Đang kiểm tra giao dịch…' : !payment && status === 'COMPLETED' ? 'Vé đã được phát hành' : (BUYER_DETAIL[snapshot.detailKey] || buyerDetail(payment)).title;
   return <div className="min-h-screen bg-[#F8FAFC] text-slate-800 flex flex-col"><Header />
     <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 flex-1 space-y-6">
       <nav className="text-sm text-slate-500"><Link to="/home">Trang chủ</Link> / Kết quả thanh toán</nav>
@@ -74,13 +76,13 @@ function Result({ txnRef, reservationId }) {
         {!empty && !snapshot && !error && <p role="status">Đang đối soát với máy chủ…</p>}
         {error && <p role="alert" className="text-rose-700">{error} Chưa thể xác nhận trạng thái mới nhất.</p>}
         {snapshot && <>
-          <p role="status">{status === 'COMPLETED' ? snapshot.issued ? 'Vé đã sẵn sàng: máy chủ đã phát hành vé và mã QR. Mỗi QR tương ứng một vé.' : 'Đang phát hành vé: máy chủ đã xác nhận thanh toán, vui lòng đợi trong giây lát hoặc kiểm tra lại trạng thái.' : status === 'PENDING' ? 'Chưa có xác nhận thanh toán thành công. Vui lòng kiểm tra lại trước khi tạo đơn khác.' : payment?.failureReason || 'Kiểm tra trạng thái vé và giao dịch trước khi đặt lại.'}</p>
+          <p role="status">{status === 'COMPLETED' ? snapshot.issued ? 'Vé đã sẵn sàng: máy chủ đã phát hành vé và mã QR. Mỗi QR tương ứng một vé.' : 'Đang phát hành vé: máy chủ đã xác nhận thanh toán, vui lòng đợi trong giây lát hoặc kiểm tra lại trạng thái.' : (BUYER_DETAIL[snapshot.detailKey] || buyerDetail(payment)).message}</p>
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm break-words">
             <div><dt>Mã đặt chỗ</dt><dd>{payment?.reservationId || reservationId}</dd></div>
             {payment?.paymentRequestId && <div><dt>Mã thanh toán</dt><dd>{payment.paymentRequestId}</dd></div>}
-            <div><dt>Trạng thái</dt><dd>{status}{status === 'COMPLETED' ? ` (${snapshot.issued ? 'Vé đã sẵn sàng' : 'Đang phát hành vé'})` : ''}</dd></div>
+            <div><dt>Trạng thái</dt><dd>{(BUYER_DETAIL[snapshot.detailKey] || buyerDetail(payment)).title}{status === 'COMPLETED' ? ` (${snapshot.issued ? 'Vé đã sẵn sàng' : 'Đang phát hành vé'})` : ''}</dd></div>
             {amount != null && <div><dt>Số tiền</dt><dd className="text-2xl font-bold text-indigo-600">{money(amount)}</dd></div>}
-            {payment?.provider && <div><dt>Phương thức thanh toán</dt><dd>{payment.provider}</dd></div>}
+            {payment?.provider && <div><dt>Phương thức thanh toán</dt><dd>{methodLabel(payment.provider)}</dd></div>}
             {payment?.completedAt && <div><dt>Thời gian thanh toán</dt><dd>{new Date(payment.completedAt).toLocaleString('vi-VN')}</dd></div>}
           </dl>
           {snapshot.ticketError && <p role="alert">{snapshot.ticketError}</p>}
@@ -95,7 +97,7 @@ function Result({ txnRef, reservationId }) {
       {status === 'COMPLETED' && snapshot.tickets.length > 0 && <section className="grid grid-cols-1 md:grid-cols-2 gap-6" aria-label="Vé điện tử">
         {snapshot.tickets.map(ticket => <article key={ticket.ticketId} className="bg-white border border-slate-100 rounded-3xl p-6 space-y-4">
           <h2 className="text-lg font-bold">{snapshot.event?.name || 'Vé của bạn'}</h2>
-          <p>{ticket.holderName} · {ticket.status}</p><p className="text-xs break-all">Mã vé: {ticket.ticketId}</p>
+          <p>{ticket.holderName} · {ticket.status === 'ISSUED' ? 'Đã phát hành' : ticket.status}</p><p className="text-xs break-all">Mã vé: {ticket.ticketId}</p>
           <TicketQr ticket={ticket} size={256} />
           {ticket.status === 'ISSUED' && <button disabled={Boolean(resending)} onClick={() => resend(ticket.ticketId)} className="text-indigo-700 underline">{resending === ticket.ticketId ? 'Đang gửi…' : 'Gửi lại email vé'}</button>}
         </article>)}

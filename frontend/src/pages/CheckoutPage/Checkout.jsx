@@ -4,6 +4,7 @@ import Header from '../../components/layout/Header';
 import Footer from '../../components/layout/Footer';
 import { eventService } from '../../services/eventService';
 import { paymentService, validatePayment } from '../../services/paymentService';
+import { buyerDetail, createPaymentMessage, methodLabel, MOCK_NOTICE, normalizeMethods } from '../../utils/paymentPresentation';
 import { ticketService } from '../../services/ticketService';
 import { formatCents } from '../../utils/eventPresentation';
 
@@ -19,6 +20,7 @@ export default function Checkout() {
   const [attempt, setAttempt] = useState(0), [resource, setResource] = useState(null);
   const [now, setNow] = useState(Date.now), [paying, setPaying] = useState(false), [payError, setPayError] = useState('');
   const [cancelling, setCancelling] = useState(false), [cancelError, setCancelError] = useState('');
+  const [methods, setMethods] = useState(null), [method, setMethod] = useState('');
   const locked = useRef(false), paymentController = useRef(null), prevTimeLeft = useRef(null);
   const key = `${reservationId}:${idsKey}:${attempt}`;
   useEffect(() => {
@@ -56,6 +58,14 @@ export default function Checkout() {
     }
     void load(); return () => controller.abort();
   }, [reservationId, idsKey, key]);
+  // The methods this account may start are decided by the server; the client only chooses among them.
+  useEffect(() => {
+    const controller = new AbortController();
+    paymentService.getCapabilities({ signal: controller.signal })
+      .then((capabilities) => { if (!controller.signal.aborted) { const list = normalizeMethods(capabilities); setMethods(list); setMethod((value) => (list.some((m) => m.code === value) ? value : list[0]?.code || '')); } })
+      .catch(() => { if (!controller.signal.aborted) setMethods(null); }); // unknown: the server still validates whatever is sent
+    return () => controller.abort();
+  }, [attempt]);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => { clearInterval(timer); paymentController.current?.abort(); };
@@ -78,7 +88,8 @@ export default function Checkout() {
   const failedPayment = payment?.status === 'FAILED';
   const completedPayment = payment?.status === 'COMPLETED';
   const expiredWithoutPayment = reserved && timeLeft === 0 && !payment && !paymentLookupError;
-  const canPay = reserved && !paymentLookupError && !failedPayment && !completedPayment && (timeLeft > 0 || (pendingPayment && timeLeft > 0));
+  const noMethodAvailable = Array.isArray(methods) && methods.length === 0 && !payment && reservation?.totalCents > 0;
+  const canPay = reserved && !noMethodAvailable && !paymentLookupError && !failedPayment && !completedPayment && (timeLeft > 0 || (pendingPayment && timeLeft > 0));
   const discountCents = location.state?.amountCents === reservation?.totalCents && Number.isSafeInteger(location.state?.discountCents) && location.state.discountCents >= 0 ? location.state.discountCents : null;
   useEffect(() => {
     if (!current || current.error) {
@@ -137,7 +148,8 @@ export default function Checkout() {
     locked.current = true; setPaying(true); setPayError('');
     const controller = new AbortController(); paymentController.current = controller;
     try {
-      const result = validatePayment(await paymentService.createPaymentRequest(reservationId, null, { signal: controller.signal }), reservationId);
+      const chosen = !payment && reservation?.totalCents > 0 && method ? method : null;
+      const result = validatePayment(await paymentService.createPaymentRequest(reservationId, null, { signal: controller.signal, method: chosen }), reservationId);
       if (controller.signal.aborted) return;
       const state = { reservationId, payment: result, tickets, eventName: event?.name, venue: event?.venue, expiresAt: Number.isFinite(deadline) ? new Date(deadline).toISOString() : null };
       if (result.status === 'PENDING' && result.paymentUrl && result.txnRef) navigate('/payment-gateway', { state: { ...state, ...result, quantity: tickets.length } });
@@ -147,7 +159,7 @@ export default function Checkout() {
         navigate(`/payment/result?${params}`, { state });
       }
     } catch (failure) {
-      if (!controller.signal.aborted) setPayError(`${failure.message || 'Chưa xác nhận được thanh toán.'} Kiểm tra lại giao dịch trước khi đặt vé khác.`);
+      if (!controller.signal.aborted) setPayError(createPaymentMessage(failure));
     } finally { locked.current = false; if (!controller.signal.aborted) setPaying(false); }
   }
   return <div className="min-h-screen bg-[#F8FAFC] text-slate-800 flex flex-col"><Header />
@@ -176,9 +188,9 @@ export default function Checkout() {
           </section>}
           {reserved && !paymentLookupError && !failedPayment && (
             pendingPayment && timeLeft === 0 ? (
-              <section className="rounded-2xl p-5 border bg-amber-50 border-amber-200 space-y-2">
-                <h2 className="font-bold">Giao dịch đang chờ xác nhận</h2>
-                <p className="text-sm">Giao dịch đã được khởi tạo và đang chờ máy chủ xác nhận kết quả. Vui lòng kiểm tra trạng thái trước khi đặt vé mới.</p>
+              <section role="status" className="rounded-2xl p-5 border bg-amber-50 border-amber-200 space-y-2">
+                <h2 className="font-bold">{buyerDetail(payment).title}</h2>
+                <p className="text-sm">{buyerDetail(payment).message}</p>
               </section>
             ) : expiredWithoutPayment ? (
               <section className="rounded-2xl p-5 border bg-amber-50 border-amber-200 space-y-2">
@@ -187,20 +199,27 @@ export default function Checkout() {
               </section>
             ) : (
               <section className={`rounded-2xl p-5 border ${timeLeft > 0 ? 'bg-rose-50 border-rose-200' : 'bg-amber-50 border-amber-200'}`}>
-                <h2 className="font-bold">{pendingPayment ? 'Giao dịch đang chờ xác nhận' : 'Thời gian giữ chỗ còn lại'}</h2>
+                <h2 className="font-bold">{pendingPayment ? buyerDetail(payment).title : 'Thời gian giữ chỗ còn lại'}</h2>
                 <p className="text-2xl font-bold font-mono" aria-label="Thời gian giữ chỗ">{countdown(timeLeft)}</p>
-                <p className="text-sm">{pendingPayment ? 'Kiểm tra giao dịch hiện tại trước khi đặt lại vé. Giao dịch đang xử lý được máy chủ đối soát riêng.' : `Hoàn tất trước ${dateTime(new Date(deadline).toISOString())}.`}</p>
+                <p className="text-sm">{pendingPayment ? buyerDetail(payment).message : `Hoàn tất trước ${dateTime(new Date(deadline).toISOString())}.`}</p>
               </section>
             )
           )}
           {(failedPayment || cancelled) && <section role="alert" className="rounded-2xl p-5 border bg-rose-50 border-rose-200 space-y-2">
             <h2 className="font-bold text-rose-900">{cancelled ? 'Đơn đã bị hủy' : 'Giao dịch thanh toán không thành công'}</h2>
-            <p className="text-sm text-rose-800">{payment?.failureReason || (cancelled ? 'Đơn đặt chỗ này đã bị hủy.' : 'Giao dịch trước đó chưa thành công. Bạn có thể quay lại sự kiện để đặt vé mới.')}</p>
+            <p className="text-sm text-rose-800">{cancelled ? 'Đơn đặt chỗ này đã bị hủy.' : buyerDetail(payment).message}</p>
           </section>}
           {!reserved && !cancelled && !failedPayment && <p role="status">{issued ? 'Vé đã được phát hành. Bạn có thể xem QR tại Vé của tôi.' : 'Đơn này không còn ở trạng thái chờ thanh toán. Hãy kiểm tra vé và giao dịch hiện tại.'}</p>}
           {cancelError && <p role="alert" className="bg-rose-50 text-rose-800 rounded-2xl p-4">{cancelError}</p>}
           {detail?.status === 'AWAITING_ISSUANCE' && <p role="status" className="bg-amber-50 text-amber-900 rounded-2xl p-4">Đã nhận thanh toán, vé đang được phát hành. Đơn này không thể hủy.</p>}
           {detail?.status === 'REFUND_REQUIRED_UNRELEASED' && <p role="status" className="bg-amber-50 text-amber-900 rounded-2xl p-4">Sự kiện không thể thực hiện đơn này. Khoản đã thanh toán sẽ được hoàn lại theo quy trình hoàn tiền.</p>}
+          {noMethodAvailable && reserved && <p role="status" className="bg-amber-50 text-amber-900 rounded-2xl p-4">Hiện chưa có phương thức thanh toán khả dụng. Chỗ của bạn vẫn được giữ trong thời gian còn lại; vui lòng thử lại sau.</p>}
+          {canPay && !payment && reservation?.totalCents > 0 && Array.isArray(methods) && methods.length > 1 && <fieldset className="rounded-2xl border border-slate-200 p-4 space-y-2" disabled={paying}>
+            <legend className="px-2 text-sm font-bold">Phương thức thanh toán</legend>
+            {methods.map((m) => <label key={m.code} className="flex items-center gap-3 text-sm"><input type="radio" name="payment-method" value={m.code} checked={method === m.code} onChange={() => setMethod(m.code)} />{methodLabel(m.code)}{m.purpose === 'TEST' && <span className="text-xs text-amber-700">(kiểm thử)</span>}</label>)}
+          </fieldset>}
+          {canPay && !payment && reservation?.totalCents > 0 && Array.isArray(methods) && methods.length === 1 && <p className="text-sm text-slate-600">Phương thức thanh toán: <strong>{methodLabel(methods[0].code)}</strong></p>}
+          {canPay && !payment && reservation?.totalCents > 0 && method === 'MOCK' && <p role="note" data-testid="mock-payment-notice" className="rounded-2xl border border-amber-300 bg-amber-50 text-amber-900 p-4 text-sm font-semibold">{MOCK_NOTICE}</p>}
           {payError && <p role="alert" className="bg-rose-50 text-rose-800 rounded-2xl p-4">{payError}</p>}
           <div className="flex flex-wrap gap-4 items-center"><Link to="/my-tickets" className="px-5 py-3 bg-white border rounded-xl">Vé của tôi</Link>
             {reserved && pendingPayment && timeLeft === 0 && (

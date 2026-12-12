@@ -3,7 +3,7 @@
  (Postgres 5436/5437, Kafka 9092). Secrets are read from the git-ignored root .env and passed to the
  child processes via environment variables only; nothing is printed.
  Email safety: a local SMTP sink (dev-mail-capture.mjs) is always started first and the services are
- pointed at it, so no real email can be sent. Payments use the MOCK provider.
+ pointed at it, so no real email can be sent. Payment capabilities (MOCK / VNPay Sandbox) follow the .env switches.
  Usage: .\scripts\start-local.ps1 [-Services mail,identity,ticketing,web]   Logs: output\local-runtime\
 #>
 param([string[]]$Services = @("mail","identity","ticketing","web"))
@@ -44,12 +44,20 @@ if ($Services -contains "ticketing") {
         SPRING_DATASOURCE_URL="jdbc:postgresql://localhost:5437/ticketing_platform"; SPRING_DATASOURCE_PASSWORD=(Need "TICKETING_DB_PASSWORD")
         SECURITY_INTERNAL_AUTHORITY_SHARED_SECRET=(Need "INTERNAL_AUTHORITY_SHARED_SECRET"); SPRING_KAFKA_BOOTSTRAP_SERVERS="localhost:9092"
         SECURITY_JWT_JWK_SET_URI="http://localhost:8087/.well-known/jwks.json"; SECURITY_CURRENT_AUTHORITY_BASE_URL="http://localhost:8087"
-        TICKETING_PAYMENT_PROVIDER="mock"; CORS_ALLOWED_ORIGINS="http://localhost:5173"; FRONTEND_BASE_URL="http://localhost:5173"
+        CORS_ALLOWED_ORIGINS="http://localhost:5173"; FRONTEND_BASE_URL="http://localhost:5173"
         # Object storage (RustFS container "object-storage", loopback 9000); least-privilege application credentials only.
         OBJECT_STORAGE_ENDPOINT="http://localhost:9000"; OBJECT_STORAGE_APP_ACCESS_KEY=(Need "OBJECT_STORAGE_APP_ACCESS_KEY"); OBJECT_STORAGE_APP_SECRET_KEY=(Need "OBJECT_STORAGE_APP_SECRET_KEY")
         TICKETING_PAYMENT_ALLOW_FORCE_OUTCOME=$(if ($cfg["TICKETING_PAYMENT_ALLOW_FORCE_OUTCOME"]) { $cfg["TICKETING_PAYMENT_ALLOW_FORCE_OUTCOME"] } else { "false" })
     } + $mail
-    Start-Svc "ticketing" (Join-Path $root "backend\ticketing-platform") "cmd.exe" @("/c",".\mvnw.cmd -B -ntp -q spring-boot:run") $e
+    # Payment capabilities and VNPay merchant values come from the ignored .env (never printed); unset keys keep code defaults.
+    foreach ($k in 'TICKETING_PAYMENT_MOCK_ENABLED','TICKETING_PAYMENT_MOCK_CUSTOMER_CHECKOUT_ENABLED','TICKETING_PAYMENT_MOCK_AUTHORIZED_ACCOUNTS','TICKETING_PAYMENT_VNPAY_ENABLED','TICKETING_PAYMENT_VNPAY_INITIATION_ENABLED','TICKETING_PAYMENT_VNPAY_RECOVERY_ENABLED','TICKETING_PAYMENT_VNPAY_REFUND_ENABLED','TICKETING_PAYMENT_VNPAY_ENVIRONMENT','VNPAY_TMN_CODE','VNPAY_HASH_SECRET','VNPAY_RETURN_URL','VNPAY_PAY_URL','VNPAY_API_URL') {
+        if ($cfg[$k]) { $e[$k] = $cfg[$k] }
+    }
+    # Optional dedicated JVM truststore (JDK cacerts + extra public CA roots, e.g. Sectigo R46 needed for sandbox.vnpayment.vn on older JDK builds). Public certificates only; the file is git-ignored.
+    $trust = (Join-Path $root "output\local-runtime\ticketing-truststore.jks") -replace '\\','/'
+    $mvnArgs = "-B -ntp -q spring-boot:run"
+    if (Test-Path $trust) { $mvnArgs += " `"-Dspring-boot.run.jvmArguments=-Djavax.net.ssl.trustStore=$trust -Djavax.net.ssl.trustStorePassword=changeit`"" }
+    Start-Svc "ticketing" (Join-Path $root "backend\ticketing-platform") "cmd.exe" @("/c",".\mvnw.cmd $mvnArgs") $e
 }
 if ($Services -contains "web") {
     Start-Svc "web" (Join-Path $root "frontend") "cmd.exe" @("/c","npm run dev -- --host localhost --port 5173") @{

@@ -78,6 +78,7 @@ async function setup(page, options = {}) {
       if (!entry) return route.fulfill({ status: 404, json: {} });
       entry.status = 'CANCELLED'; return route.fulfill({ json: entry });
     }
+    if (path === '/api/payment/capabilities') return route.fulfill(options.capabilities ? { json: options.capabilities } : { status: 404, json: {} });
     if (path === '/api/payment/requests' && req.method() === 'POST') {
       if (options.payError) return route.fulfill(options.payError);
       state.payment ||= { paymentRequestId: '55555555-5555-4555-8555-555555555555', reservationId, status: 'COMPLETED', provider: state.tickets.reduce((sum, t) => sum + t.priceCents, 0) === 0 ? 'FREE' : 'MOCK', amountCents: state.tickets.reduce((sum, t) => sum + t.priceCents, 0) };
@@ -158,7 +159,7 @@ for (const backendStatus of ['PENDING', 'FAILED', 'REFUND_REQUIRED', 'REFUNDED']
   test(`callback query cannot override backend ${backendStatus}`, async ({ page }) => {
     await setup(page, { payment: { paymentRequestId: 'payment', reservationId, provider: 'VNPAY', amountCents: 10000000, status: backendStatus, txnRef: 'buyer-txn' } });
     await page.goto('/payment/result?vnp_TxnRef=buyer-txn&vnp_ResponseCode=00');
-    await expect(page.getByRole('heading', { name: /Giao dịch|Thanh toán không thành công/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Giao dịch|Thanh toán không thành công|Đang chờ bạn thanh toán/ })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Thanh toán thành công!', exact: true })).toHaveCount(0);
     await expect(page.getByRole('img', { name: /^QR vé / })).toHaveCount(0);
   });
@@ -282,7 +283,7 @@ test('checkout refreshes once on countdown expiry and handles missing vs pending
     payment: { paymentRequestId: 'payment', reservationId, provider: 'VNPAY', status: 'PENDING', amountCents: 10000000, txnRef: 'pending-txn' },
   });
   await page.goto(`/checkout/${reservationId}`);
-  await expect(page.getByRole('heading', { name: 'Giao dịch đang chờ xác nhận', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Đang chờ bạn thanh toán', exact: true })).toBeVisible();
   await expect(page.getByLabel('Thời gian giữ chỗ')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Tiếp tục giao dịch hiện tại', exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Kiểm tra trạng thái', exact: true })).toHaveAttribute('href', `/payment/result?vnp_TxnRef=pending-txn&reservationId=${reservationId}`);
@@ -555,4 +556,23 @@ test('W-26 the server clock is re-synced when the tab becomes visible and every 
   const afterVisible = reads();
   await page.clock.fastForward(61000);
   await expect.poll(reads).toBeGreaterThan(afterVisible);
+});
+
+test('checkout offers only server-authorized payment methods and sends the selected one', async ({ page }) => {
+  const { calls } = await setup(page, { capabilities: { methods: [{ code: 'VNPAY', environment: 'VNPAY_SANDBOX', purpose: 'CUSTOMER' }] } });
+  await reserve(page);
+  await expect(page.getByText(/mô phỏng/i)).toHaveCount(0);
+  await page.getByRole('button', { name: /Thanh toán ngay/ }).click();
+  await expect.poll(() => calls.some(call => call.path === '/api/payment/requests' && call.method === 'POST')).toBe(true);
+  expect(calls.find(call => call.path === '/api/payment/requests' && call.method === 'POST').body.method).toBe('VNPAY');
+});
+
+test('an authorized test account can pick MOCK; a direct MOCK rejection shows a friendly message', async ({ page }) => {
+  const { calls } = await setup(page, { capabilities: { methods: [{ code: 'VNPAY', environment: 'VNPAY_SANDBOX', purpose: 'CUSTOMER' }, { code: 'MOCK', environment: 'MOCK_SIMULATED', purpose: 'TEST' }] }, payError: { status: 403, json: { message: 'PaymentMethodForbiddenException internal' } } });
+  await reserve(page);
+  await page.getByRole('radio', { name: /mô phỏng/i }).check();
+  await page.getByRole('button', { name: /Thanh toán ngay/ }).click();
+  await expect(page.getByRole('alert')).toContainText('không được dùng phương thức thanh toán này');
+  await expect(page.getByText('PaymentMethodForbiddenException')).toHaveCount(0);
+  expect(calls.find(call => call.path === '/api/payment/requests' && call.method === 'POST').body.method).toBe('MOCK');
 });
