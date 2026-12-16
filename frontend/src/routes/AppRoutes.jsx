@@ -20,6 +20,7 @@ import MyTickets from "../pages/MyTicketsPage/MyTickets";
 
 const Checkin = lazy(() => import("../pages/CheckinPage/Checkin"));
 const AdminUsers = lazy(() => import("../pages/AdminUsersPage/AdminUsers"));
+const AdmissionHistory = lazy(() => import("../pages/AdmissionHistoryPage/AdmissionHistory"));
 const AdminDevices = lazy(() => import("../pages/AdminDevicesPage/AdminDevices"));
 const AdminPayments = lazy(() => import("../pages/AdminPaymentsPage/AdminPayments"));
 
@@ -38,9 +39,10 @@ export default function AppRoutes() {
       <Route path="/events/:eventId" element={<EventDetail />} />
       <Route path="/event/:eventId" element={<EventDetail />} />
       <Route path="/checkin" element={<Suspense fallback={<p role="status">Đang mở màn soát vé…</p>}><Checkin /></Suspense>} />
+      <Route path="/scanner" element={<Suspense fallback={<p role="status">Đang mở màn soát vé…</p>}><Checkin /></Suspense>} />
       <Route path="/admin" element={<PrivateRoute roles={['ADMIN']}><Navigate to="/admin/users" replace /></PrivateRoute>} />
       <Route path="/admin/users" element={<PrivateRoute roles={['ADMIN']}><Suspense fallback={<p role="status">Đang mở quản trị người dùng…</p>}><AdminUsers /></Suspense></PrivateRoute>} />
-      <Route path="/admin/devices" element={<PrivateRoute roles={['ADMIN']}><Suspense fallback={<p role="status">Đang mở quản trị thiết bị…</p>}><AdminDevices /></Suspense></PrivateRoute>} />
+      <Route path="/admin/devices" element={<PrivateRoute roles={['ADMIN', 'ORGANIZER']}><Suspense fallback={<p role="status">Đang mở quản trị thiết bị…</p>}><AdminDevices /></Suspense></PrivateRoute>} />
       <Route path="/admin/payments" element={<PrivateRoute roles={['ADMIN']}><Suspense fallback={<p role="status">Đang mở quản trị thanh toán…</p>}><AdminPayments /></Suspense></PrivateRoute>} />
       {import.meta.env.DEV && <Route path="/admin/payments/preview" element={<Suspense fallback={<p role="status">Đang mở bản xem thử…</p>}><AdminPayments preview /></Suspense>} />}
       {import.meta.env.DEV && <Route path="/admin/devices/preview" element={<Suspense fallback={<p role="status">Đang mở bản xem thử…</p>}><AdminDevices preview /></Suspense>} />}
@@ -56,6 +58,7 @@ export default function AppRoutes() {
       {import.meta.env.DEV && (
         <Route path="/manage/preview" element={<ManageEvents preview />} />
       )}
+      <Route path="/manage/events/:eventId/admissions" element={<PrivateRoute roles={['ADMIN', 'ORGANIZER']}><Suspense fallback={<p role="status">Đang mở lịch sử soát vé…</p>}><AdmissionHistory /></Suspense></PrivateRoute>} />
       <Route path="/manage/events/:eventId" element={<PrivateRoute roles={['ADMIN', 'ORGANIZER']}><EventManagement /></PrivateRoute>} />
       {import.meta.env.DEV && <Route path="/manage/preview/events/:eventId" element={<EventManagement preview />} />}
       {/* Public catalog: the API serves published events to anonymous visitors. */}

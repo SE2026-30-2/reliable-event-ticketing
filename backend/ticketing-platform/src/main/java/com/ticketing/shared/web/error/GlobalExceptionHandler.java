@@ -63,6 +63,14 @@ public class GlobalExceptionHandler {
                 .body(ErrorResponse.of(HttpStatus.NOT_FOUND, ex.getMessage()));
     }
 
+    /** FR-CHK-09 / PD-13: protocol conflict; the body never mentions the earlier record's ticket or outcome. */
+    @ExceptionHandler(com.ticketing.checkin.domain.exception.CheckinRequestConflictException.class)
+    public ResponseEntity<ErrorResponse> handleCheckinConflict(com.ticketing.checkin.domain.exception.CheckinRequestConflictException ex) {
+        log.warn("Check-in request identity conflict");
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ErrorResponse.of(HttpStatus.CONFLICT, ex.getMessage(), "CHECKIN_REQUEST_CONFLICT"));
+    }
+
     @ExceptionHandler(TicketTypeSoldOutException.class)
     public ResponseEntity<ErrorResponse> handleSoldOut(TicketTypeSoldOutException ex) {
         log.warn("Sold out: {}", ex.getMessage());

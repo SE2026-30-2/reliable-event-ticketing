@@ -54,7 +54,8 @@ public class CheckinController {
                 .map(r -> new SubmitCheckinCommand(deviceKey, r.qrPayload(), r.idempotencyKey(), r.clientCheckinAt()))
                 .toList();
         return submitCheckinUseCase.submitCheckinBatch(commands).stream()
-                .map(record -> responseMapper.response(record, deviceKey))
+                .map(item -> item.error() != null ? CheckinResultResponse.error(item.idempotencyKey(), item.error())
+                        : responseMapper.response(item.record(), deviceKey))
                 .toList();
     }
 }

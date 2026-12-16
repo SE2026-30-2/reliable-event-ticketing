@@ -234,14 +234,14 @@ test('admin creates and revokes only a QA device through screen 17', async ({ pa
 
 test('real signed guest QR is accepted online and rejected as duplicate on second request', async ({ page, request }) => {
   await page.goto('/checkin');
-  await page.getByLabel('API Key thiết bị').fill(device.apiKey);
-  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await expect(page.getByText('Offline ready · Chứng thư đã sẵn sàng')).toBeVisible();
+  await page.getByLabel('Khóa thiết bị').fill(device.apiKey);
+  await page.getByRole('button', { name: 'Kết nối', exact: true }).click();
+  await expect(page.getByTestId('device-session')).toBeVisible();
   await page.getByRole('tab', { name: 'Nhập tay' }).click();
   await page.getByLabel('Nội dung mã QR').fill(guestTicket.qrPayload);
-  await page.getByRole('button', { name: 'Kiểm tra vé →' }).click();
+  await page.getByRole('button', { name: 'Kiểm tra vé', exact: true }).click();
   await expect(page.locator('.ci-feedback')).toContainText('CHO VÀO');
-  await expect(page.locator('.ci-history-list')).toContainText('Đã đối soát');
+  await expect(page.getByTestId('device-history')).toContainText('ACCEPTED');
   const duplicate = await request.post('http://localhost:8091/api/checkin', { headers: { 'X-Device-Key': device.apiKey }, data: { qrPayload: guestTicket.qrPayload, idempotencyKey: crypto.randomUUID(), clientCheckinAt: new Date().toISOString() } });
   const data = await duplicate.json(); expect(duplicate.ok(), JSON.stringify(data)).toBe(true); expect(data.outcome).toBe('DUPLICATE');
 });

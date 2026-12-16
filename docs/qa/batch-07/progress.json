@@ -1,0 +1,39 @@
+{
+  "schema": "batch07-progress/2",
+  "phase": "02",
+  "head": "01ad01f",
+  "status": "IMPLEMENTED_PENDING_TECHNICAL_LEAD_REVIEW",
+  "updated_at_utc": "2026-12-13T09:36:53Z",
+  "tc_counts": {
+    "PASS": 58,
+    "PASS_WITH_LIMITATION": 3
+  },
+  "assertions": 96,
+  "backend_tests": {
+    "passed": 848,
+    "failed": 0,
+    "skipped": 0
+  },
+  "findings": {
+    "F7-01": "CLOSED",
+    "F7-02": "CLOSED",
+    "F7-03": "CLOSED",
+    "F7-04": "CLOSED",
+    "F7-05": "CLOSED",
+    "F7-06": "CLOSED",
+    "F7-07": "CLOSED",
+    "F7-08": "CLOSED",
+    "F7-09": "CLOSED",
+    "F7-10": "CLOSED",
+    "F7-11": "CLOSED",
+    "F7-12": "OPEN_DECISION_GATE",
+    "F7-13": "CLOSED",
+    "F7-14": "CLOSED_WITH_LIMITATION",
+    "F7-15": "CLOSED",
+    "F7-16": "CLOSED"
+  },
+  "migrations_created": [
+    "V19__checkin_idempotency_scoping.sql"
+  ],
+  "git": "nothing staged, committed, tagged or pushed"
+}

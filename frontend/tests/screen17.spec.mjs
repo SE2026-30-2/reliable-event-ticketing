@@ -37,10 +37,19 @@ async function setup(page, options = {}) {
   return calls;
 }
 
-test('requires a session and ADMIN role before requesting global device data', async ({ page }) => {
+test('requires a session; an ORGANIZER is scoped to managed events and never requests the global device list', async ({ page }) => {
   await page.goto('/admin/devices');
   await expect(page).toHaveURL(/\/login$/);
   const calls = await setup(page, { user: { ...user, roles: ['ORGANIZER'] } });
+  await page.goto('/admin/devices');
+  await expect(page.getByRole('heading', { name: 'Thiết bị soát vé của sự kiện bạn quản lý' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Thiết bị toàn cầu/ })).toHaveCount(0);
+  await expect.poll(() => calls.length).toBeGreaterThan(0);
+  expect(calls.every((call) => new URL(call.url).searchParams.has('eventId'))).toBe(true);
+});
+
+test('a plain user cannot reach device administration', async ({ page }) => {
+  const calls = await setup(page, { user: { ...user, roles: ['USER'] } });
   await page.goto('/admin/devices');
   await expect(page.getByRole('heading', { name: 'Không có quyền truy cập' })).toBeVisible();
   expect(calls).toHaveLength(0);

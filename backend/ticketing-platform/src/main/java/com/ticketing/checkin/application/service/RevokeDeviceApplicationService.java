@@ -27,14 +27,15 @@ public class RevokeDeviceApplicationService implements RevokeDeviceUseCase {
 
     private final DeviceRepositoryPort deviceRepositoryPort;
 
+    private final java.time.Clock clock;
+
     @Override
     public CheckinDevice revokeDevice(RevokeDeviceCommand command) {
-        CheckinDevice device = deviceRepositoryPort.findByDeviceId(command.deviceId())
-                .orElseThrow(() -> new DeviceNotFoundException(command.deviceId()));
-        device.setStatus(DeviceStatus.REVOKED);
-        device.setRevokedAt(Instant.now());
-        CheckinDevice saved = deviceRepositoryPort.save(device);
-        log.info("Revoked check-in device {}", saved.getDeviceId());
-        return saved;
+        DeviceRepositoryPort.RevocationOutcome outcome = deviceRepositoryPort.revoke(command.deviceId(), clock.instant());
+        CheckinDevice device = outcome.device();
+        // Structured audit (no durable actor column exists; a revoked_by column needs separate approval - BATCH-07 open issue).
+        log.info("AUDIT device.revoke device={} actor={} previous={} result={} transitioned={} revokedAt={}", device.getDeviceId(),
+                command.actor(), outcome.transitioned() ? "ACTIVE" : "REVOKED", device.getStatus(), outcome.transitioned(), device.getRevokedAt());
+        return device;
     }
 }

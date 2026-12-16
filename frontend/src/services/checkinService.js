@@ -1,85 +1,68 @@
-import { fingerprint, verifyOffline } from './checkinCrypto';
-import { readScans, readSetting, saveScan, saveSetting } from './checkinStore';
+// Online-only scanner client (BATCH-07, D-B07-06). A network failure, timeout, 5xx or malformed answer is NEVER an admission:
+// it yields an `unresolved` result the operator must retry with the SAME logical request (same idempotencyKey + clientCheckinAt)
+// or abandon. Offline verification (checkinCrypto/checkinStore) is intentionally not used here; it is kept for BATCH-08.
+const base = (import.meta.env?.VITE_TICKETING_SERVICE_URL || 'http://localhost:8091').replace(/\/$/, '');
 
-const base = (import.meta.env.VITE_TICKETING_SERVICE_URL || 'http://localhost:8091').replace(/\/$/, '');
-async function request(path, key, body) {
-  const response = await fetch(`${base}${path}`, {
-    method: body ? 'POST' : 'GET',
-    headers: body ? { 'Content-Type': 'application/json', 'X-Device-Key': key } : {},
-    ...(body ? { body: JSON.stringify(body) } : {}),
-    signal: AbortSignal.timeout(12000),
-  });
-  if (!response.ok) throw new Error(`Máy chủ trả lỗi ${response.status}. Lượt quét được giữ lại để thử lại.`);
-  return response.json();
+export const KNOWN_OUTCOMES = ['ACCEPTED', 'DUPLICATE', 'INVALID_SIGNATURE', 'WRONG_EVENT', 'EXPIRED_WINDOW', 'TICKET_VOIDED',
+  'EVENT_CANCELLED', 'EVENT_NOT_ACTIVE', 'DEVICE_NOT_FOUND', 'DEVICE_REVOKED'];
+export const UNRESOLVED_MESSAGE = 'Chưa xác nhận được kết quả soát vé. Không cho phép vào cửa cho đến khi hệ thống xác nhận.';
+export const MAX_QR_LENGTH = 4096;
+
+/** One deliberate scan = one logical request. Retrying must reuse this object unchanged. */
+export function newScanAttempt(payload, now = new Date(), uuid = () => crypto.randomUUID()) {
+  return Object.freeze({ qrPayload: payload, idempotencyKey: uuid(), clientCheckinAt: now.toISOString() });
 }
-// One lock for scanning and flushing, shared across tabs on this browser.
-const locked = (run) => navigator.locks ? navigator.locks.request('eventhub-checkin', run) : Promise.reject(new Error('Trình duyệt cần hỗ trợ Web Locks để soát vé an toàn. Hãy dùng Chrome, Edge hoặc Safari mới.'));
-const bodyOf = ({ qrPayload, idempotencyKey, clientCheckinAt }) => ({ qrPayload, idempotencyKey, clientCheckinAt });
-function confirmed(scan, response) {
-  const outcomes = ['ACCEPTED', 'DUPLICATE', 'INVALID_SIGNATURE', 'WRONG_EVENT', 'EXPIRED_WINDOW', 'TICKET_VOIDED', 'DEVICE_NOT_FOUND', 'DEVICE_REVOKED'];
-  if (!response || !outcomes.includes(response.outcome) || !Number.isFinite(Date.parse(response.serverReceivedAt)) ||
-      (response.outcome === 'ACCEPTED' && (!response.ticketId || !Number.isInteger(response.entryNo) || response.entryNo < 1)) ||
-      (scan.ticketId && response.ticketId && scan.ticketId !== response.ticketId) ||
-      (response.idempotencyKey && response.idempotencyKey !== scan.idempotencyKey)) {
-    throw new Error('Phản hồi soát vé không hợp lệ. Lượt quét vẫn được giữ để thử lại.');
+
+/** Pure: turn an HTTP status + parsed body into a scanner decision. Only a fully validated 2xx body can admit. */
+export function interpretScanResponse(attempt, status, body) {
+  if (status === 409) return { kind: 'conflict' };
+  if (status === 429) return { kind: 'unresolved', reason: 'RATE_LIMITED' };
+  if (status < 200 || status >= 300) return { kind: 'unresolved', reason: `HTTP_${status}` };
+  const valid = body && typeof body === 'object' && KNOWN_OUTCOMES.includes(body.outcome) && !body.error
+    && Number.isFinite(Date.parse(body.serverReceivedAt))
+    && (!body.idempotencyKey || body.idempotencyKey === attempt.idempotencyKey)
+    && (body.outcome !== 'ACCEPTED' || (body.ticketId && Number.isInteger(body.entryNo) && body.entryNo >= 1));
+  if (!valid) return { kind: 'unresolved', reason: 'INVALID_RESPONSE' };
+  return { kind: 'result', result: { ...body, clientCheckinAt: attempt.clientCheckinAt, idempotencyKey: attempt.idempotencyKey } };
+}
+
+async function call(path, key, { method = 'GET', body, timeoutMs = 12000 } = {}) {
+  const headers = { 'X-Device-Key': key };
+  if (body) headers['Content-Type'] = 'application/json';
+  const response = await fetch(`${base}${path}`, { method, headers, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(timeoutMs) });
+  let json = null;
+  try { json = await response.json(); } catch { /* body is optional for error statuses */ }
+  return { status: response.status, json };
+}
+
+export async function submitAttempt(key, attempt) {
+  try {
+    const { status, json } = await call('/api/checkin', key, { method: 'POST', body: { qrPayload: attempt.qrPayload, idempotencyKey: attempt.idempotencyKey, clientCheckinAt: attempt.clientCheckinAt } });
+    return interpretScanResponse(attempt, status, json);
+  } catch {
+    return { kind: 'unresolved', reason: 'NETWORK' };
   }
-  return { ...scan, ticketId: response.ticketId, outcome: response.outcome, detail: response.detail, entryNo: response.entryNo, serverReceivedAt: response.serverReceivedAt, pending: false, localOutcome: scan.outcome, qrPayload: undefined,
-    eventName: response.eventName, holderName: response.holderName, ticketTypeName: response.ticketTypeName, firstCheckinAt: response.firstCheckinAt };
 }
-export async function refreshCertificate() {
-  const jwks = await request('/.well-known/jwks.json');
-  if (!jwks.keys?.some((key) => key.kty === 'RSA')) throw new Error('Máy chủ chưa cung cấp chứng thư RSA.');
-  const cached = { jwks, updatedAt: new Date().toISOString() };
-  await saveSetting('certificate', cached);
-  return cached;
+
+/** Verifies the credential and returns the device's authorised scope; the key is only ever sent as a header. */
+export async function fetchSession(key) {
+  try {
+    const { status, json } = await call('/api/checkin/device/session', key);
+    if (status === 401) return { kind: 'unauthorized' };
+    if (status === 200 && json?.deviceId) return { kind: 'ok', session: json };
+    return { kind: 'unresolved' };
+  } catch { return { kind: 'unresolved' }; }
 }
-export const getCertificate = () => readSetting('certificate');
-export async function historyFor(key) {
-  const device = await fingerprint(key);
-  return (await readScans()).filter((s) => s.device === device).sort((a, b) => b.clientCheckinAt.localeCompare(a.clientCheckinAt));
+
+export async function fetchRecent(key, limit = 20) {
+  try {
+    const { status, json } = await call(`/api/checkin/device/records?limit=${limit}`, key);
+    if (status === 200 && Array.isArray(json)) return { kind: 'ok', rows: json };
+    return { kind: status === 401 ? 'unauthorized' : 'unresolved' };
+  } catch { return { kind: 'unresolved' }; }
 }
-export function submitScan(key, payload, eventId) {
-  return locked(async () => {
-    const device = await fingerprint(key);
-    const certificate = await getCertificate();
-    const verification = await verifyOffline(payload, certificate?.jwks, eventId);
-    const previous = await readScans();
-    const used = previous.filter((s) => s.ticketId === verification.ticketId && s.outcome === 'ACCEPTED');
-    const count = Math.max(0, ...used.filter((s) => !s.pending).map((s) => s.entryNo || 1)) + used.filter((s) => s.pending).length;
-    if (verification.outcome === 'ACCEPTED') {
-      verification.outcome = count >= verification.maxEntries ? 'DUPLICATE' : 'ACCEPTED';
-      verification.entryNo = count + 1;
-      if (previous.some((s) => !s.pending && s.ticketId === verification.ticketId && s.outcome === 'DUPLICATE')) verification.outcome = 'DUPLICATE';
-    }
-    if (previous.some((s) => !s.pending && s.ticketId === verification.ticketId && s.outcome === 'TICKET_VOIDED')) verification.outcome = 'TICKET_VOIDED';
-    const lastDeviceResult = previous.filter((s) => s.device === device && !s.pending).sort((a, b) => b.clientCheckinAt.localeCompare(a.clientCheckinAt))[0];
-    if (['DEVICE_NOT_FOUND', 'DEVICE_REVOKED'].includes(lastDeviceResult?.outcome)) verification.outcome = lastDeviceResult.outcome;
-    let scan = { ...verification, device, qrPayload: payload, idempotencyKey: crypto.randomUUID(), clientCheckinAt: new Date().toISOString(), pending: true };
-    // Persist before making a network request, including invalid attempts.
-    await saveScan(scan);
-    let accepted;
-    if (navigator.onLine) {
-      try {
-        accepted = confirmed(scan, await request('/api/checkin', key, bodyOf(scan)));
-      } catch (error) { scan.networkError = error.message; }
-    }
-    // A storage failure is not a network error: keep the durable pending attempt and surface it.
-    if (accepted) { await saveScan(accepted); return accepted; }
-    return scan;
-  });
-}
-export function syncScans(key) {
-  return locked(async () => {
-    const pending = (await historyFor(key)).filter((s) => s.pending).reverse();
-    let total = 0;
-    for (let i = 0; i < pending.length; i += 100) {
-      const batch = pending.slice(i, i + 100);
-      const responses = await request('/api/checkin/batch', key, batch.map(bodyOf));
-      if (!Array.isArray(responses) || responses.length !== batch.length) throw new Error('Phản hồi đồng bộ không đầy đủ; giữ lại hàng đợi.');
-      const verified = batch.map((scan, index) => confirmed(scan, responses[index]));
-      for (const scan of verified) await saveScan(scan);
-      total += batch.length;
-    }
-    return total;
-  });
+
+/** Remove the credential stored by the pre-BATCH-07 portal (it is now memory-only). Touches that one key only. */
+export function purgeLegacyStoredKey(storage = globalThis.localStorage) {
+  try { storage?.removeItem('eventhub-device-key'); } catch { /* storage may be unavailable */ }
 }

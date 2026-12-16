@@ -45,6 +45,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final boolean trustForwardedFor;
     private final ObjectMapper objectMapper;
     private final RateLimiter rateLimiter;
+    /** BATCH-07 (F7-11): per device-credential bucket plus a generous per-IP bucket (many gates may share one NAT). Configuration-driven. */
+    private final int checkinDevicePerWindow;
+    private final int checkinIpPerWindow;
 
     @Autowired
     public RateLimitFilter(
@@ -55,13 +58,17 @@ public class RateLimitFilter extends OncePerRequestFilter {
             @Value("${ticketing.rate-limit.waitlist-per-window:10}") int waitlistPerWindow,
             @Value("${ticketing.rate-limit.trust-forwarded-for:false}") boolean trustForwardedFor,
             ObjectMapper objectMapper,
-            RateLimiter rateLimiter) {
+            RateLimiter rateLimiter,
+            @Value("${ticketing.rate-limit.checkin-device-per-window:300}") int checkinDevicePerWindow,
+            @Value("${ticketing.rate-limit.checkin-ip-per-window:1500}") int checkinIpPerWindow) {
         this.rules = List.of(
                 new Rule(HttpMethod.POST, "/api/ticket-types/*/reservations", "reserve", reservationsPerWindow),
                 new Rule(HttpMethod.POST, "/api/payment/requests", "pay", paymentsPerWindow),
                 new Rule(HttpMethod.POST, "/api/ticket/*/resend", "resend", resendsPerWindow),
                 new Rule(HttpMethod.POST, "/api/ticket/*/transfer", "transfer", transfersPerWindow),
                 new Rule(HttpMethod.POST, "/api/ticket-types/*/waitlist", "waitlist", waitlistPerWindow));
+        this.checkinDevicePerWindow = checkinDevicePerWindow;
+        this.checkinIpPerWindow = checkinIpPerWindow;
         this.trustForwardedFor = trustForwardedFor;
         this.objectMapper = objectMapper;
         this.rateLimiter = rateLimiter;
@@ -71,12 +78,17 @@ public class RateLimitFilter extends OncePerRequestFilter {
     RateLimitFilter(int reservationsPerWindow, int paymentsPerWindow, int resendsPerWindow, long windowSeconds,
                     boolean trustForwardedFor, ObjectMapper objectMapper, Clock clock) {
         this(reservationsPerWindow, paymentsPerWindow, resendsPerWindow, 5, 10, trustForwardedFor, objectMapper,
-                new InMemoryRateLimiter(windowSeconds * 1000L, clock));
+                new InMemoryRateLimiter(windowSeconds * 1000L, clock), 300, 1500);
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
+        RateLimiter.Decision checkinDecision = checkinDecision(request);
+        if (checkinDecision != null && !checkinDecision.allowed()) {
+            reject(response, checkinDecision);
+            return;
+        }
         Rule rule = matchingRule(request);
         if (rule == null) {
             chain.doFilter(request, response);
@@ -87,11 +99,45 @@ public class RateLimitFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
+        reject(response, decision);
+    }
+
+    private void reject(HttpServletResponse response, RateLimiter.Decision decision) throws IOException {
         response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
         response.setHeader("Retry-After", String.valueOf(decision.retryAfterSeconds()));
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         objectMapper.writeValue(response.getWriter(),
-                ErrorResponse.of(HttpStatus.TOO_MANY_REQUESTS, "Too many requests - please try again later"));
+                ErrorResponse.of(HttpStatus.TOO_MANY_REQUESTS, "Too many requests - please try again later", "RATE_LIMITED"));
+    }
+
+    /** Check-in (scan, batch and the device session/records reads): the credential bucket and the IP bucket are both consumed; replay is counted like any request. */
+    private RateLimiter.Decision checkinDecision(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        boolean scan = HttpMethod.POST.matches(request.getMethod()) && (uri.equals("/api/checkin") || uri.equals("/api/checkin/batch"));
+        // The scanner's credential-authenticated reads share the budget so the key cannot be probed through them either.
+        boolean deviceRead = HttpMethod.GET.matches(request.getMethod()) && (uri.equals("/api/checkin/device/session") || uri.equals("/api/checkin/device/records"));
+        if (!scan && !deviceRead) {
+            return null;
+        }
+        RateLimiter.Decision ip = rateLimiter.tryAcquire("checkin-ip|" + clientIp(request), checkinIpPerWindow);
+        if (!ip.allowed()) {
+            return ip;
+        }
+        String key = request.getHeader("X-Device-Key");
+        if (key == null || key.isBlank()) {
+            return ip;
+        }
+        // Hash only: the raw credential never becomes a map key or appears in logs.
+        return rateLimiter.tryAcquire("checkin-device|" + sha256(key), checkinDevicePerWindow);
+    }
+
+    private static String sha256(String value) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private Rule matchingRule(HttpServletRequest request) {

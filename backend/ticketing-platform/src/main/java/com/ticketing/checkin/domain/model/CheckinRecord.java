@@ -45,4 +45,6 @@ public class CheckinRecord {
     private Instant createdAt;
     /** Which entry this ACCEPTED scan was (1 for a single-use ticket); null for every other outcome. */
     private Integer entryNo;
+    /** SHA-256 hex of the canonical logical request; null for historical rows (V19). */
+    private String requestFingerprint;
 }

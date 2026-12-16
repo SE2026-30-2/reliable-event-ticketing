@@ -7,6 +7,7 @@ import com.ticketing.checkin.web.dto.CheckinResultResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
@@ -14,6 +15,7 @@ public class CheckinResponseMapper {
     private final JdbcTemplate jdbc;
     private final ApiKeyHasher hasher;
 
+    @Transactional(readOnly = true)
     public CheckinResultResponse response(CheckinRecord record, String deviceKey) {
         if (deviceKey == null || record.getTicketId() == null || record.getDeviceId() == null ||
                 record.getOutcome() == CheckinOutcome.DEVICE_NOT_FOUND || record.getOutcome() == CheckinOutcome.DEVICE_REVOKED ||
@@ -31,7 +33,7 @@ public class CheckinResponseMapper {
             WHERE t.ticket_id = ?
             """, (rs, i) -> new CheckinResultResponse(record.getTicketId(), record.getOutcome().name(), record.getDetail(),
                 record.getServerReceivedAt(), record.getEntryNo(), record.getIdempotencyKey(), rs.getString("event_name"),
-                rs.getString("holder_name"), rs.getString("type_name"), rs.getTimestamp("first_at") == null ? null : rs.getTimestamp("first_at").toInstant()),
+                rs.getString("holder_name"), rs.getString("type_name"), rs.getTimestamp("first_at") == null ? null : rs.getTimestamp("first_at").toInstant(), null),
                 record.getDeviceId(), hasher.hash(deviceKey), record.getTicketId())
                 .stream().findFirst().orElseGet(() -> CheckinResultResponse.from(record));
     }

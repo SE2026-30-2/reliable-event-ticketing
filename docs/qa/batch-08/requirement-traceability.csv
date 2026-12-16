@@ -1,0 +1,26 @@
+requirement,source,design_doc,adr_or_rule,test_ids,status
+FR-CHK-06,docs/ba/03-SRS.md:65,"04,24,25",ADR-B08-01/02/03/04,TC-CHK-06-01..07,DESIGNED_NOT_APPROVED / NOT_EXECUTED
+FR-CHK-07,docs/ba/03-SRS.md:66,"10,24,28",ADR-B08-01; sync rules 1-10,TC-CHK-07-01..05,DESIGNED_NOT_APPROVED / NOT_EXECUTED
+BRule-012,04-Business-Rules.md:18,24,R1-R5,"TC-CHK-06-*,07-*",DESIGNED
+PD-04,20-Policy-Decisions.md:12,"04,25",ADR-B08-02,TC-CHK-06-04..07,DESIGNED
+PD-05,20-Policy-Decisions.md:13,"24,25","R2, ADR-B08-04, CP-B08-01","TC-CHK-07-03,04",DESIGNED; gap CP-B08-01
+NFR-06,03-SRS.md:90,"27,28","queue state machine, CP-B08-03","FS-QUE-*, FS-SYNC-*",DESIGNED; limitation
+NFR-09,03-SRS.md:93,25,ADR-B08-03,FS-CRY-*,DESIGNED
+AC-CHK-06-01,06-Acceptance.md:583,"24,27","provisional label, commit-before-display",TC-CHK-06-01,DESIGNED
+AC-CHK-06-02,06-Acceptance.md:584,25,unknown kid/bad sig,TC-CHK-06-02,DESIGNED
+AC-CHK-06-03,06-Acceptance.md:585,27,legacy store inspection,TC-CHK-06-03,DESIGNED
+AC-CHK-06-04,06-Acceptance.md:586,25,no designation => no provisional,TC-CHK-06-04,DESIGNED
+AC-CHK-06-05,06-Acceptance.md:587,25,no self-designation,TC-CHK-06-05,DESIGNED
+AC-CHK-06-06,06-Acceptance.md:588,25,handover requires closure,TC-CHK-06-06,DESIGNED
+AC-CHK-06-07,06-Acceptance.md:589,25,clock/key/cancel/revocation fail-closed,TC-CHK-06-07,DESIGNED
+AC-CHK-07-01,06-Acceptance.md:596,28,per-item ack,TC-CHK-07-01,DESIGNED
+AC-CHK-07-02,06-Acceptance.md:597,28,replay rule 4,TC-CHK-07-02,DESIGNED
+AC-CHK-07-03,06-Acceptance.md:598,24,table 4.2,TC-CHK-07-03,DESIGNED
+AC-CHK-07-04,06-Acceptance.md:599,"24,25",table 4.1 row 3,TC-CHK-07-04,DESIGNED
+AC-CHK-07-05,06-Acceptance.md:600,24,table 4.2,TC-CHK-07-05,DESIGNED
+CP-B08-01,doc 31 s5 / doc 32,32,"INV-FIN-1..4, GAP-1..3",TC-B08-P2-FIN-01..07,ACCEPTED_CLARIFICATION; D-15 preserved; no BA mutation
+CP-B08-02,doc 31 s5,"31,33","W_max, unique non-CLOSED designation","TC-CHK-01-06, TC-CHK-06-06",DIRECTION_ACCEPTED subject to exact BA compatibility; BA unchanged
+CP-B08-03,doc 31 s5,"27,31",storage-loss wording,"TC-B08-S04, TC-B08-P2-IDB-04",UNDER_REVIEW: clarification vs material reduction; BA change NOT authorized
+CP-B08-04,doc 31 s5,-,withdrawn (prototype only),TC-B08-S38,WITHDRAWN (accepted)
+AC-CHK-01-06,06-Acceptance.md:515,31,state model 4.1,"TC-CHK-01-06, TC-B08-P2-AUT-01",DESIGNED
+AC-CHK-01-07,06-Acceptance.md:516,"31,33",activation/provisioning before offline,TC-CHK-01-07,DESIGNED

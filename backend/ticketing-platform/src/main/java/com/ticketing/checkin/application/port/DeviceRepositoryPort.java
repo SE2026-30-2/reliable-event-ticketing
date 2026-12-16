@@ -16,4 +16,20 @@ public interface DeviceRepositoryPort {
     List<CheckinDevice> findAll();
 
     List<CheckinDevice> findByEventId(UUID eventId);
+
+    /**
+     * Narrow, monotonic, throttled activity update: writes {@code last_seen_at} only (never status, revoked_at, event, hash or
+     * owner), so a concurrent revocation can never be overwritten. Autocommit, taken outside any admission lock.
+     */
+    void touchLastSeen(UUID deviceId, java.time.Instant seenAt, java.time.Duration minInterval);
+
+    /**
+     * Atomic ACTIVE -> REVOKED (single {@code UPDATE ... WHERE status='ACTIVE'}); it takes the row's exclusive lock, which waits
+     * for in-flight admissions holding the shared L7 lock. Returns the current row; {@code transitioned} tells whether this call
+     * performed the transition (a retry returns the original revoked_at untouched).
+     */
+    RevocationOutcome revoke(UUID deviceId, java.time.Instant at);
+
+    record RevocationOutcome(CheckinDevice device, boolean transitioned) {
+    }
 }

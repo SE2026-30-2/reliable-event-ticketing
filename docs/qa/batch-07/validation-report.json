@@ -1,0 +1,78 @@
+{
+  "schema": "batch07-validation/2",
+  "scope": "STRUCTURAL INTEGRITY + traceability only - not an acceptance decision",
+  "generated_at_utc": "2026-12-13T09:36:53Z",
+  "checks": [
+    {
+      "check": "every assertion -> existing TC",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "every TC -> existing AC",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "assertion ids unique",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "TC ids unique and all have a result row",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "38 AC, 24 primary",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "no TC marked PASS without executed evidence path",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "PASS_WITH_LIMITATION rows carry a limitation",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "no failing or not-executed TC",
+      "result": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "16 findings each with disposition + root cause + tests",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "all primary ACs closed or closed with limitation",
+      "result": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "migrations V1..V19 only; V19 present",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "V1-V18 unmodified",
+      "result": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "BA baseline unchanged",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "no secrets pattern in committed-candidate files",
+      "result": "PASS",
+      "detail": "see 24-Test-Isolation-and-Evidence.md (manual grep audit)"
+    }
+  ],
+  "failed": []
+}

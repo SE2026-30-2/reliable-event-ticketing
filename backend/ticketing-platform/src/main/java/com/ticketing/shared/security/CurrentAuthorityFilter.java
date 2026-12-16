@@ -43,6 +43,7 @@ public class CurrentAuthorityFilter extends OncePerRequestFilter {
             path("PATCH", "/api/checkin/devices/*/revoke"),
             path("GET", "/api/checkin/events/*/stats"),
             path("GET", "/api/checkin/events/*/timeline"),
+            path("GET", "/api/checkin/events/*/records"),
             path("POST", "/api/ticket-types/*/reservations"),
             path("POST", "/api/payment/requests"),
             path("GET", "/api/payment/requests/by-reservation/*"),

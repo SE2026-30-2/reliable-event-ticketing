@@ -1,0 +1,112 @@
+tc_id,status,build_fingerprint,test_methods,executed_at_utc,executor,evidence_path,evidence_sha256,notes
+TC-CHK-01-06,NOT_EXECUTED,01ad01f+dirty,OfflineDesignationIT#secondDesignationReturns409AndKeepsOneOpenRow,,,,,Phase 01 definition only
+TC-CHK-01-07,NOT_EXECUTED,01ad01f+dirty,OfflineDesignationIT#designateThenProvisionIssuesCertificateAndSnapshot,,,,,Phase 01 definition only
+TC-CHK-06-01,NOT_EXECUTED,01ad01f+dirty,offline-scanner.spec#validQrOfflineIsProvisionalAndPersisted,,,,,Phase 01 definition only
+TC-CHK-06-02,NOT_EXECUTED,01ad01f+dirty,offlineVerifier.test#missingCertificateOrBadSignatureNeverProvisional,,,,,Phase 01 definition only
+TC-CHK-06-03,NOT_EXECUTED,01ad01f+dirty,offline-restart.spec#legacyConflictQueueSurvivesRestartAndStaysProvisional,,,,,Phase 01 definition only
+TC-CHK-06-04,NOT_EXECUTED,01ad01f+dirty,offline-scanner.spec#nonDesignatedDeviceOfflineRequiresOnline,,,,,Phase 01 definition only
+TC-CHK-06-05,NOT_EXECUTED,01ad01f+dirty,OfflineDesignationSecurityIT#deviceKeyCannotDesignateItself,,,,,Phase 01 definition only
+TC-CHK-06-06,NOT_EXECUTED,01ad01f+dirty,OfflineDesignationIT#replacementRefusedWhileOldAuthorityTerminating,,,,,Phase 01 definition only
+TC-CHK-06-07,NOT_EXECUTED,01ad01f+dirty,offline-scanner.spec#knownCancellationOrRevocationPreventsProvisional,,,,,Phase 01 definition only
+TC-CHK-07-01,NOT_EXECUTED,01ad01f+dirty,OfflineSyncIT#threeQueuedScansReturnThreeOutcomesInOrder,,,,,Phase 01 definition only
+TC-CHK-07-02,NOT_EXECUTED,01ad01f+dirty,OfflineSyncIT#lostResponseRetryReplaysStoredResult,,,,,Phase 01 definition only
+TC-CHK-07-03,NOT_EXECUTED,01ad01f+dirty,OfflineSyncIT#twoQueuedScansSameTicketAcceptedThenDuplicate,,,,,Phase 01 definition only
+TC-CHK-07-04,NOT_EXECUTED,01ad01f+dirty,OfflineSyncIT#lateSyncReturnsExpiredWindowAndKeepsClientTime,,,,,Phase 01 definition only
+TC-CHK-07-05,NOT_EXECUTED,01ad01f+dirty,OfflineSyncIT#conflictingQueuesFollowCommitOrderAndNeverEnableSecondAuthority,,,,,Phase 01 definition only
+TC-B08-S01,NOT_EXECUTED,01ad01f+dirty,offlineVerifier.test#qrMatrix,,,,,Phase 01 definition only
+TC-B08-S02,NOT_EXECUTED,01ad01f+dirty,offlineCertificate.test#certMatrix,,,,,Phase 01 definition only
+TC-B08-S03,NOT_EXECUTED,01ad01f+dirty,clockGuard.test#detectsBackwardAndDriftingClock,,,,,Phase 01 definition only
+TC-B08-S04,NOT_EXECUTED,01ad01f+dirty,offline-restart.spec#hundredQueuedScansSurviveRestart,,,,,Phase 01 definition only
+TC-B08-S05,NOT_EXECUTED,01ad01f+dirty,offline-queue.spec#abortedTransactionShowsNoProvisional,,,,,Phase 01 definition only
+TC-B08-S06,NOT_EXECUTED,01ad01f+dirty,checkin-sw.spec#shellAvailableOfflineScopedAndApiNeverCached,,,,,Phase 01 definition only
+TC-B08-S07,NOT_EXECUTED,01ad01f+dirty,checkin-sw.spec#navigationTimeoutFallsBackToCachedShell,,,,,Phase 01 definition only
+TC-B08-S08,NOT_EXECUTED,01ad01f+dirty,OfflineSyncIT#onlineScanThenLateOfflineItemIsDuplicate,,,,,Phase 01 definition only
+TC-B08-S09,NOT_EXECUTED,01ad01f+dirty,OfflineSyncIT#reusedKeyDifferentPayloadIsPerItemConflict,,,,,Phase 01 definition only
+TC-B08-S10,NOT_EXECUTED,01ad01f+dirty,OfflineSyncIT#mixedBatchIsolatesFailuresAndMapsByKey,,,,,Phase 01 definition only
+TC-B08-S11,NOT_EXECUTED,01ad01f+dirty,OfflineSyncIT#batchBoundaries,,,,,Phase 01 definition only
+TC-B08-S12,NOT_EXECUTED,01ad01f+dirty,OfflineFinancialIT#transferBeforeWindowThenStaleOfflineScan,,,,,Phase 01 definition only
+TC-B08-S13,NOT_EXECUTED,01ad01f+dirty,OfflineFinancialIT#voidBeforeSyncGivesTicketVoided,,,,,Phase 01 definition only
+TC-B08-S14,NOT_EXECUTED,01ad01f+dirty,OfflineFinancialIT#voluntaryRefundBlockedInvoluntaryAdjudicated,,,,,Phase 01 definition only
+TC-B08-S15,NOT_EXECUTED,01ad01f+dirty,OfflineSyncKafkaIT#cancelledEventItemsAreEventCancelled,,,,,Phase 01 definition only
+TC-B08-S16,NOT_EXECUTED,01ad01f+dirty,OfflineSyncIT#revokedDeviceItemsAreAuditedNeverAccepted,,,,,Phase 01 definition only
+TC-B08-S17,NOT_EXECUTED,01ad01f+dirty,OfflineSyncIT#backdatedClientTimeNeverChangesOutcome,,,,,Phase 01 definition only
+TC-B08-S18,NOT_EXECUTED,01ad01f+dirty,OfflineSyncIT#nonDesignatedSyncFlaggedNoClosure,,,,,Phase 01 definition only
+TC-B08-S19,NOT_EXECUTED,01ad01f+dirty,OfflineDesignationConcurrencyIT#exactlyOneWins,,,,,Phase 01 definition only
+TC-B08-S20,NOT_EXECUTED,01ad01f+dirty,OfflineDesignationConcurrencyIT#designateVsTerminate,,,,,Phase 01 definition only
+TC-B08-S21,NOT_EXECUTED,01ad01f+dirty,OfflineFinancialConcurrencyIT#provisionVsRefundClaim,,,,,Phase 01 definition only
+TC-B08-S22,NOT_EXECUTED,01ad01f+dirty,OfflineFinancialConcurrencyIT#syncVsTransferVoid,,,,,Phase 01 definition only
+TC-B08-S23,NOT_EXECUTED,01ad01f+dirty,OfflineSyncConcurrencyIT#concurrentBatchesSameItems,,,,,Phase 01 definition only
+TC-B08-S24,NOT_EXECUTED,01ad01f+dirty,offline-queue.spec#quotaExceededStopsProvisionalKeepsQueue,,,,,Phase 01 definition only
+TC-B08-S25,NOT_EXECUTED,01ad01f+dirty,OfflineClosureConcurrencyIT#closingVsRevoke,,,,,Phase 01 definition only
+TC-B08-S26,NOT_EXECUTED,01ad01f+dirty,OfflineDesignationConcurrencyIT#provisionVsTerminate,,,,,Phase 01 definition only
+TC-B08-S27,NOT_EXECUTED,01ad01f+dirty,OfflineSyncIT#watermarkRequiresContiguousSequence,,,,,Phase 01 definition only
+TC-B08-S28,NOT_EXECUTED,01ad01f+dirty,OfflineClosureIT#closureRulesAndRoles,,,,,Phase 01 definition only
+TC-B08-S29,NOT_EXECUTED,01ad01f+dirty,OfflineFinancialIT#nonEvidenceNeverRelaxesD15,,,,,Phase 01 definition only
+TC-B08-S30,NOT_EXECUTED,01ad01f+dirty,OfflineFinancialIT#protectedPaymentFixtureUntouched,,,,,Phase 01 definition only
+TC-B08-S31,NOT_EXECUTED,01ad01f+dirty,OfflineProvisionIT#refusalsAndNoSecretsInCertificate,,,,,Phase 01 definition only
+TC-B08-S32,NOT_EXECUTED,01ad01f+dirty,JwksOfflineKeyIT#secondKeyAdditiveQrUnaffected,,,,,Phase 01 definition only
+TC-B08-S33,NOT_EXECUTED,01ad01f+dirty,OfflineSyncIT#revokedDeviceBatchIsEvidenceOnly,,,,,Phase 01 definition only
+TC-B08-S34,NOT_EXECUTED,01ad01f+dirty,OfflineSyncIT#sameSeqDifferentKeyIsConflict,,,,,Phase 01 definition only
+TC-B08-S35,NOT_EXECUTED,01ad01f+dirty,MigrationM8IT#upgradesPopulatedPreviousSchema,,,,,Phase 01 definition only
+TC-B08-S36,NOT_EXECUTED,01ad01f+dirty,OfflineFinancialIT#legacyDeviceKeepsD15UntilCessation,,,,,Phase 01 definition only
+TC-B08-S37,NOT_EXECUTED,01ad01f+dirty,OfflineSyncKafkaIT#voidMessageLagDoesNotChangeAdjudication,,,,,Phase 01 definition only
+TC-B08-S38,NOT_EXECUTED,01ad01f+dirty,offline-scanner.spec#provisionalNeverLooksConfirmed,,,,,Phase 01 definition only
+TC-B08-S39,NOT_EXECUTED,01ad01f+dirty,offline-sync-ui.spec#progressFailuresRetry,,,,,Phase 01 definition only
+TC-B08-S40,NOT_EXECUTED,01ad01f+dirty,offline-device-ui.spec#revokedKeepsQueueDisconnectCannotDelete,,,,,Phase 01 definition only
+TC-B08-S41,NOT_EXECUTED,01ad01f+dirty,offline-device-ui.spec#expiredCertificateRefusesThenRefreshes,,,,,Phase 01 definition only
+TC-B08-S42,NOT_EXECUTED,01ad01f+dirty,offline-sync-ui.spec#flappingNetworkNoLossNoDuplicate,,,,,Phase 01 definition only
+TC-B08-S43,NOT_EXECUTED,01ad01f+dirty,offline-queue.spec#twoTabsSerialiseEnqueueAndSync,,,,,Phase 01 definition only
+TC-B08-S44,NOT_EXECUTED,01ad01f+dirty,syncProtocol.test#ackRules,,,,,Phase 01 definition only
+TC-B08-S45,NOT_EXECUTED,01ad01f+dirty,OfflineDesignationSecurityIT#authorizationMatrix,,,,,Phase 01 definition only
+TC-B08-S46,NOT_EXECUTED,01ad01f+dirty,RateLimitFilterTest#syncPathIsLimitedPerRequestNotPerItem,,,,,Phase 01 definition only
+TC-B08-S47,NOT_EXECUTED,01ad01f+dirty,offlineMessages.test#everyStateHasVietnameseMessage,,,,,Phase 01 definition only
+TC-B08-S48,NOT_EXECUTED,01ad01f+dirty,OfflineDesignationIT#redesignatingActiveDeviceIsIdempotent,,,,,Phase 01 definition only
+TC-B08-S49,NOT_EXECUTED,01ad01f+dirty,"PHONE-ANDROID-01 (manual protocol, doc 17)",,,,,Phase 01 definition only
+TC-B08-S50,NOT_EXECUTED,01ad01f+dirty,"PHONE-IOS-01 (manual protocol, doc 17)",,,,,Phase 01 definition only
+TC-B08-S51,NOT_EXECUTED,01ad01f+dirty,PHONE-CLOCK-01 (manual protocol),,,,,Phase 01 definition only
+TC-B08-S52,NOT_EXECUTED,01ad01f+dirty,OfflineSyncIT#eventEndedItemsEventNotActive,,,,,Phase 01 definition only
+TC-B08-S53,NOT_EXECUTED,01ad01f+dirty,docs lint (manual review),,,,,Phase 01 definition only
+TC-B08-P2-FIN-01,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-FIN-02,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-FIN-03,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-FIN-04,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-FIN-05,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-FIN-06,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-FIN-07,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-CLK-01,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-CLK-02,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-CLK-03,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-CLK-04,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-CLK-05,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-CLK-06,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-CLK-07,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-CLK-08,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:D-B08-35
+TC-B08-P2-CLK-09,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-CLK-10,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-AUT-01,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-AUT-02,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-AUT-03,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-AUT-04,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-KEY-01,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-KEY-02,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-KEY-03,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-KEY-04,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-KEY-05,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-KEY-06,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-IDB-01,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-IDB-02,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-IDB-03,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-IDB-04,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-IDB-05,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-IDB-06,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-SYN-01,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-SYN-02,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-SYN-03,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-SYN-04,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-SYN-05,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-SYN-06,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-SYN-07,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:D-B08-25
+TC-B08-P2-SYN-08,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-SYN-09,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-SYN-10,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:
+TC-B08-P2-AUD-01,NOT_EXECUTED,01ad01f+dirty,,,,,,Phase 02 delta integrated; pending:

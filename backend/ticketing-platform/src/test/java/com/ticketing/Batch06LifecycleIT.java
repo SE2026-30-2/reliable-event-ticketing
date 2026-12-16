@@ -270,8 +270,8 @@ class Batch06LifecycleIT {
         assertThat(status(t.getTicketId())).isEqualTo("TRANSFERRED");
         assertThat(count("SELECT count(*) FROM tickets WHERE root_ticket_id = ? AND status = 'ISSUED'", t.getTicketId())).isEqualTo(1);
         String key = globalDevice();
-        assertThat(scan(key, n.getQrPayload())).as("cancelled-event ticket is not admitted (F6-08)").isEqualTo(CheckinOutcome.TICKET_VOIDED);
-        assertThat(scan(key, t.getQrPayload())).as("old QR of a transferred ticket").isEqualTo(CheckinOutcome.TICKET_VOIDED);
+        assertThat(scan(key, n.getQrPayload())).as("cancelled-event ticket is not admitted (F6-08)").isEqualTo(CheckinOutcome.EVENT_CANCELLED);
+        assertThat(scan(key, t.getQrPayload())).as("old QR of a transferred ticket").isEqualTo(CheckinOutcome.EVENT_CANCELLED);
         assertThat(count("SELECT count(*) FROM checkin_records WHERE event_id = ? AND outcome = 'ACCEPTED'", eventId)).isZero();
     }
 
@@ -319,7 +319,7 @@ class Batch06LifecycleIT {
         Ticket c = guestTicket(cancelledEvent, ct.getTicketTypeId(), "c@example.com");
         cancel(cancelledEvent);
         assertThat(status(c.getTicketId())).isEqualTo("ISSUED");
-        assertThat(scan(key, c.getQrPayload())).isEqualTo(CheckinOutcome.TICKET_VOIDED);
+        assertThat(scan(key, c.getQrPayload())).isEqualTo(CheckinOutcome.EVENT_CANCELLED);
         // accepted history preserved
         assertThat(count("SELECT count(*) FROM checkin_records WHERE ticket_id = ? AND outcome = 'ACCEPTED'", ok.getTicketId())).isEqualTo(1);
         assertThat(scan(key, ok.getQrPayload())).isEqualTo(CheckinOutcome.DUPLICATE);
@@ -339,9 +339,9 @@ class Batch06LifecycleIT {
             go.countDown();
             fc.get(30, TimeUnit.SECONDS); Object s = fs.get(30, TimeUnit.SECONDS);
             pool.shutdownNow();
-            assertThat(s).isIn(CheckinOutcome.ACCEPTED, CheckinOutcome.TICKET_VOIDED);
+            assertThat(s).isIn(CheckinOutcome.ACCEPTED, CheckinOutcome.EVENT_CANCELLED);
             // after cancellation committed, any further scan is rejected, whatever happened in the race
-            assertThat(scan(key, t.getQrPayload())).isIn(CheckinOutcome.DUPLICATE, CheckinOutcome.TICKET_VOIDED);
+            assertThat(scan(key, t.getQrPayload())).isIn(CheckinOutcome.DUPLICATE, CheckinOutcome.EVENT_CANCELLED);
         }
     }
 

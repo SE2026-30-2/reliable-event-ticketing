@@ -1,8 +1,6 @@
 package com.ticketing.checkin.infrastructure.persistence;
 
-import com.ticketing.TestcontainersConfiguration;
-import com.ticketing.checkin.application.port.AcceptResult;
-import com.ticketing.checkin.application.port.CheckinRecordRepositoryPort;
+import com.ticketing.support.AdmissionITSupport;
 import com.ticketing.checkin.domain.model.CheckinOutcome;
 import com.ticketing.checkin.domain.model.CheckinRecord;
 import org.junit.jupiter.api.Test;
@@ -38,44 +36,19 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code TestTicketingPlatformApplication} dev runner). Run on demand:
  * {@code mvn test -Dtest=CheckinRecordConcurrencyIT}.
  */
-// Close this class's Spring context (and with it its PostgreSQL/Kafka Testcontainers) as soon as the class finishes, so only
-// one set of containers is alive at a time instead of one per cached context until the JVM exits.
-@org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
-@SpringBootTest
-@Import(TestcontainersConfiguration.class)
-@TestPropertySource(properties = {
-        "spring.flyway.enabled=true",
-        "spring.jpa.hibernate.ddl-auto=validate"
-})
-class CheckinRecordConcurrencyIT {
+class CheckinRecordConcurrencyIT extends AdmissionITSupport {
 
-    @Autowired
-    private CheckinRecordRepositoryPort checkinRecordRepositoryPort;
-
-    @Autowired
-    private org.springframework.jdbc.core.JdbcTemplate jdbc;
-
-    private long concurrentAccepts(UUID ticketId, int attempts, int maxEntries) throws Exception {
+    private long concurrentAccepts(com.ticketing.catalog.domain.model.Ticket ticket, int attempts) throws Exception {
+        List<String> keys = IntStream.range(0, attempts).mapToObj(i -> globalKey()).collect(Collectors.toList());
         ExecutorService pool = Executors.newFixedThreadPool(attempts);
         CountDownLatch startGate = new CountDownLatch(1);
-        List<Future<AcceptResult>> futures = IntStream.range(0, attempts)
-                .mapToObj(i -> pool.<AcceptResult>submit(() -> {
-                    startGate.await();
-                    CheckinRecord record = CheckinRecord.builder()
-                            .ticketId(ticketId)
-                            .idempotencyKey(UUID.randomUUID())
-                            .serverReceivedAt(Instant.now())
-                            .outcome(CheckinOutcome.ACCEPTED)
-                            .detail("concurrent attempt " + i)
-                            .createdAt(Instant.now())
-                            .build();
-                    return checkinRecordRepositoryPort.tryAccept(record, maxEntries);
-                }))
+        List<Future<CheckinRecord>> futures = keys.stream()
+                .map(k -> pool.<CheckinRecord>submit(() -> { startGate.await(); return scan(k, ticket.getQrPayload()); }))
                 .collect(Collectors.toList());
         startGate.countDown();
         long accepted = 0;
-        for (Future<AcceptResult> f : futures) {
-            if (f.get(20, TimeUnit.SECONDS) == AcceptResult.ACCEPTED) {
+        for (Future<CheckinRecord> f : futures) {
+            if (f.get(30, TimeUnit.SECONDS).getOutcome() == CheckinOutcome.ACCEPTED) {
                 accepted++;
             }
         }
@@ -85,24 +58,24 @@ class CheckinRecordConcurrencyIT {
 
     @Test
     void exactlyOneConcurrentAcceptWinsForTheSameSingleUseTicket() throws Exception {
-        assertThat(concurrentAccepts(UUID.randomUUID(), 8, 1)).isEqualTo(1);
+        var t = freshTicket(1);
+        assertThat(concurrentAccepts(t, 8)).isEqualTo(1);
+        assertThat(accepted(t.getTicketId())).isEqualTo(1);
     }
 
     @Test
     void aMultiEntryTicketAdmitsExactlyItsEntriesNoMoreUnderConcurrency() throws Exception {
-        UUID ticketId = UUID.randomUUID();
-        assertThat(concurrentAccepts(ticketId, 10, 3)).isEqualTo(3);
-        // numbered 1..3 with no gaps or repeats
+        var t = freshTicket(3);
+        assertThat(concurrentAccepts(t, 10)).isEqualTo(3);
         assertThat(jdbc.queryForList("SELECT entry_no FROM checkin_records WHERE ticket_id = ? AND outcome = 'ACCEPTED' ORDER BY entry_no",
-                Integer.class, ticketId)).containsExactly(1, 2, 3);
+                Integer.class, t.getTicketId())).containsExactly(1, 2, 3);
     }
 
     @Test
     void aVoidedTicketIsNeverAcceptedEvenIfTheCallerLookedBeforeItWasVoided() {
-        UUID ticketId = UUID.randomUUID();
-        jdbc.update("INSERT INTO voided_tickets (ticket_id, reason, voided_at) VALUES (?, 'test', now())", ticketId);
-        CheckinRecord record = CheckinRecord.builder().ticketId(ticketId).idempotencyKey(UUID.randomUUID())
-                .serverReceivedAt(Instant.now()).outcome(CheckinOutcome.ACCEPTED).createdAt(Instant.now()).build();
-        assertThat(checkinRecordRepositoryPort.tryAccept(record, 1)).isEqualTo(AcceptResult.VOIDED);
+        var t = freshTicket(1);
+        jdbc.update("INSERT INTO voided_tickets (ticket_id, reason, voided_at) VALUES (?, 'test', now())", t.getTicketId());
+        assertThat(scan(globalKey(), t.getQrPayload()).getOutcome()).isEqualTo(CheckinOutcome.TICKET_VOIDED);
+        assertThat(accepted(t.getTicketId())).isZero();
     }
 }

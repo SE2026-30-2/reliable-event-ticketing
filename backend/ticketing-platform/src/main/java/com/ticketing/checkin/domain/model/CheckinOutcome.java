@@ -16,5 +16,9 @@ public enum CheckinOutcome {
     /** The submitting device's API key does not match any registered device. */
     DEVICE_NOT_FOUND,
     /** The submitting device exists but has been revoked. */
-    DEVICE_REVOKED
+    DEVICE_REVOKED,
+    /** Signature valid and ticket eligible, but the event is CANCELLED (BATCH-07, D-B07-02). */
+    EVENT_CANCELLED,
+    /** Event is not PUBLISHED (DRAFT or COMPLETED) - admission is not open (BATCH-07, D-B07-02). */
+    EVENT_NOT_ACTIVE
 }

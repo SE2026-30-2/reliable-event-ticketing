@@ -1,10 +1,12 @@
 package com.ticketing.checkin.infrastructure.persistence;
 
 import com.ticketing.checkin.application.port.AcceptResult;
+import com.ticketing.checkin.application.port.AdmissionRequest;
 import com.ticketing.checkin.application.port.CheckinRecordRepositoryPort;
 import com.ticketing.checkin.domain.model.CheckinOutcome;
 import com.ticketing.checkin.domain.model.CheckinRecord;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,65 +23,112 @@ public class CheckinRecordRepositoryAdapter implements CheckinRecordRepositoryPo
     private final SpringDataCheckinRecordJpaRepository jpaRepository;
     private final JdbcTemplate jdbc;
 
-    @Override
-    public Optional<CheckinRecord> findByIdempotencyKey(UUID idempotencyKey) {
-        return jpaRepository.findByIdempotencyKey(idempotencyKey).map(CheckinRecordRepositoryAdapter::toDomain);
-    }
+    /** Same namespace/key derivation as catalog's EventRepositoryAdapter event admission gate (must stay identical). */
+    private static final int GATE_NAMESPACE = 0x0B03_0001;
+
+    @Value("${ticketing.catalog.event-admission-gate:shared}")
+    private String gateMode = "shared";
 
     @Override
-    public CheckinRecord save(CheckinRecord record) {
-        return toDomain(jpaRepository.save(toEntity(record)));
+    @Transactional(readOnly = true)
+    public Optional<CheckinRecord> findAuthenticatedByIdempotencyKey(UUID idempotencyKey) {
+        return jdbc.query("""
+                SELECT * FROM checkin_records WHERE idempotency_key = ? AND outcome NOT IN ('DEVICE_NOT_FOUND', 'DEVICE_REVOKED')
+                """, (rs, i) -> toDomain(rs), idempotencyKey).stream().findFirst();
     }
 
-    /**
-     * Native SQL on purpose: a plain JPA {@code save()} whose flush violates the unique index marks
-     * the whole transaction rollback-only even if the exception is caught (confirmed by
-     * {@code CheckinRecordConcurrencyIT}), so the insert is {@code ON CONFLICT DO NOTHING} and the
-     * row count says whether it landed. The per-ticket advisory lock makes the count-then-insert
-     * sequence atomic against other scans, voids and transfers of the same ticket.
-     */
     @Override
     @Transactional
-    public AcceptResult tryAccept(CheckinRecord record, int maxEntries) {
-        UUID ticketId = record.getTicketId();
-        jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", ps -> ps.setString(1, ticketId.toString()), rs -> null);
+    public boolean insert(CheckinRecord record) {
+        return jdbc.update(INSERT_SQL, record.getTicketId(), record.getEventId(), record.getDeviceId(), record.getIdempotencyKey(),
+                ts(record.getClientCheckinAt()), ts(record.getServerReceivedAt()), record.getOutcome().name(), record.getDetail(),
+                ts(record.getCreatedAt()), record.getEntryNo(), record.getRequestFingerprint()) == 1;
+    }
 
-        // BATCH-06 (F6-08, PD-03): a cancelled event admits nobody online; shares the VOIDED result until BATCH-07 refines outcomes.
-        // Check authoritative state as well: an older refund may predate synchronous revocation
-        // and its Kafka event may still be waiting for recovery.
+    private static final String INSERT_SQL = """
+            INSERT INTO checkin_records
+                (ticket_id, event_id, device_id, idempotency_key, client_checkin_at, server_received_at, outcome, detail, created_at, entry_no, request_fingerprint)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT DO NOTHING
+            """;
+
+    private void acquireEventGate(UUID eventId) {
+        String mode = gateMode == null ? "shared" : gateMode.trim().toLowerCase(java.util.Locale.ROOT);
+        if (mode.equals("off")) {
+            return;
+        }
+        long msb = eventId.getMostSignificantBits();
+        long lsb = eventId.getLeastSignificantBits();
+        int key = (int) (msb ^ (msb >>> 32) ^ lsb ^ (lsb >>> 32));
+        String function = mode.equals("exclusive") ? "pg_advisory_xact_lock" : "pg_advisory_xact_lock_shared";
+        jdbc.query("SELECT " + function + "(?, ?)", ps -> { ps.setInt(1, GATE_NAMESPACE); ps.setInt(2, key); }, rs -> null);
+    }
+
+    @Override
+    @Transactional
+    public AcceptResult tryAccept(AdmissionRequest request) {
+        CheckinRecord record = request.record();
+        UUID ticketId = record.getTicketId();
+        UUID eventId = record.getEventId();
+        // Lock order G -> L1 -> L6 -> L7. Nothing earlier is acquired after a later lock.
+        acquireEventGate(eventId);
+        var event = jdbc.query("SELECT status, ends_at FROM events WHERE event_id = ? FOR SHARE",
+                (rs, i) -> new Object[]{rs.getString(1), rs.getTimestamp(2).toInstant()}, eventId).stream().findFirst().orElse(null);
+        String eventStatus = event == null ? null : (String) event[0];
+        jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", ps -> ps.setString(1, ticketId.toString()), rs -> null);
+        String deviceStatus = jdbc.query("SELECT status FROM checkin_devices WHERE device_id = ? FOR SHARE", (rs, i) -> rs.getString(1), request.deviceId())
+                .stream().findFirst().orElse(null);
+
+        if (!"ACTIVE".equals(deviceStatus)) {
+            return AcceptResult.DEVICE_REVOKED;
+        }
+        if (eventStatus == null) {
+            return AcceptResult.UNKNOWN_TICKET;
+        }
+        if ("CANCELLED".equals(eventStatus)) {
+            return AcceptResult.EVENT_CANCELLED;
+        }
+        // PUBLISHED whose end is reached is effectively COMPLETED in this domain (Event#isTimeEligible), hence not active.
+        if (!"PUBLISHED".equals(eventStatus) || !((Instant) event[1]).isAfter(request.receivedAt())) {
+            return AcceptResult.EVENT_NOT_ACTIVE;
+        }
+        var ticket = jdbc.query("SELECT status, event_id FROM tickets WHERE ticket_id = ?",
+                (rs, i) -> new String[]{rs.getString(1), rs.getString(2)}, ticketId).stream().findFirst().orElse(null);
+        if (ticket == null) {
+            return AcceptResult.UNKNOWN_TICKET;
+        }
+        if (!eventId.toString().equalsIgnoreCase(ticket[1])) {
+            return AcceptResult.WRONG_EVENT;
+        }
+        // PD-05: half-open [validFrom, validUntil), server clock.
+        if (request.receivedAt().isBefore(request.validFrom()) || !request.receivedAt().isBefore(request.validUntil())) {
+            return AcceptResult.EXPIRED_WINDOW;
+        }
+        // Allow-list: only an ISSUED ticket may be admitted; any other or future status is rejected by default.
+        if (!"ISSUED".equals(ticket[0])) {
+            return AcceptResult.VOIDED;
+        }
+        // Deny holds on top of the allow-list: void/refund-claim hold rows and a refunded payment (older refunds may predate synchronous revocation).
         if (Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS (SELECT 1 FROM voided_tickets WHERE ticket_id = ?)
                     OR EXISTS (
                         SELECT 1 FROM tickets t
-                        LEFT JOIN payment_requests p ON p.reservation_id = t.reservation_id
-                        WHERE t.ticket_id = ? AND (t.status IN ('REFUNDED', 'VOID', 'TRANSFERRED')
-                            OR p.status = 'REFUNDED')
-                    )
-                    OR EXISTS (
-                        SELECT 1 FROM tickets t JOIN events e ON e.event_id = t.event_id
-                        WHERE t.ticket_id = ? AND e.status = 'CANCELLED'
-                    )
-                """, Boolean.class, ticketId, ticketId, ticketId))) {
+                        JOIN payment_requests p ON p.reservation_id = t.reservation_id
+                        WHERE t.ticket_id = ? AND p.status = 'REFUNDED')
+                """, Boolean.class, ticketId, ticketId))) {
             return AcceptResult.VOIDED;
         }
         Integer used = jdbc.queryForObject("SELECT count(*) FROM checkin_records WHERE ticket_id = ? AND outcome = 'ACCEPTED'", Integer.class, ticketId);
         int next = (used == null ? 0 : used) + 1;
-        if (next > Math.max(1, maxEntries)) {
+        if (next > Math.max(1, request.maxEntries())) {
             return AcceptResult.ALL_ENTRIES_USED;
         }
-        int inserted = jdbc.update("""
-                        INSERT INTO checkin_records
-                            (ticket_id, event_id, device_id, idempotency_key, client_checkin_at, server_received_at, outcome, detail, created_at, entry_no)
-                        VALUES (?, ?, ?, ?, ?, ?, 'ACCEPTED', ?, ?, ?)
-                        ON CONFLICT (ticket_id, entry_no) WHERE outcome = 'ACCEPTED' DO NOTHING
-                        """,
-                ticketId, record.getEventId(), record.getDeviceId(), record.getIdempotencyKey(),
-                ts(record.getClientCheckinAt()), ts(record.getServerReceivedAt()), record.getDetail(), ts(record.getCreatedAt()), next);
-        if (inserted == 1) {
-            record.setEntryNo(next);
+        record.setEntryNo(next);
+        if (insert(record)) {
             return AcceptResult.ACCEPTED;
         }
-        return AcceptResult.ALL_ENTRIES_USED; // unreachable under the lock; the index said someone else got there first
+        record.setEntryNo(null);
+        return AcceptResult.KEY_CONFLICT; // request identity (or, impossibly under the lock, the entry) already taken
     }
 
     private static Timestamp ts(Instant instant) {
@@ -87,39 +136,28 @@ public class CheckinRecordRepositoryAdapter implements CheckinRecordRepositoryPo
     }
 
     @Override
+    @Transactional(readOnly = true)
     public long countByEventIdAndOutcome(UUID eventId, CheckinOutcome outcome) {
         return jpaRepository.countByEventIdAndOutcome(eventId, outcome.name());
     }
 
-    private static CheckinRecordEntity toEntity(CheckinRecord record) {
-        return CheckinRecordEntity.builder()
-                .id(record.getId())
-                .ticketId(record.getTicketId())
-                .eventId(record.getEventId())
-                .deviceId(record.getDeviceId())
-                .idempotencyKey(record.getIdempotencyKey())
-                .clientCheckinAt(record.getClientCheckinAt())
-                .serverReceivedAt(record.getServerReceivedAt())
-                .outcome(record.getOutcome().name())
-                .detail(record.getDetail())
-                .createdAt(record.getCreatedAt())
-                .entryNo(record.getEntryNo())
-                .build();
-    }
-
-    private static CheckinRecord toDomain(CheckinRecordEntity entity) {
+    private static CheckinRecord toDomain(java.sql.ResultSet rs) throws java.sql.SQLException {
+        Timestamp client = rs.getTimestamp("client_checkin_at");
+        int entry = rs.getInt("entry_no");
+        Integer entryNo = rs.wasNull() ? null : entry;
         return CheckinRecord.builder()
-                .id(entity.getId())
-                .ticketId(entity.getTicketId())
-                .eventId(entity.getEventId())
-                .deviceId(entity.getDeviceId())
-                .idempotencyKey(entity.getIdempotencyKey())
-                .clientCheckinAt(entity.getClientCheckinAt())
-                .serverReceivedAt(entity.getServerReceivedAt())
-                .outcome(CheckinOutcome.valueOf(entity.getOutcome()))
-                .detail(entity.getDetail())
-                .createdAt(entity.getCreatedAt())
-                .entryNo(entity.getEntryNo())
+                .id(rs.getLong("id"))
+                .ticketId(rs.getObject("ticket_id", UUID.class))
+                .eventId(rs.getObject("event_id", UUID.class))
+                .deviceId(rs.getObject("device_id", UUID.class))
+                .idempotencyKey(rs.getObject("idempotency_key", UUID.class))
+                .clientCheckinAt(client == null ? null : client.toInstant())
+                .serverReceivedAt(rs.getTimestamp("server_received_at").toInstant())
+                .outcome(CheckinOutcome.valueOf(rs.getString("outcome")))
+                .detail(rs.getString("detail"))
+                .createdAt(rs.getTimestamp("created_at").toInstant())
+                .entryNo(entryNo)
+                .requestFingerprint(rs.getString("request_fingerprint"))
                 .build();
     }
 }

@@ -38,10 +38,12 @@ import org.springframework.security.web.access.AccessDeniedHandler;
  * Route rules (see EventController/TicketTypeController/TicketController/CheckinDeviceController/
  * CheckinDashboardController):
  * <ul>
- *   <li>{@code POST /api/event}, {@code POST /api/event/{id}/ticket-types},
- *       {@code PATCH /api/ticket/{id}/status}, {@code GET /api/event/{id}/tickets},
- *       {@code POST /api/checkin/devices}, {@code PATCH /api/checkin/devices/{id}/revoke},
- *       {@code GET /api/checkin/events/{id}/stats} - {@code ROLE_ADMIN} only;</li>
+ *   <li>{@code /api/admin/payments/**} and {@code POST /api/payment/requests/{id}/refund} - {@code ROLE_ADMIN} only;</li>
+ *   <li>management endpoints (events, ticket types, ticket status, {@code /api/manage/**}) and the check-in management routes
+ *       ({@code POST|GET /api/checkin/devices}, {@code PATCH /api/checkin/devices/{id}/revoke},
+ *       {@code GET /api/checkin/events/{id}/stats|timeline|records}) - {@code ROLE_ADMIN} or {@code ROLE_ORGANIZER}; the
+ *       per-event ownership rule (ORGANIZER only for events they own; global devices ADMIN only) is enforced in the controllers
+ *       through ManagementAccess, not by this filter chain;</li>
  *   <li>buyer endpoints - {@code POST /api/ticket-types/{id}/reservations}, {@code POST
  *       /api/payment/requests}, {@code GET /api/ticket/{id}}, {@code POST /api/ticket/{id}/resend},
  *       {@code /api/my/**} - need any valid user-service JWT (a buyer account). That only proves
@@ -113,6 +115,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, "/api/checkin/devices/*/revoke").hasAnyRole("ADMIN", "ORGANIZER")
                         .requestMatchers(HttpMethod.GET, "/api/checkin/events/*/stats").hasAnyRole("ADMIN", "ORGANIZER")
                         .requestMatchers(HttpMethod.GET, "/api/checkin/events/*/timeline").hasAnyRole("ADMIN", "ORGANIZER")
+                        .requestMatchers(HttpMethod.GET, "/api/checkin/events/*/records").hasAnyRole("ADMIN", "ORGANIZER")
                         // Buyer endpoints: any logged-in user-service account. Ownership of the specific
                         // reservation/ticket is enforced in the use cases (not-yours looks like not-found).
                         .requestMatchers(HttpMethod.POST, "/api/ticket-types/*/reservations").authenticated()

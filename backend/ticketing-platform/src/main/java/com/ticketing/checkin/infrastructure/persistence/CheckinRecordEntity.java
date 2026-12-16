@@ -39,7 +39,7 @@ public class CheckinRecordEntity {
     @Column(name = "device_id")
     private UUID deviceId;
 
-    @Column(name = "idempotency_key", nullable = false, unique = true)
+    @Column(name = "idempotency_key", nullable = false)
     private UUID idempotencyKey;
 
     @Column(name = "client_checkin_at")
@@ -59,4 +59,7 @@ public class CheckinRecordEntity {
 
     @Column(name = "entry_no")
     private Integer entryNo;
+
+    @Column(name = "request_fingerprint")
+    private String requestFingerprint;
 }

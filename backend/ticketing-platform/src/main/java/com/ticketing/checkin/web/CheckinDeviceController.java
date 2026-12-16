@@ -88,6 +88,6 @@ public class CheckinDeviceController {
         } else if (!access.canManage(device.getEventId(), jwt, authentication)) {
             throw new DeviceNotFoundException(deviceId); // not yours looks like missing
         }
-        return DeviceResponse.from(revokeDeviceUseCase.revokeDevice(new RevokeDeviceCommand(deviceId)));
+        return DeviceResponse.from(revokeDeviceUseCase.revokeDevice(new RevokeDeviceCommand(deviceId, AuthenticatedUser.email(jwt))));
     }
 }

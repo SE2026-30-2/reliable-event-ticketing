@@ -1,0 +1,229 @@
+{
+  "schema": "batch08-validation/1",
+  "scope": "STRUCTURAL INTEGRITY ONLY - not functional acceptance",
+  "checks": [
+    {
+      "check": "json/csv parse",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "every assertion -> existing TC",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "every TC -> existing AC or SUPPLEMENTARY",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "assertion ids unique",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "TC ids unique",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "14 canonical ACs (FR-CHK-06:7, FR-CHK-07:5, AC-CHK-01-06/07)",
+      "result": "PASS",
+      "detail": "14"
+    },
+    {
+      "check": "AC ids present in BA 06-Acceptance.md",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "every AC has a TC",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "every AC has a mandatory assertion",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "no assertion executed / PASS",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "no TC executed / PASS",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "findings severities valid",
+      "result": "PASS",
+      "detail": "{'P0': 1, 'P1': 5, 'P2': 9, 'P3': 5}"
+    },
+    {
+      "check": "finding ids referenced by TCs exist",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "no reproduced_at_runtime true",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "all decisions PROPOSED",
+      "result": "PASS",
+      "detail": "21"
+    },
+    {
+      "check": "decision ids used in docs exist",
+      "result": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "TC ids used in docs exist",
+      "result": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "finding ids used in docs exist",
+      "result": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "no secrets in artifacts",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "implementation-evidence has no MISSING rows",
+      "result": "PASS",
+      "detail": "56 rows"
+    },
+    {
+      "check": "this phase wrote only under docs/design/batch-08 and docs/qa/batch-08 (script-enforced; batch-07 dirs untouched by this script)",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "no migration/production file created by this phase",
+      "result": "PASS",
+      "detail": ""
+    }
+  ],
+  "all_pass": true,
+  "phase02": {
+    "csv_parsed": 15,
+    "json_parsed": true,
+    "tests_executed": 0,
+    "note": "structure validation only; no PASS claimed"
+  },
+  "phase02_closure": {
+    "csv": {
+      "acceptance-criteria-matrix.csv": {
+        "rows": 15,
+        "consistent_columns": true
+      },
+      "adr-register.csv": {
+        "rows": 9,
+        "consistent_columns": true
+      },
+      "assertion-coverage-matrix.csv": {
+        "rows": 203,
+        "consistent_columns": true
+      },
+      "component-reuse-matrix.csv": {
+        "rows": 26,
+        "consistent_columns": true
+      },
+      "concurrency-risk-matrix.csv": {
+        "rows": 14,
+        "consistent_columns": true
+      },
+      "cross-batch-obligations.csv": {
+        "rows": 22,
+        "consistent_columns": true
+      },
+      "decision-register.csv": {
+        "rows": 39,
+        "consistent_columns": true
+      },
+      "dependency-register.csv": {
+        "rows": 22,
+        "consistent_columns": true
+      },
+      "failure-scenario-matrix.csv": {
+        "rows": 42,
+        "consistent_columns": true
+      },
+      "findings.csv": {
+        "rows": 21,
+        "consistent_columns": true
+      },
+      "implementation-evidence.csv": {
+        "rows": 57,
+        "consistent_columns": true
+      },
+      "open-issues.csv": {
+        "rows": 11,
+        "consistent_columns": true
+      },
+      "requirement-traceability.csv": {
+        "rows": 26,
+        "consistent_columns": true
+      },
+      "requirements-inventory.csv": {
+        "rows": 12,
+        "consistent_columns": true
+      },
+      "test-execution-results.csv": {
+        "rows": 68,
+        "consistent_columns": true
+      }
+    },
+    "json": {
+      "dataset-v7-fixtures.json": "parsed",
+      "offline-state-transitions.json": "parsed",
+      "poc-plan.json": "parsed",
+      "progress.json": "parsed",
+      "sync-contract-proposal.json": "parsed",
+      "test-cases-delta-proposal.json": "parsed",
+      "test-cases.json": "parsed"
+    },
+    "delta_add_count": 44,
+    "delta_modify_count": 14,
+    "failure_scenarios": 41,
+    "pocs": 11,
+    "tests_executed": 0,
+    "note": "structure validation only; no PASS claimed; all tests NOT_EXECUTED"
+  },
+  "phase03_prerequisites": [
+    {
+      "check": "TC ids unique",
+      "result": "PASS",
+      "detail": "111"
+    },
+    {
+      "check": "every TC has a NOT_EXECUTED result row",
+      "result": "PASS",
+      "detail": "111"
+    },
+    {
+      "check": "no TC or assertion executed/PASS",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "delta ids do not collide with existing ids",
+      "result": "PASS",
+      "detail": "44 added, 14 revisions as revision entries"
+    },
+    {
+      "check": "manifest hashes regenerated",
+      "result": "PASS",
+      "detail": "docs 00-35 and qa files"
+    }
+  ]
+}

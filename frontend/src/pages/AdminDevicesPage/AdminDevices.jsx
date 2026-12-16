@@ -12,8 +12,9 @@ import './admin-devices.css';
 const dateTime = (value) => value ? new Date(value).toLocaleString('vi-VN') : 'Chưa ghi nhận';
 const emptyFilters = { query: '', scope: '', type: '', status: '' };
 
-function CreateDevice({ api, events, eventsError, eventsLoading, close, complete }) {
-  const [type, setType] = useState('global'), [busy, setBusy] = useState(false), [error, setError] = useState('');
+function CreateDevice({ api, events: allEvents, eventsError, eventsLoading, close, complete, isAdmin }) {
+  const events = allEvents.filter((item) => item.status !== 'CANCELLED');
+  const [type, setType] = useState(isAdmin ? 'global' : 'event'), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const lock = useRef(false);
   async function submit(event) {
     event.preventDefault();
@@ -34,10 +35,10 @@ function CreateDevice({ api, events, eventsError, eventsLoading, close, complete
       <fieldset disabled={busy}>
         <Field label="Tên thiết bị" name="label" required maxLength={255} placeholder="Ví dụ: iPad Check-in Cổng 3" />
         <fieldset className="ad-type"><legend>Loại thiết bị</legend>
-          <label><input type="radio" name="type" value="global" checked={type === 'global'} onChange={() => setType('global')} /><span>Thiết bị toàn cầu<small>Sử dụng cho mọi sự kiện</small></span></label>
+          {isAdmin && <label><input type="radio" name="type" value="global" checked={type === 'global'} onChange={() => setType('global')} /><span>Thiết bị toàn cầu<small>Sử dụng cho mọi sự kiện</small></span></label>}
           <label><input type="radio" name="type" value="event" checked={type === 'event'} onChange={() => setType('event')} /><span>Thiết bị theo sự kiện<small>Chỉ sử dụng cho sự kiện được chọn</small></span></label>
         </fieldset>
-        {type === 'event' && <><Field label="Gắn sự kiện"><select name="eventId" required disabled={eventsLoading || !!eventsError} defaultValue=""><option value="">{eventsLoading ? 'Đang tải sự kiện…' : 'Chọn sự kiện'}</option>{events.map((item) => <option key={item.eventId} value={item.eventId}>{item.name}{item.status === 'CANCELLED' ? ' (Đã hủy)' : ''}</option>)}</select></Field>{eventsError && <p className="au-message error" role="alert">{eventsError}</p>}{!eventsLoading && !eventsError && !events.length && <p className="ad-muted">Chưa có sự kiện. Hãy tạo sự kiện trước hoặc chọn thiết bị toàn cầu.</p>}</>}
+        {type === 'event' && <><Field label="Gắn sự kiện"><select name="eventId" required disabled={eventsLoading || !!eventsError} defaultValue=""><option value="">{eventsLoading ? 'Đang tải sự kiện…' : 'Chọn sự kiện'}</option>{events.map((item) => <option key={item.eventId} value={item.eventId}>{item.name}</option>)}</select></Field>{eventsError && <p className="au-message error" role="alert">{eventsError}</p>}{!eventsLoading && !eventsError && !events.length && <p className="ad-muted">Chưa có sự kiện. Hãy tạo sự kiện trước hoặc chọn thiết bị toàn cầu.</p>}</>}
         <p className="ad-muted">API key chỉ hiển thị một lần sau khi tạo. Thiết bị bị thu hồi sẽ không thể kích hoạt lại.</p>
         <div className="em-form-actions"><button type="button" onClick={close}>Hủy</button><button className="primary" disabled={busy || (type === 'event' && (eventsLoading || !!eventsError || !events.length))}>{busy ? 'Đang tạo…' : 'Tạo thiết bị'}</button></div>
       </fieldset>
@@ -85,7 +86,7 @@ function RevokeDialog({ device, api, close, complete }) {
   </Dialog>;
 }
 
-function Workspace({ preview }) {
+function Workspace({ preview, isAdmin }) {
   const api = useMemo(() => preview ? createPreviewService() : adminDeviceService, [preview]);
   const [devices, setDevices] = useState([]), [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true), [error, setError] = useState('');
@@ -94,14 +95,14 @@ function Workspace({ preview }) {
   const [page, setPage] = useState(0), [size, setSize] = useState(10), [modal, setModal] = useState(null), [notice, setNotice] = useState('');
   useEffect(() => {
     const controller = new AbortController();
-    api.list(controller.signal).then((data) => { if (!controller.signal.aborted) { setDevices(data.map(withoutKey)); setError(''); } })
+    (isAdmin || !api.listManaged ? api.list : api.listManaged)(controller.signal).then((data) => { if (!controller.signal.aborted) { setDevices(data.map(withoutKey)); setError(''); } })
       .catch((failure) => { if (!controller.signal.aborted) setError(deviceError(failure)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     api.events(controller.signal).then((data) => { if (!controller.signal.aborted) { setEvents(data); setEventsError(''); } })
       .catch((failure) => { if (!controller.signal.aborted) setEventsError(`Không tải được danh sách sự kiện: ${deviceError(failure)}`); })
       .finally(() => { if (!controller.signal.aborted) setEventsLoading(false); });
     return () => controller.abort();
-  }, [api, revision]);
+  }, [api, revision, isAdmin]);
   const filtered = filterDevices(devices, events, filters);
   const pages = Math.max(1, Math.ceil(filtered.length / size)), current = Math.min(page, pages - 1);
   const visible = filtered.slice(current * size, (current + 1) * size);
@@ -112,7 +113,7 @@ function Workspace({ preview }) {
       <div>
         {preview && <p className="em-preview">Bản xem thử · Dữ liệu minh họa, thao tác chỉ lưu trong phiên này. Key mẫu không dùng để soát vé thật.</p>}
         <nav className="au-breadcrumb" aria-label="Đường dẫn"><span>Quản trị hệ thống</span><span>›</span><span>Quản trị thiết bị</span></nav>
-        <section className="ad-heading"><div><h1>Quản trị thiết bị toàn cầu</h1><p>Quản lý các thiết bị check-in được sử dụng tại mọi sự kiện. Tạo thiết bị mới và thu hồi key khi cần thiết.</p></div><button className="primary" disabled={loading || !!error} onClick={() => { setNotice(''); setModal({ kind: 'create' }); }}>＋ Tạo thiết bị mới</button></section>
+        <section className="ad-heading"><div><h1>{isAdmin ? 'Quản trị thiết bị toàn cầu' : 'Thiết bị soát vé của sự kiện bạn quản lý'}</h1><p>{isAdmin ? 'Quản lý các thiết bị check-in được sử dụng tại mọi sự kiện. Tạo thiết bị mới và thu hồi key khi cần thiết.' : 'Tạo thiết bị cho sự kiện của bạn và thu hồi key khi cần thiết. Thiết bị toàn hệ thống chỉ dành cho Quản trị viên.'}</p></div><button className="primary" disabled={loading || !!error} onClick={() => { setNotice(''); setModal({ kind: 'create' }); }}>＋ Tạo thiết bị mới</button></section>
         {notice && <p className="au-message" role="status">{notice}</p>}
         {eventsError && <div className="ad-event-error"><p role="alert">{eventsError}</p><button disabled={loading} onClick={refresh}>Tải lại dữ liệu</button></div>}
         <section className="ad-panel" aria-label="Danh sách thiết bị">
@@ -125,7 +126,7 @@ function Workspace({ preview }) {
           </>}
         </section>
       </div>
-    {modal?.kind === 'create' && <CreateDevice api={api} events={events} eventsLoading={eventsLoading} eventsError={eventsError} close={() => setModal(null)} complete={(result) => { setDevices((items) => [withoutKey(result), ...items.filter((item) => item.deviceId !== result.deviceId)]); setModal({ kind: 'key', device: result }); }} />}
+    {modal?.kind === 'create' && <CreateDevice isAdmin={isAdmin} api={api} events={events} eventsLoading={eventsLoading} eventsError={eventsError} close={() => setModal(null)} complete={(result) => { setDevices((items) => [withoutKey(result), ...items.filter((item) => item.deviceId !== result.deviceId)]); setModal({ kind: 'key', device: result }); }} />}
     {modal?.kind === 'key' && <KeyDialog device={modal.device} close={() => { setNotice('Đã tạo thiết bị. API key không thể xem lại.'); setModal(null); }} />}
     {modal?.kind === 'revoke' && <RevokeDialog device={modal.device} api={api} close={() => setModal(null)} complete={(result) => { setDevices((items) => items.map((item) => item.deviceId === result.deviceId ? withoutKey(result) : item)); setNotice('Đã thu hồi thiết bị. API key không còn hiệu lực.'); setModal(null); }} />}
     {modal?.kind === 'detail' && <Dialog title="Chi tiết thiết bị" close={() => setModal(null)}><dl className="au-detail"><dt>Tên thiết bị</dt><dd>{modal.device.label}</dd><dt>Mã thiết bị</dt><dd>{modal.device.deviceId}</dd><dt>Sự kiện</dt><dd>{eventName(modal.device.eventId, events)}</dd><dt>Trạng thái</dt><dd>{modal.device.status === 'ACTIVE' ? 'Đang hoạt động' : 'Đã thu hồi'}</dd><dt>Ngày tạo</dt><dd>{dateTime(modal.device.createdAt)}</dd><dt>Hoạt động lần cuối</dt><dd>{dateTime(modal.device.lastSeenAt)}</dd><dt>Thu hồi lúc</dt><dd>{modal.device.revokedAt ? dateTime(modal.device.revokedAt) : 'Chưa thu hồi'}</dd></dl><p className="ad-muted">API key chỉ được cấp lúc tạo thiết bị và không thể xem lại.</p></Dialog>}
@@ -134,6 +135,7 @@ function Workspace({ preview }) {
 
 export default function AdminDevices({ preview = false }) {
   const { user } = useAuth();
-  if (!preview && !user?.roles?.includes('ADMIN')) return <div className="event-management"><main className="au-empty"><h1>Không có quyền truy cập</h1><p>Chỉ Quản trị viên (ADMIN) được quản lý thiết bị toàn hệ thống.</p><Link to="/manage">Về quản lý sự kiện</Link></main></div>;
-  return <Workspace preview={preview} />;
+  const isAdmin = Boolean(user?.roles?.includes('ADMIN')) || preview;
+  if (!preview && !isAdmin && !user?.roles?.includes('ORGANIZER')) return <div className="event-management"><main className="au-empty"><h1>Không có quyền truy cập</h1><p>Chỉ Quản trị viên hoặc Ban tổ chức được quản lý thiết bị soát vé.</p><Link to="/manage">Về quản lý sự kiện</Link></main></div>;
+  return <Workspace preview={preview} isAdmin={isAdmin} />;
 }
