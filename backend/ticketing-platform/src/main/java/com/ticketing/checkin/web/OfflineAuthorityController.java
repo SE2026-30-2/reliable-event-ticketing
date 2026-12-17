@@ -41,6 +41,33 @@ public class OfflineAuthorityController {
         static SnapshotResponse of(Snapshot s) { return new SnapshotResponse(s.snapshotId(), s.version(), s.deniedCount(), s.denyDigest()); }
     }
 
+    public record DesignationPageResponse(java.util.List<Designation> content, int page, int size, long totalElements, int totalPages, boolean first, boolean last) { }
+
+    /** ADMIN only: paged designations, newest first. Same Designation shape as the lifecycle responses (no key material). */
+    @org.springframework.web.bind.annotation.GetMapping
+    public DesignationPageResponse list(@org.springframework.web.bind.annotation.RequestParam(required = false) UUID eventId,
+                                        @org.springframework.web.bind.annotation.RequestParam(required = false) String status,
+                                        @org.springframework.web.bind.annotation.RequestParam(defaultValue = "0") int page,
+                                        @org.springframework.web.bind.annotation.RequestParam(defaultValue = "20") int size) {
+        if (page < 0 || size < 1) {
+            throw new com.ticketing.checkin.domain.exception.OfflineAuthorityException(
+                    com.ticketing.checkin.domain.exception.OfflineAuthorityException.INVALID_REQUEST, "page must not be negative and size must be at least 1");
+        }
+        com.ticketing.checkin.domain.model.OfflineAuthorityState state = null;
+        if (status != null && !status.isBlank()) {
+            try {
+                state = com.ticketing.checkin.domain.model.OfflineAuthorityState.valueOf(status.trim().toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                throw new com.ticketing.checkin.domain.exception.OfflineAuthorityException(
+                        com.ticketing.checkin.domain.exception.OfflineAuthorityException.INVALID_REQUEST, "Unknown status");
+            }
+        }
+        int s = Math.min(size, 100);
+        var result = service.list(eventId, state, page, s);
+        int pages = (int) Math.min(Integer.MAX_VALUE, (result.totalElements() + s - 1) / s);
+        return new DesignationPageResponse(result.content(), page, s, result.totalElements(), pages, page == 0, page + 1 >= pages);
+    }
+
     @PostMapping
     public ResponseEntity<Designation> designate(@Valid @RequestBody DesignateRequest r, @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.designate(r.eventId(), r.deviceId(), AuthenticatedUser.email(jwt)));

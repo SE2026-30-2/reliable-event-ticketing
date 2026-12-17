@@ -1,6 +1,8 @@
 package com.ticketing.checkin.web;
 
 import com.ticketing.checkin.application.port.CheckinTimelineBucket;
+import com.ticketing.checkin.application.port.CheckinAnalytics;
+import com.ticketing.checkin.application.port.GetCheckinAnalyticsUseCase;
 import com.ticketing.checkin.application.port.GetCheckinStatsUseCase;
 import com.ticketing.checkin.application.port.GetCheckinTimelineUseCase;
 import com.ticketing.checkin.web.dto.CheckinStatsResponse;
@@ -24,6 +26,7 @@ public class CheckinDashboardController {
 
     private final GetCheckinStatsUseCase getCheckinStatsUseCase;
     private final GetCheckinTimelineUseCase getCheckinTimelineUseCase;
+    private final GetCheckinAnalyticsUseCase getCheckinAnalyticsUseCase;
     private final ManagementAccess access;
 
     @GetMapping("/api/checkin/events/{eventId}/stats")
@@ -38,5 +41,12 @@ public class CheckinDashboardController {
                                                    @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
         access.assertCanManage(eventId, jwt, authentication);
         return getCheckinTimelineUseCase.getTimeline(eventId, bucketMinutes);
+    }
+
+    /** BATCH-11 Check-in Operations dashboard: attempts, unique accepted, online/offline, devices, offline sync conflicts and latency. */
+    @GetMapping("/api/checkin/events/{eventId}/analytics")
+    public CheckinAnalytics getAnalytics(@PathVariable UUID eventId, @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
+        access.assertCanManage(eventId, jwt, authentication);
+        return getCheckinAnalyticsUseCase.getAnalytics(eventId);
     }
 }

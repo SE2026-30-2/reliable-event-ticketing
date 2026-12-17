@@ -75,6 +75,7 @@ public class UserApplicationService implements
     private final OutboxEventPublisherPort outboxEventPublisherPort;
     private final AccessTokenIssuerPort accessTokenIssuerPort;
     private final TokenHashingPort tokenHashingPort;
+    private final com.ticketing.identity.application.port.TokenSealerPort tokenSealerPort;
     private final PasswordEncoder passwordEncoder;
     private final AccountLockoutRecorder accountLockoutRecorder;
 
@@ -307,8 +308,10 @@ public class UserApplicationService implements
                     .build();
             userTokenRepositoryPort.save(token);
 
+            UUID eventId = UUID.randomUUID();
             outboxEventPublisherPort.publish(user.getId().toString(), "password-reset-requested", passwordResetTopic,
-                    new PasswordResetRequestedEvent(UUID.randomUUID(), user.getEmail(), user.getFullName(), rawToken));
+                    new PasswordResetRequestedEvent(eventId, user.getEmail(), user.getFullName(), null,
+                            tokenSealerPort.seal("PASSWORD_RESET", eventId.toString(), user.getEmail(), rawToken)));
 
             recordInTx(com.ticketing.identity.audit.AuditFact.of("PASSWORD_RESET_REQUESTED", "SUCCESS",
                     com.ticketing.identity.audit.AuditActor.unauthenticated(), "USER", user.getId().toString())
@@ -364,8 +367,10 @@ public class UserApplicationService implements
                 .build();
         userTokenRepositoryPort.save(token);
 
+        UUID eventId = UUID.randomUUID();
         outboxEventPublisherPort.publish(user.getId().toString(), "email-verification-requested", emailVerificationTopic,
-                new EmailVerificationRequestedEvent(UUID.randomUUID(), user.getEmail(), user.getFullName(), rawToken));
+                new EmailVerificationRequestedEvent(eventId, user.getEmail(), user.getFullName(), null,
+                        tokenSealerPort.seal("EMAIL_VERIFICATION", eventId.toString(), user.getEmail(), rawToken)));
     }
 
     private AuthTokens issueAuthTokens(User user) {

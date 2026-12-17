@@ -48,4 +48,13 @@ class CsvWriterTest {
     void nullsAreEmptyAndRowsEndWithCrLf() throws Exception {
         assertThat(render(Arrays.asList("a", null, 3))).isEqualTo("﻿a,,3\r\n");
     }
+
+    @Test
+    void aFormulaHiddenBehindLeadingWhitespaceIsDefusedToo() { // FR-RPT-02: the first character after leading whitespace decides
+        assertThat(CsvWriter.escape(" =SUM(1,1)")).startsWith("\"'").contains("=SUM");
+        assertThat(CsvWriter.escape("   @cmd")).isEqualTo("'   @cmd");
+        assertThat(CsvWriter.escape("\u00A0+1")).startsWith("'");
+        assertThat(CsvWriter.escape("Nguyễn Văn An")).isEqualTo("Nguyễn Văn An");
+        assertThat(CsvWriter.escape("  Trần")).isEqualTo("  Trần");
+    }
 }

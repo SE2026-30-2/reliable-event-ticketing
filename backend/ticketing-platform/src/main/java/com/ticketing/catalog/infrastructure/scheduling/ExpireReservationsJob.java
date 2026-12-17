@@ -40,9 +40,16 @@ public class ExpireReservationsJob {
     @org.springframework.beans.factory.annotation.Value("${ticketing.reservation.expiry-max-batches-per-run:20}")
     private int maxBatchesPerRun = 20;
 
+    /** {@code ticketing.reservation.expiry.enabled=false} switches off only the expiry sweep below (default true = unchanged); payment recovery keeps running. */
+    @org.springframework.beans.factory.annotation.Value("${ticketing.reservation.expiry.enabled:true}")
+    private boolean expiryEnabled = true;
+
     /** Bounded, keyset-paged sweep; each hold is released in its own transaction and a failing one never blocks the rest. */
     @Scheduled(fixedDelay = 60_000)
     public void expireStaleReservations() {
+        if (!expiryEnabled) {
+            return;
+        }
         int released = 0;
         int skipped = 0;
         int failed = 0;

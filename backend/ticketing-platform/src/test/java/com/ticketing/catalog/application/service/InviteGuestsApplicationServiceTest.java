@@ -52,7 +52,7 @@ class InviteGuestsApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new InviteGuestsApplicationService(types, tickets, waitlist, events, signer, outbox, java.time.Clock.systemUTC(), new com.ticketing.support.RecordingAuditPort());
+        service = new InviteGuestsApplicationService(types, tickets, waitlist, events, signer, outbox, java.time.Clock.systemUTC(), new com.ticketing.support.RecordingAuditPort(), org.mockito.Mockito.mock(com.ticketing.catalog.application.port.GuestInviteRequestPort.class));
         Instant now = Instant.now();
         type = TicketType.builder().ticketTypeId(typeId).eventId(eventId).quota(5).issuedCount(1).reservedCount(1)
                 .validFrom(now).validUntil(now.plusSeconds(86400)).maxEntries(2).build();

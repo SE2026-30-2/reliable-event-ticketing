@@ -35,11 +35,20 @@ public final class CsvWriter {
             return "";
         }
         String s = String.valueOf(cell);
-        if (!s.isEmpty() && "=+-@\t\r".indexOf(s.charAt(0)) >= 0 && !isPlainNumber(cell, s)) {
+        if (startsLikeFormula(s) && !isPlainNumber(cell, s)) {
             s = "'" + s;
         }
         boolean needsQuotes = s.indexOf(',') >= 0 || s.indexOf('"') >= 0 || s.indexOf('\n') >= 0 || s.indexOf('\r') >= 0;
         return needsQuotes ? '"' + s.replace("\"", "\"\"") + '"' : s;
+    }
+
+    /** FR-RPT-02: the first character after any leading whitespace decides (spreadsheets trim before parsing), plus a leading tab/CR itself. */
+    static boolean startsLikeFormula(String s) {
+        int i = 0;
+        while (i < s.length() && (s.charAt(i) == ' ' || s.charAt(i) == '\u00A0' || s.charAt(i) == '\u3000')) {
+            i++;
+        }
+        return i < s.length() && "=+-@\t\r".indexOf(s.charAt(i)) >= 0;
     }
 
     /** A genuine negative number we computed (e.g. -5000 for a refund) must stay a number, not become text. */

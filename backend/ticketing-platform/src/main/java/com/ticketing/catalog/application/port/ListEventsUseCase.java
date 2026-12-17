@@ -20,6 +20,9 @@ public interface ListEventsUseCase {
     /** Paged public catalog: filter, then count and slice from the same predicate. */
     EventRepositoryPort.EventPage listPublicEventsPage(String query, EventCategory category, int page, int size);
 
+    /** Lowest available ticket price per event id in one query; absent key = no available ticket type. Never widens visibility: ids come from the caller. */
+    java.util.Map<java.util.UUID, Long> minPriceCents(java.util.Collection<java.util.UUID> eventIds);
+
     /** The events this actor manages: all for ADMIN, own for ORGANIZER. */
     List<Event> listManageableEvents(Actor actor);
 

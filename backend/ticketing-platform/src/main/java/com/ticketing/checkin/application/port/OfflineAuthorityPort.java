@@ -49,6 +49,11 @@ public interface OfflineAuthorityPort {
     /** True when a closing synchronisation of this designation was fully acknowledged with no gaps (E1 precondition). */
     boolean hasCloseCandidateBatch(UUID designationId);
 
+    record DesignationPage(List<Designation> content, long totalElements) { }
+
+    /** Back-office list, newest first (granted_at DESC, designation_id DESC); filters are optional. */
+    DesignationPage list(UUID eventId, OfflineAuthorityState state, int page, int size);
+
     /** Status of the designated device (ACTIVE / REVOKED), or empty. */
     Optional<String> deviceStatusOf(UUID designationId);
 }

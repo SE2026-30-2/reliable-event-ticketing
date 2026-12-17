@@ -16,6 +16,9 @@ public interface WaitlistUseCase {
 
     List<WaitlistEntry> listMine(String ownerEmail);
 
+    /** {@link #listMine} plus the event name and the real offer deadline (additive fields of GET /api/my/waitlist). */
+    List<WaitlistRepositoryPort.WaitlistEntryDetail> listMineWithDetails(String ownerEmail);
+
     /** Leaves the line; if an offer was already made, its reservation is released too.
      * @throws com.ticketing.catalog.domain.exception.WaitlistEntryNotFoundException not the caller's entry */
     WaitlistEntry leave(UUID entryId, String ownerEmail);

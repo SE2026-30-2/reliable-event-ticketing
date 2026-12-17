@@ -51,6 +51,26 @@ public class UserRepositoryAdapter implements UserRepositoryPort {
         return jpaRepository.findAll(pageable).map(this::toDomain);
     }
 
+    @Override
+    public Page<User> search(String q, String role, UserStatus status, Pageable pageable) {
+        org.springframework.data.jpa.domain.Specification<UserEntity> spec = (root, query, cb) -> {
+            java.util.List<jakarta.persistence.criteria.Predicate> ps = new java.util.ArrayList<>();
+            if (q != null && !q.isBlank()) {
+                String like = "%" + q.trim().toLowerCase(java.util.Locale.ROOT)
+                        .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+                ps.add(cb.or(cb.like(cb.lower(root.get("email")), like, '\\'), cb.like(cb.lower(root.get("fullName")), like, '\\')));
+            }
+            if (role != null) {
+                ps.add(cb.isMember(role, root.<java.util.Set<String>>get("roles")));
+            }
+            if (status != null) {
+                ps.add(cb.equal(root.get("status"), status));
+            }
+            return cb.and(ps.toArray(new jakarta.persistence.criteria.Predicate[0]));
+        };
+        return jpaRepository.findAll(spec, pageable).map(this::toDomain);
+    }
+
     private UserEntity toEntity(User user) {
         return UserEntity.builder()
                 .id(user.getId())

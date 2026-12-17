@@ -41,7 +41,7 @@ import org.springframework.security.web.access.AccessDeniedHandler;
  *   <li>{@code /api/admin/payments/**} and {@code POST /api/payment/requests/{id}/refund} - {@code ROLE_ADMIN} only;</li>
  *   <li>management endpoints (events, ticket types, ticket status, {@code /api/manage/**}) and the check-in management routes
  *       ({@code POST|GET /api/checkin/devices}, {@code PATCH /api/checkin/devices/{id}/revoke},
- *       {@code GET /api/checkin/events/{id}/stats|timeline|records}) - {@code ROLE_ADMIN} or {@code ROLE_ORGANIZER}; the
+ *       {@code GET /api/checkin/events/{id}/stats|timeline|records|analytics}) - {@code ROLE_ADMIN} or {@code ROLE_ORGANIZER}; the
  *       per-event ownership rule (ORGANIZER only for events they own; global devices ADMIN only) is enforced in the controllers
  *       through ManagementAccess, not by this filter chain;</li>
  *   <li>buyer endpoints - {@code POST /api/ticket-types/{id}/reservations}, {@code POST
@@ -116,6 +116,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/checkin/events/*/stats").hasAnyRole("ADMIN", "ORGANIZER")
                         .requestMatchers(HttpMethod.GET, "/api/checkin/events/*/timeline").hasAnyRole("ADMIN", "ORGANIZER")
                         .requestMatchers(HttpMethod.GET, "/api/checkin/events/*/records").hasAnyRole("ADMIN", "ORGANIZER")
+                        .requestMatchers(HttpMethod.GET, "/api/checkin/events/*/analytics").hasAnyRole("ADMIN", "ORGANIZER")
                         // BATCH-08: offline authority lifecycle is back-office (ADMIN). The device-facing /api/checkin/offline/{sync,lease,bundle}
                         // stay public here like /api/checkin: X-Device-Key is the authentication.
                         .requestMatchers("/api/checkin/offline/designations/**").hasRole("ADMIN")

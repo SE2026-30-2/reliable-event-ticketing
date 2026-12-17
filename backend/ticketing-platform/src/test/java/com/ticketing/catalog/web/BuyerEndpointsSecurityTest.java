@@ -68,6 +68,7 @@ class BuyerEndpointsSecurityTest {
     @MockBean com.ticketing.catalog.application.port.TicketAvailabilityUseCase ticketAvailabilityUseCase;
     @MockBean com.ticketing.catalog.application.port.TicketRepositoryPort ticketRepositoryPort;
     @MockBean com.ticketing.catalog.application.port.TransferTicketUseCase transferTicketUseCase;
+    @MockBean com.ticketing.catalog.application.port.TicketEventLookupUseCase ticketEventLookupUseCase;
     @MockBean com.ticketing.shared.application.port.EventAccessPort eventAccessPort;
     @MockBean CreatePaymentRequestUseCase createPaymentRequestUseCase;
     @MockBean com.ticketing.payment.application.service.GetBuyerPaymentApplicationService buyerPayments;
@@ -151,6 +152,48 @@ class BuyerEndpointsSecurityTest {
                 .andExpect(status().isAccepted());
 
         verify(resendTicketUseCase).resendTicket(ticketId, "buyer@example.com", false);
+    }
+
+    @Test
+    void myTicketsCarryTheEventSummaryEvenForACancelledEventResolvedInOneLookup() throws Exception {
+        UUID cancelledEvent = UUID.randomUUID(), unknownEvent = UUID.randomUUID();
+        var t1 = Ticket.builder().ticketId(UUID.randomUUID()).eventId(cancelledEvent).ownerEmail("buyer@example.com").status(TicketStatus.ISSUED)
+                .validFrom(Instant.now()).validUntil(Instant.now()).build();
+        var t2 = Ticket.builder().ticketId(UUID.randomUUID()).eventId(cancelledEvent).ownerEmail("buyer@example.com").status(TicketStatus.ISSUED)
+                .validFrom(Instant.now()).validUntil(Instant.now()).build();
+        var t3 = Ticket.builder().ticketId(UUID.randomUUID()).eventId(unknownEvent).ownerEmail("buyer@example.com").status(TicketStatus.ISSUED)
+                .validFrom(Instant.now()).validUntil(Instant.now()).build();
+        when(listMyTicketsUseCase.listMyTickets(eq("buyer@example.com"), any())).thenReturn(new PageImpl<>(List.of(t1, t2, t3)));
+        when(ticketEventLookupUseCase.eventsOf(any())).thenReturn(java.util.Map.of(cancelledEvent, com.ticketing.catalog.domain.model.Event.builder()
+                .eventId(cancelledEvent).name("Gala").venue("Hall").status(com.ticketing.catalog.domain.model.EventStatus.CANCELLED)
+                .startsAt(Instant.parse("2020-01-01T00:00:00Z")).endsAt(Instant.parse("2020-01-01T02:00:00Z"))
+                .organizerId("org@example.com").cancelReason("private").build()));
+
+        mvc.perform(get("/api/my/tickets").with(jwt().jwt(j -> j.subject("buyer@example.com"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].event.name").value("Gala"))
+                .andExpect(jsonPath("$.content[0].event.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.content[1].event.eventId").value(cancelledEvent.toString()))
+                .andExpect(jsonPath("$.content[2].event").doesNotExist())
+                .andExpect(jsonPath("$.content[0].event.organizerId").doesNotExist())
+                .andExpect(jsonPath("$.content[0].event.cancelReason").doesNotExist());
+        // three tickets on two events: ONE lookup for the page, never one per ticket
+        verify(ticketEventLookupUseCase, org.mockito.Mockito.times(1)).eventsOf(any());
+    }
+
+    @Test
+    void theTicketDetailAttachesTheEventForTheOwner() throws Exception {
+        UUID eventId = UUID.randomUUID();
+        when(getTicketUseCase.getTicketVisibleTo(eq(ticketId), eq("buyer@example.com"), eq(false)))
+                .thenReturn(Ticket.builder().ticketId(ticketId).eventId(eventId).ownerEmail("buyer@example.com").status(TicketStatus.ISSUED)
+                        .validFrom(Instant.now()).validUntil(Instant.now()).build());
+        when(ticketEventLookupUseCase.eventsOf(any())).thenReturn(java.util.Map.of(eventId, com.ticketing.catalog.domain.model.Event.builder()
+                .eventId(eventId).name("Gala").venue("Hall").status(com.ticketing.catalog.domain.model.EventStatus.PUBLISHED)
+                .startsAt(Instant.now()).endsAt(Instant.now()).build()));
+
+        mvc.perform(get("/api/ticket/{id}", ticketId).with(jwt().jwt(j -> j.subject("buyer@example.com"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.event.name").value("Gala"));
     }
 
     @Test

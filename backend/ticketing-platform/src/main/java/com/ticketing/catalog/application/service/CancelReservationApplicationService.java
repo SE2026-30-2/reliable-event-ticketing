@@ -85,7 +85,9 @@ public class CancelReservationApplicationService implements CancelReservationUse
         audit.recordOnce(AuditIds.transition("RESERVATION", command.reservationId(), "CANCELLED"),
                 AuditFact.success("RESERVATION_EXPIRED_OR_CANCELLED", audit.currentActor(), "RESERVATION", command.reservationId())
                         .scope(reservedTickets.get(0).getEventId()).reason(reasonCode(command.reason()))
-                        .before("status", TicketStatus.RESERVED).after("status", TicketStatus.CANCELLED).metadata("ticket_count", reservedTickets.size()).build());
+                        .before("status", TicketStatus.RESERVED).after("status", TicketStatus.CANCELLED)
+                        // coupon_id (BATCH-09 F-B09-04): the UUID of the coupon whose redemption was just returned; absent when none was applied.
+                        .metadata(couponId == null ? new Object[]{"ticket_count", reservedTickets.size()} : new Object[]{"ticket_count", reservedTickets.size(), "coupon_id", couponId}).build());
 
         log.info("Cancelled reservation {} ({} ticket(s)): {}",
                 command.reservationId(), reservedTickets.size(), command.reason());

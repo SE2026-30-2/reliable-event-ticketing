@@ -94,6 +94,12 @@ public class WaitlistApplicationService implements WaitlistUseCase {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<WaitlistRepositoryPort.WaitlistEntryDetail> listMineWithDetails(String ownerEmail) {
+        return waitlistRepositoryPort.findDetailsByOwner(ownerEmail.trim().toLowerCase(), 50);
+    }
+
+    @Override
     public WaitlistEntry leave(UUID entryId, String ownerEmail) {
         // L0 first (same as promotion): lock the entry before cancelReservation takes reservation/ticket-type locks.
         WaitlistEntry entry = waitlistRepositoryPort.findByEntryIdForUpdate(entryId)

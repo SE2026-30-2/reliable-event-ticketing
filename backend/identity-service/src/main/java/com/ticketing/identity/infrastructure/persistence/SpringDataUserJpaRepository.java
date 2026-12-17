@@ -7,7 +7,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 
-public interface SpringDataUserJpaRepository extends JpaRepository<UserEntity, UUID> {
+public interface SpringDataUserJpaRepository extends JpaRepository<UserEntity, UUID>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<UserEntity> {
 
     Optional<UserEntity> findByEmailIgnoreCase(String email);
 

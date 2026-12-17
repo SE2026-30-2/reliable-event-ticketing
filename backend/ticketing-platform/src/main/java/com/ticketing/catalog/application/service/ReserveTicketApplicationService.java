@@ -153,7 +153,10 @@ public class ReserveTicketApplicationService implements ReserveTicketUseCase {
         audit.record(AuditFact.success("RESERVATION_CREATED", audit.currentActor(), "RESERVATION", reservationId).scope(ticketType.getEventId())
                 .after("status", TicketStatus.RESERVED, "ticket_count", ticketCount, "total_cents", price.totalCents(),
                         "discount_cents", price.discountCents(), "coupon_applied", coupon != null)
-                .metadata("ticket_type_id", ticketType.getTicketTypeId(), "source", command.fromWaitlist() ? "WAITLIST" : "BUYER").build());
+                // coupon_id (BATCH-09 F-B09-04) is the coupon's UUID, never its code, and only when one was applied (older events simply lack the key).
+                .metadata(coupon == null
+                        ? new Object[]{"ticket_type_id", ticketType.getTicketTypeId(), "source", command.fromWaitlist() ? "WAITLIST" : "BUYER"}
+                        : new Object[]{"ticket_type_id", ticketType.getTicketTypeId(), "source", command.fromWaitlist() ? "WAITLIST" : "BUYER", "coupon_id", coupon.getCouponId()}).build());
 
         log.info("Reserved {} ticket(s) of type {} under reservation {}{}", ticketCount, ticketType.getTicketTypeId(), reservationId,
                 coupon == null ? "" : " with coupon " + coupon.getCode());

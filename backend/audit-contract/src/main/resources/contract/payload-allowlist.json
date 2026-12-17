@@ -154,7 +154,8 @@
       ],
       "metadata": [
         "ticket_type_id",
-        "source"
+        "source",
+        "coupon_id"
       ]
     },
     "RESERVATION_CONFIRMED": {
@@ -176,7 +177,8 @@
         "status"
       ],
       "metadata": [
-        "ticket_count"
+        "ticket_count",
+        "coupon_id"
       ]
     },
     "TICKET_ISSUED": {

@@ -53,6 +53,11 @@ public class OfflineAuthorityService {
         return granted;
     }
 
+    @Transactional(readOnly = true)
+    public OfflineAuthorityPort.DesignationPage list(UUID eventId, OfflineAuthorityState state, int page, int size) {
+        return port.list(eventId, state, page, size);
+    }
+
     /** GRANTED -> ACTIVE and the first deny-list snapshot, atomically, under the gate. */
     public Snapshot activate(UUID designationId) {
         requireGate();

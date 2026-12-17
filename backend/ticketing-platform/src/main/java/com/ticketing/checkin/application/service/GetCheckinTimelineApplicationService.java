@@ -26,7 +26,10 @@ public class GetCheckinTimelineApplicationService implements GetCheckinTimelineU
 
     @Override
     public List<CheckinTimelineBucket> getTimeline(UUID eventId, int bucketMinutes) {
-        int bucket = Math.max(1, Math.min(bucketMinutes, 24 * 60));
+        if (bucketMinutes < 1 || bucketMinutes > 24 * 60) { // AC-RPT-03-02: out of range is a client error, not silently clamped
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "bucketMinutes must be 1..1440");
+        }
+        int bucket = bucketMinutes;
         long seconds = bucket * 60L;
         return jdbc.query("""
                         SELECT to_timestamp(floor(extract(epoch FROM LEAST(COALESCE(client_checkin_at, server_received_at), server_received_at)) / ?) * ?) AS bucket,

@@ -15,4 +15,6 @@ public class PasswordResetRequestedEvent {
     private String email;
     private String fullName;
     private String token;
+    /** AES-GCM sealed token (current producers). {@code token} is only set by older in-flight events. */
+    private String tokenCiphertext;
 }

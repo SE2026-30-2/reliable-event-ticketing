@@ -41,10 +41,18 @@ public class WaitlistController {
     }
 
     public record WaitlistEntryResponse(UUID entryId, UUID ticketTypeId, int quantity, String status, UUID reservationId,
-                                        String failureReason, Instant offeredAt, Instant createdAt) {
+                                        String failureReason, Instant offeredAt, Instant createdAt,
+                                        /** Additive (BATCH-09): only on GET /api/my/waitlist; null on join/leave responses. */
+                                        String eventName, Instant offerExpiresAt) {
         static WaitlistEntryResponse from(WaitlistEntry e) {
             return new WaitlistEntryResponse(e.getEntryId(), e.getTicketTypeId(), e.getQuantity(), e.getStatus().name(),
-                    e.getReservationId(), e.getFailureReason(), e.getOfferedAt(), e.getCreatedAt());
+                    e.getReservationId(), e.getFailureReason(), e.getOfferedAt(), e.getCreatedAt(), null, null);
+        }
+
+        static WaitlistEntryResponse from(com.ticketing.catalog.application.port.WaitlistRepositoryPort.WaitlistEntryDetail d) {
+            WaitlistEntry e = d.entry();
+            return new WaitlistEntryResponse(e.getEntryId(), e.getTicketTypeId(), e.getQuantity(), e.getStatus().name(),
+                    e.getReservationId(), e.getFailureReason(), e.getOfferedAt(), e.getCreatedAt(), d.eventName(), d.offerExpiresAt());
         }
     }
 
@@ -59,7 +67,7 @@ public class WaitlistController {
 
     @GetMapping("/api/my/waitlist")
     public List<WaitlistEntryResponse> mine(@AuthenticationPrincipal Jwt jwt) {
-        return waitlistUseCase.listMine(AuthenticatedUser.email(jwt)).stream().map(WaitlistEntryResponse::from).toList();
+        return waitlistUseCase.listMineWithDetails(AuthenticatedUser.email(jwt)).stream().map(WaitlistEntryResponse::from).toList();
     }
 
     @DeleteMapping("/api/waitlist/{entryId}")

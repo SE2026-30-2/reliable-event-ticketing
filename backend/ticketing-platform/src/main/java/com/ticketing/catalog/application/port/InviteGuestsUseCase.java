@@ -11,7 +11,10 @@ public interface InviteGuestsUseCase {
     record Guest(String name, String email) {
     }
 
-    record InviteGuestsCommand(UUID eventId, UUID ticketTypeId, List<Guest> guests, String invitedBy) {
+    record InviteGuestsCommand(UUID eventId, UUID ticketTypeId, List<Guest> guests, String invitedBy, String idempotencyKey) {
+        public InviteGuestsCommand(UUID eventId, UUID ticketTypeId, List<Guest> guests, String invitedBy) {
+            this(eventId, ticketTypeId, guests, invitedBy, null);
+        }
     }
 
     /**

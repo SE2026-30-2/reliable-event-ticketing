@@ -56,6 +56,7 @@ public class EventApplicationService implements CreateEventUseCase, GetEventUseC
     private final EventRepositoryPort eventRepositoryPort;
     private final TicketRepositoryPort ticketRepositoryPort;
     private final com.ticketing.shared.application.port.EventCancellationObligationPort cancellationObligations;
+    private final com.ticketing.shared.application.port.EventCancellationNotificationPort cancellationNotifications;
     private final Clock clock;
     private final AuditPort audit;
 
@@ -208,6 +209,7 @@ public class EventApplicationService implements CreateEventUseCase, GetEventUseC
         Event saved = eventRepositoryPort.save(event);
         if (newlyCancelled) {
             cancellationObligations.openObligationsForCancelledEvent(saved.getEventId());
+            cancellationNotifications.enqueueForCancelledEvent(saved.getEventId(), saved.getName(), reason);
         }
         auditUpdate(saved, previousStatus, target, previousName, changedFields);
         return saved;
@@ -370,6 +372,12 @@ public class EventApplicationService implements CreateEventUseCase, GetEventUseC
     @Transactional(readOnly = true)
     public EventRepositoryPort.EventPage listPublicEventsPage(String query, EventCategory category, int page, int size) {
         return eventRepositoryPort.searchPublicPage(query, category, clock.instant(), page, size);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Map<UUID, Long> minPriceCents(java.util.Collection<UUID> eventIds) {
+        return eventRepositoryPort.findMinAvailablePriceCents(eventIds);
     }
 
     @Override

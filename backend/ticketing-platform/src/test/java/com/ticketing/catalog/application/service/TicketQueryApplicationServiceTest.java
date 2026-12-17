@@ -1,7 +1,10 @@
 package com.ticketing.catalog.application.service;
 
+import com.ticketing.catalog.application.port.EventRepositoryPort;
 import com.ticketing.catalog.application.port.TicketRepositoryPort;
 import com.ticketing.catalog.domain.exception.TicketNotFoundException;
+import com.ticketing.catalog.domain.model.Event;
+import com.ticketing.catalog.domain.model.EventStatus;
 import com.ticketing.catalog.domain.model.Ticket;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,12 +28,14 @@ class TicketQueryApplicationServiceTest {
 
     @Mock
     private TicketRepositoryPort ticketRepositoryPort;
+    @Mock
+    private EventRepositoryPort eventRepositoryPort;
     private TicketQueryApplicationService service;
     private final UUID ticketId = UUID.randomUUID();
 
     @BeforeEach
     void setUp() {
-        service = new TicketQueryApplicationService(ticketRepositoryPort);
+        service = new TicketQueryApplicationService(ticketRepositoryPort, eventRepositoryPort);
     }
 
     private Ticket ticketOwnedBy(String owner) {
@@ -70,5 +75,28 @@ class TicketQueryApplicationServiceTest {
 
         assertThat(service.listMyTickets("  Buyer@Example.com ", page).getContent()).hasSize(1);
         verify(ticketRepositoryPort).findByOwner("buyer@example.com", page);
+    }
+
+    @Test
+    void eventsOfResolvesAllDistinctEventsInOneQueryIncludingCancelledAndEnded() {
+        UUID live = UUID.randomUUID(), cancelled = UUID.randomUUID(), ended = UUID.randomUUID();
+        when(eventRepositoryPort.findAllByEventIds(List.of(live, cancelled, ended))).thenReturn(List.of(
+                Event.builder().eventId(live).status(EventStatus.PUBLISHED).build(),
+                Event.builder().eventId(cancelled).status(EventStatus.CANCELLED).build(),
+                Event.builder().eventId(ended).status(EventStatus.PUBLISHED).build()));
+
+        // duplicates and nulls collapse; exactly one repository call regardless of how many tickets share an event
+        var result = service.eventsOf(java.util.Arrays.asList(live, cancelled, live, ended, null, cancelled));
+
+        assertThat(result).containsOnlyKeys(live, cancelled, ended);
+        assertThat(result.get(cancelled).getStatus()).isEqualTo(EventStatus.CANCELLED);
+        org.mockito.Mockito.verify(eventRepositoryPort, org.mockito.Mockito.times(1)).findAllByEventIds(org.mockito.ArgumentMatchers.anyCollection());
+    }
+
+    @Test
+    void anEventThatNoLongerExistsIsSimplyAbsent() {
+        UUID gone = UUID.randomUUID();
+        when(eventRepositoryPort.findAllByEventIds(List.of(gone))).thenReturn(List.of());
+        assertThat(service.eventsOf(List.of(gone))).isEmpty();
     }
 }

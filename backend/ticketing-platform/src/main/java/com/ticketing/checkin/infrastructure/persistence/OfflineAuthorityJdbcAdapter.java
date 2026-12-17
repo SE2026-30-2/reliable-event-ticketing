@@ -146,6 +146,17 @@ public class OfflineAuthorityJdbcAdapter implements OfflineAuthorityPort {
     }
 
     @Override
+    public DesignationPage list(UUID eventId, OfflineAuthorityState state, int page, int size) {
+        String where = " WHERE (?::uuid IS NULL OR event_id = ?::uuid) AND (?::text IS NULL OR state = ?::text)";
+        String stateName = state == null ? null : state.name();
+        Long total = jdbc.queryForObject("SELECT COUNT(*) FROM offline_designations" + where, Long.class, eventId, eventId, stateName, stateName);
+        List<Designation> rows = jdbc.query("SELECT " + COLUMNS + " FROM offline_designations" + where
+                        + " ORDER BY granted_at DESC, designation_id DESC LIMIT ? OFFSET ?",
+                (rs, i) -> map(rs), eventId, eventId, stateName, stateName, size, (long) page * size);
+        return new DesignationPage(rows, total == null ? 0 : total);
+    }
+
+    @Override
     public Optional<String> deviceStatusOf(UUID designationId) {
         return jdbc.query("SELECT d.status FROM checkin_devices d JOIN offline_designations o ON o.device_id = d.device_id WHERE o.designation_id = ?",
                 (rs, i) -> rs.getString(1), designationId).stream().findFirst();

@@ -84,6 +84,15 @@ public class WaitlistRepositoryAdapter implements WaitlistRepositoryPort {
                 .map(WaitlistRepositoryAdapter::toDomain).toList();
     }
 
+    @Override
+    public List<WaitlistEntryDetail> findDetailsByOwner(String ownerEmail, int limit) {
+        return jpa.findDetailsByOwner(ownerEmail, PageRequest.of(0, limit)).stream().map(row -> {
+            WaitlistEntry entry = toDomain((WaitlistEntryEntity) row[0]);
+            java.time.Instant deadline = entry.getStatus() == WaitlistStatus.OFFERED ? (java.time.Instant) row[2] : null;
+            return new WaitlistEntryDetail(entry, (String) row[1], deadline);
+        }).toList();
+    }
+
     private static WaitlistEntryEntity toEntity(WaitlistEntry e) {
         return WaitlistEntryEntity.builder().id(e.getId()).entryId(e.getEntryId()).ticketTypeId(e.getTicketTypeId())
                 .ownerEmail(e.getOwnerEmail()).holderName(e.getHolderName()).holderEmail(e.getHolderEmail())

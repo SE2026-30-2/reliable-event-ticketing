@@ -69,6 +69,8 @@ class UserApplicationServiceTest {
     @Mock
     private TokenHashingPort tokenHashingPort;
     @Mock
+    private com.ticketing.identity.application.port.TokenSealerPort tokenSealerPort;
+    @Mock
     private PasswordEncoder passwordEncoder;
     @Mock
     private AccountLockoutRecorder accountLockoutRecorder;
@@ -79,7 +81,7 @@ class UserApplicationServiceTest {
     void setUp() {
         service = new UserApplicationService(userRepositoryPort, refreshTokenRepositoryPort,
                 userTokenRepositoryPort, outboxEventPublisherPort, accessTokenIssuerPort,
-                tokenHashingPort, passwordEncoder, accountLockoutRecorder);
+                tokenHashingPort, tokenSealerPort, passwordEncoder, accountLockoutRecorder);
         ReflectionTestUtils.setField(service, "refreshTokenTtlSeconds", 604_800L);
         ReflectionTestUtils.setField(service, "emailVerificationTopic", "email-verification-requested");
         ReflectionTestUtils.setField(service, "passwordResetTopic", "password-reset-requested");
@@ -308,5 +310,101 @@ class UserApplicationServiceTest {
         assertThatThrownBy(() -> service.refresh("raw-token")).isInstanceOf(InvalidRefreshTokenException.class);
 
         verify(refreshTokenRepositoryPort, never()).save(any());
+    }
+
+    // ------------------------------------------------------------------------------------------------ BATCH-10: e-mail token lifecycle
+    private com.ticketing.identity.domain.model.UserToken tokenOf(User u, com.ticketing.identity.domain.model.UserTokenType type, long expiresInSeconds, Instant usedAt) {
+        return com.ticketing.identity.domain.model.UserToken.builder().id(UUID.randomUUID()).userId(u.getId()).tokenHash("h").type(type)
+                .expiresAt(Instant.now().plusSeconds(expiresInSeconds)).usedAt(usedAt).createdAt(Instant.now()).build();
+    }
+
+    private Object publishedEvent(String topic) {
+        var c = org.mockito.ArgumentCaptor.forClass(Object.class);
+        verify(outboxEventPublisherPort).publish(anyString(), anyString(), eq(topic), c.capture());
+        return c.getValue();
+    }
+
+    @Test
+    void emailTokens_theOutboxEventCarriesOnlyTheSealedTokenNeverThePlaintext() {
+        when(tokenHashingPort.generateRawToken()).thenReturn("raw-secret-value");
+        when(tokenHashingPort.hash("raw-secret-value")).thenReturn("hash-1");
+        when(tokenSealerPort.seal(eq("EMAIL_VERIFICATION"), anyString(), eq(EMAIL), eq("raw-secret-value"))).thenReturn("v1.k1.sealed.value");
+        User u = activeUser();
+        when(userRepositoryPort.findByEmail(EMAIL)).thenReturn(Optional.of(u));
+        service.requestVerification(EMAIL);
+        var e = (com.ticketing.identity.infrastructure.messaging.dto.EmailVerificationRequestedEvent) publishedEvent("email-verification-requested");
+        assertThat(e.token()).isNull();
+        assertThat(e.tokenCiphertext()).isEqualTo("v1.k1.sealed.value");
+        assertThat(e.toString()).doesNotContain("raw-secret-value");
+        verify(userTokenRepositoryPort).invalidateAllForUser(u.getId(), com.ticketing.identity.domain.model.UserTokenType.EMAIL_VERIFICATION);
+    }
+
+    @Test
+    void emailTokens_resendIsSilentForUnknownOrAlreadyVerifiedAccounts() {
+        when(userRepositoryPort.findByEmail("nobody@example.com")).thenReturn(Optional.empty());
+        service.requestVerification("nobody@example.com");
+        User verified = activeUser();
+        verified.setEmailVerified(true);
+        when(userRepositoryPort.findByEmail(EMAIL)).thenReturn(Optional.of(verified));
+        service.requestVerification(EMAIL);
+        verify(outboxEventPublisherPort, never()).publish(anyString(), anyString(), anyString(), any());
+    }
+
+    @Test
+    void emailTokens_aUsedOrExpiredVerificationTokenIsRefusedAndChangesNothing() {
+        User u = activeUser();
+        when(tokenHashingPort.hash("raw")).thenReturn("h");
+        var type = com.ticketing.identity.domain.model.UserTokenType.EMAIL_VERIFICATION;
+        when(userTokenRepositoryPort.findByTokenHashAndType("h", type)).thenReturn(Optional.of(tokenOf(u, type, 3600, Instant.now().minusSeconds(5))));
+        assertThatThrownBy(() -> service.verify("raw")).isInstanceOf(com.ticketing.identity.domain.exception.InvalidTokenException.class);
+        when(userTokenRepositoryPort.findByTokenHashAndType("h", type)).thenReturn(Optional.of(tokenOf(u, type, -1, null)));
+        assertThatThrownBy(() -> service.verify("raw")).isInstanceOf(com.ticketing.identity.domain.exception.InvalidTokenException.class);
+        assertThat(u.isEmailVerified()).isFalse();
+        verify(userTokenRepositoryPort, never()).save(any());
+    }
+
+    @Test
+    void emailTokens_aVerificationTokenWorksOnceThenIsSingleUse() {
+        User u = activeUser();
+        when(tokenHashingPort.hash("raw")).thenReturn("h");
+        var type = com.ticketing.identity.domain.model.UserTokenType.EMAIL_VERIFICATION;
+        var token = tokenOf(u, type, 3600, null);
+        when(userTokenRepositoryPort.findByTokenHashAndType("h", type)).thenReturn(Optional.of(token));
+        when(userRepositoryPort.findById(u.getId())).thenReturn(Optional.of(u));
+        service.verify("raw");
+        assertThat(u.isEmailVerified()).isTrue();
+        assertThat(token.getUsedAt()).isNotNull();
+        assertThatThrownBy(() -> service.verify("raw")).as("replay of the same link").isInstanceOf(com.ticketing.identity.domain.exception.InvalidTokenException.class);
+    }
+
+    @Test
+    void emailTokens_forgotPasswordIsSilentForUnknownEmailAndSealsTheTokenForKnownOnes() {
+        when(userRepositoryPort.findByEmail("nobody@example.com")).thenReturn(Optional.empty());
+        service.requestReset("nobody@example.com");
+        verify(outboxEventPublisherPort, never()).publish(anyString(), anyString(), anyString(), any());
+
+        when(tokenHashingPort.generateRawToken()).thenReturn("reset-secret-value");
+        when(tokenHashingPort.hash("reset-secret-value")).thenReturn("hash-2");
+        when(tokenSealerPort.seal(eq("PASSWORD_RESET"), anyString(), eq(EMAIL), eq("reset-secret-value"))).thenReturn("v1.k1.sealed.reset");
+        User u = activeUser();
+        when(userRepositoryPort.findByEmail(EMAIL)).thenReturn(Optional.of(u));
+        service.requestReset(EMAIL);
+        var e = (com.ticketing.identity.infrastructure.messaging.dto.PasswordResetRequestedEvent) publishedEvent("password-reset-requested");
+        assertThat(e.token()).isNull();
+        assertThat(e.tokenCiphertext()).isEqualTo("v1.k1.sealed.reset");
+        verify(userTokenRepositoryPort).invalidateAllForUser(u.getId(), com.ticketing.identity.domain.model.UserTokenType.PASSWORD_RESET);
+    }
+
+    @Test
+    void emailTokens_anExpiredOrUsedResetTokenCannotChangeThePassword() {
+        User u = activeUser();
+        when(tokenHashingPort.hash("raw")).thenReturn("h");
+        var type = com.ticketing.identity.domain.model.UserTokenType.PASSWORD_RESET;
+        when(userTokenRepositoryPort.findByTokenHashAndType("h", type)).thenReturn(Optional.of(tokenOf(u, type, -1, null)));
+        assertThatThrownBy(() -> service.reset("raw", "new-password")).isInstanceOf(com.ticketing.identity.domain.exception.InvalidTokenException.class);
+        when(userTokenRepositoryPort.findByTokenHashAndType("h", type)).thenReturn(Optional.of(tokenOf(u, type, 3600, Instant.now())));
+        assertThatThrownBy(() -> service.reset("raw", "new-password")).isInstanceOf(com.ticketing.identity.domain.exception.InvalidTokenException.class);
+        assertThat(u.getPasswordHash()).isEqualTo(PASSWORD_HASH);
+        verify(refreshTokenRepositoryPort, never()).revokeAllForUser(any());
     }
 }

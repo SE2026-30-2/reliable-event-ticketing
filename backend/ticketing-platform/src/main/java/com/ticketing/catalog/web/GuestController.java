@@ -44,11 +44,15 @@ public class GuestController {
     /** ADMIN or the event's ORGANIZER: complimentary tickets for a guest list. */
     @PostMapping("/api/manage/events/{eventId}/guests")
     public ResponseEntity<List<TicketResponse>> inviteGuests(@PathVariable UUID eventId, @Valid @RequestBody InviteGuestsRequest request,
-                                                             @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
+                                                             @AuthenticationPrincipal Jwt jwt, Authentication authentication,
+                                                             @org.springframework.web.bind.annotation.RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+        if (idempotencyKey != null && !idempotencyKey.matches("[A-Za-z0-9_.:-]{1,64}")) {
+            throw new com.ticketing.catalog.domain.exception.InvalidEventInputException("Idempotency-Key must be 1 to 64 characters of A-Z a-z 0-9 _ . : -");
+        }
         var tickets = refusals.around("GUESTS_INVITED", "EVENT", eventId, eventId, () -> {
             access.assertCanManage(eventId, jwt, authentication);
             return inviteGuestsUseCase.inviteGuests(new InviteGuestsCommand(eventId, request.ticketTypeId(),
-                    request.guests().stream().map(g -> new Guest(g.name(), g.email())).toList(), AuthenticatedUser.email(jwt)));
+                    request.guests().stream().map(g -> new Guest(g.name(), g.email())).toList(), AuthenticatedUser.email(jwt), idempotencyKey));
         });
         return ResponseEntity.status(HttpStatus.CREATED).body(tickets.stream().map(t -> TicketResponse.from(t).withoutQr()).toList());
     }

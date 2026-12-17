@@ -13,6 +13,8 @@ public interface SpringDataEventJpaRepository extends JpaRepository<EventEntity,
 
     Optional<EventEntity> findByEventId(UUID eventId);
 
+    List<EventEntity> findByEventIdIn(java.util.Collection<UUID> eventIds);
+
     @Query("SELECT e FROM EventEntity e WHERE LOWER(e.organizerId) = :owner ORDER BY e.startsAt DESC, e.id DESC")
     List<EventEntity> findByOwnerOrdered(@Param("owner") String lowerOwner);
 

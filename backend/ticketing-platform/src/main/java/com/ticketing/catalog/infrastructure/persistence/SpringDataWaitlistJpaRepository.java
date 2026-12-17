@@ -43,4 +43,10 @@ public interface SpringDataWaitlistJpaRepository extends JpaRepository<WaitlistE
     List<UUID> findEntryIdsByStatus(@Param("status") String status);
 
     List<WaitlistEntryEntity> findByOwnerEmailOrderByCreatedAtDesc(String ownerEmail, Pageable pageable);
+
+    /** One statement: entry + event name (joins) + the earliest deadline of the entry's still-RESERVED hold (scalar subquery). */
+    @Query("SELECT w, ev.name, (SELECT MIN(t.reservationExpiresAt) FROM TicketEntity t WHERE t.reservationId = w.reservationId AND t.status = 'RESERVED') "
+            + "FROM WaitlistEntryEntity w, TicketTypeEntity tt, EventEntity ev "
+            + "WHERE tt.ticketTypeId = w.ticketTypeId AND ev.eventId = tt.eventId AND w.ownerEmail = :owner ORDER BY w.createdAt DESC")
+    List<Object[]> findDetailsByOwner(@Param("owner") String ownerEmail, Pageable pageable);
 }

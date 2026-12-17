@@ -9,6 +9,7 @@ public class OfflineAuthorityException extends RuntimeException {
     public static final String NOT_FOUND = "OFFLINE_DESIGNATION_NOT_FOUND";
     public static final String FORBIDDEN_TRANSITION = "OFFLINE_FORBIDDEN_TRANSITION";
     public static final String EVIDENCE_REQUIRED = "OFFLINE_EVIDENCE_REQUIRED";
+    public static final String INVALID_REQUEST = "OFFLINE_INVALID_REQUEST";
 
     private final String code;
 

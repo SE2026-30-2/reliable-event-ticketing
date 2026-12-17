@@ -1,12 +1,20 @@
 package com.ticketing.notification.application.port;
 
-/** Output port for sending an email notification, implemented by a JavaMailSender-backed adapter. */
+/** Output port for handing one e-mail to the configured SMTP provider. Provider-neutral: no provider name lives above the adapter. */
 public interface EmailSenderPort {
 
-    void send(String to, String subject, String body);
+    /**
+     * @param idempotencyKey stable per delivery row; the adapter forwards it as a provider idempotency header. It narrows (never
+     *                       removes) the duplicate window after an ambiguous outcome and is not a substitute for the DB row.
+     * @param inlineImage    optional PNG referenced from an HTML body as {@code cid:inlineContentId}
+     */
+    record OutboundEmail(String to, String subject, String body, boolean html,
+                         String inlineContentId, byte[] inlineImage, String idempotencyKey) {
+        public static OutboundEmail text(String to, String subject, String body, String idempotencyKey) {
+            return new OutboundEmail(to, subject, body, false, null, null, idempotencyKey);
+        }
+    }
 
-    /** {@code htmlBody} must itself contain {@code <img src="cid:" + imageContentId + "">"} where
-     * the image should appear - this method only attaches {@code imageBytes} under that content
-     * id, it does not rewrite the body. Used for the ticket-issued email's embedded QR code. */
-    void sendWithInlineImage(String to, String subject, String htmlBody, byte[] imageBytes, String imageContentId);
+    /** Returns normally only when the provider ACCEPTED the message. Acceptance is not inbox delivery. */
+    void send(OutboundEmail email);
 }

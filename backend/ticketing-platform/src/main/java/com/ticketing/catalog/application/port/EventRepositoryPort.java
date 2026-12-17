@@ -1,6 +1,7 @@
 package com.ticketing.catalog.application.port;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,6 +17,9 @@ public interface EventRepositoryPort {
     }
 
     Event save(Event event);
+
+    /** One statement for a set of ids (no per-id lookups); unknown ids are simply absent. */
+    List<Event> findAllByEventIds(Collection<UUID> eventIds);
 
     Optional<Event> findByEventId(UUID eventId);
 
@@ -41,4 +45,10 @@ public interface EventRepositoryPort {
     EventPage searchManagePage(String ownerEmail, String query, EventStatus status, EventCategory category, int page, int size);
 
     List<Event> findByOrganizer(String organizerId);
+
+    /**
+     * ONE grouped statement: lowest price_cents among ticket types that still have stock (issued + reserved &lt; quota), per event.
+     * Events with no such ticket type are absent from the map. Callers pass ids of events they are already allowed to show.
+     */
+    java.util.Map<UUID, Long> findMinAvailablePriceCents(Collection<UUID> eventIds);
 }

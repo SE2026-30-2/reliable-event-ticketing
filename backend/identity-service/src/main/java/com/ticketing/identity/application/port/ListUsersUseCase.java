@@ -8,4 +8,7 @@ import org.springframework.data.domain.Pageable;
 public interface ListUsersUseCase {
 
     Page<User> list(Pageable pageable);
+
+    /** Filtered listing; null filters are ignored. */
+    Page<User> search(String q, String role, com.ticketing.identity.domain.model.UserStatus status, Pageable pageable);
 }

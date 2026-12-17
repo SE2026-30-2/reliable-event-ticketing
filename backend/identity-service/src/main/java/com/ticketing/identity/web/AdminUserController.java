@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import com.ticketing.identity.domain.model.UserStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
@@ -42,13 +44,35 @@ public class AdminUserController {
     private final UpdateUserRolesUseCase updateUserRolesUseCase;
 
     @GetMapping
-    public Page<AdminUserResponse> list(Pageable pageable) {
+    public Page<AdminUserResponse> list(Pageable pageable,
+                                        @RequestParam(required = false) String q,
+                                        @RequestParam(required = false) String role,
+                                        @RequestParam(required = false) String status) {
         if (pageable.getPageNumber() < 0 || pageable.getPageSize() < 1) {
             throw new InvalidRequestException("page and size must be positive");
         }
         int size = Math.min(pageable.getPageSize(), 100);
         Pageable stablePage = PageRequest.of(pageable.getPageNumber(), size, Sort.by("email").ascending());
-        return listUsersUseCase.list(stablePage).map(AdminUserResponse::from);
+        String roleFilter = role == null || role.isBlank() ? null : role.trim().toUpperCase(java.util.Locale.ROOT);
+        if (roleFilter != null && !java.util.Set.of("USER", "ORGANIZER", "ADMIN").contains(roleFilter)) {
+            throw new InvalidRequestException("role must be USER, ORGANIZER or ADMIN");
+        }
+        UserStatus statusFilter = null;
+        if (status != null && !status.isBlank()) {
+            try {
+                statusFilter = UserStatus.valueOf(status.trim().toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                throw new InvalidRequestException("status must be ACTIVE or LOCKED");
+            }
+        }
+        String qFilter = q == null || q.isBlank() ? null : q;
+        if (qFilter != null && qFilter.length() > 100) {
+            throw new InvalidRequestException("q must be at most 100 characters");
+        }
+        if (qFilter == null && roleFilter == null && statusFilter == null) {
+            return listUsersUseCase.list(stablePage).map(AdminUserResponse::from);
+        }
+        return listUsersUseCase.search(qFilter, roleFilter, statusFilter, stablePage).map(AdminUserResponse::from);
     }
 
     @GetMapping("/{id}")

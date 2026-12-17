@@ -269,6 +269,23 @@ class EventLifecyclePostgresIT {
         assertThat(listEvents.listManageableEventsPage(new Actor(ORG.toUpperCase(), false, true), tag, EventStatus.DRAFT, null, 0, 20).totalElements()).isEqualTo(1);
     }
 
+    @Test
+    void minAvailablePriceIsOneGroupedLookupIgnoringSoldOutTypesAndEventsWithoutTypes() {
+        UUID withTypes = newEvent();
+        UUID noTypes = newEvent();
+        UUID soldOutOnly = newEvent();
+        newType(withTypes, 5, 90_000);
+        newType(withTypes, 5, 40_000);
+        TicketType cheapSoldOut = newType(withTypes, 1, 10_000);
+        reserveOne(cheapSoldOut.getTicketTypeId(), "minprice@example.com");
+        TicketType only = newType(soldOutOnly, 1, 5_000);
+        reserveOne(only.getTicketTypeId(), "minprice2@example.com");
+
+        var prices = events.findMinAvailablePriceCents(List.of(withTypes, noTypes, soldOutOnly));
+        assertThat(prices).containsEntry(withTypes, 40_000L).doesNotContainKeys(noTypes, soldOutOnly);
+        assertThat(events.findMinAvailablePriceCents(List.of())).isEmpty();
+    }
+
     // ---------------------------------------------------------------- locks (TC-CONC)
 
     @Test

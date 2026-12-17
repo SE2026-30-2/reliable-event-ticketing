@@ -17,7 +17,7 @@ public class VoidedTicketCacheListener {
 
     private final VoidedTicketCachePort voidedTicketCachePort;
 
-    @KafkaListener(topics = "${kafka.topic.ticket-voided}", groupId = "ticketing-platform-checkin")
+    @KafkaListener(topics = "${kafka.topic.ticket-voided}", groupId = "${kafka.consumer.group.checkin:ticketing-platform-checkin}")
     public void onTicketVoided(TicketVoidedEvent event) {
         voidedTicketCachePort.upsert(event.ticketId(), event.reason(), event.changedAt());
     }

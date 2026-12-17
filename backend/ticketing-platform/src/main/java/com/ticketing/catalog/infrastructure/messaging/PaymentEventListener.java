@@ -29,18 +29,18 @@ public class PaymentEventListener {
     private final CancelReservationUseCase cancelReservationUseCase;
     private final RefundReservationUseCase refundReservationUseCase;
 
-    @KafkaListener(topics = "${kafka.topic.payment-completed}", groupId = "ticketing-platform-catalog")
+    @KafkaListener(topics = "${kafka.topic.payment-completed}", groupId = "${kafka.consumer.group.catalog:ticketing-platform-catalog}")
     public void onPaymentCompleted(PaymentCompletedEvent event) {
         confirmReservationUseCase.confirmReservation(new ConfirmReservationCommand(event.reservationId()));
     }
 
-    @KafkaListener(topics = "${kafka.topic.payment-failed}", groupId = "ticketing-platform-catalog")
+    @KafkaListener(topics = "${kafka.topic.payment-failed}", groupId = "${kafka.consumer.group.catalog:ticketing-platform-catalog}")
     public void onPaymentFailed(PaymentFailedEvent event) {
         cancelReservationUseCase.cancelReservation(
                 new CancelReservationCommand(event.reservationId(), "payment failed: " + event.reason()));
     }
 
-    @KafkaListener(topics = "${kafka.topic.payment-refunded}", groupId = "ticketing-platform-catalog")
+    @KafkaListener(topics = "${kafka.topic.payment-refunded}", groupId = "${kafka.consumer.group.catalog:ticketing-platform-catalog}")
     public void onPaymentRefunded(PaymentRefundedEvent event) {
         refundReservationUseCase.refundReservation(event.reservationId());
     }

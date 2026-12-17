@@ -3,6 +3,8 @@ package com.ticketing.catalog.web.dto;
 import com.ticketing.catalog.application.port.TicketAvailability;
 import com.ticketing.catalog.domain.exception.InvalidTicketStatusTransitionException;
 import com.ticketing.catalog.domain.exception.TicketNotTransferableException;
+import com.ticketing.catalog.domain.model.Event;
+import com.ticketing.catalog.domain.model.EventStatus;
 import com.ticketing.catalog.domain.model.Ticket;
 import com.ticketing.catalog.domain.model.TicketStatus;
 import com.ticketing.shared.web.error.GlobalExceptionHandler;
@@ -51,5 +53,38 @@ class TicketResponseTest {
         assertThat(r.getBody().code()).isEqualTo("TRANSFER_CLOSED");
         var t = h.handleInvalidTransition(new InvalidTicketStatusTransitionException(UUID.randomUUID(), TicketStatus.VOID, TicketStatus.VOID));
         assertThat(t.getBody().code()).isEqualTo("ILLEGAL_STATUS_TRANSITION");
+    }
+
+    @Test void invalidCouponCarriesTheStableBaCodeWithTheSameStatusAndMessage() {
+        var r = new GlobalExceptionHandler().handleInvalidCoupon(new com.ticketing.catalog.domain.exception.InvalidCouponException("expired"));
+        assertThat(r.getStatusCode().value()).isEqualTo(400);
+        assertThat(r.getBody().code()).isEqualTo("COUPON_INVALID");
+        assertThat(r.getBody().message()).isEqualTo("Coupon cannot be used: expired");
+        assertThat(r.getBody().status()).isEqualTo(400);
+    }
+
+    @Test void ticketsHaveNoEventSummaryUnlessOneIsAttached() {
+        assertThat(TicketResponse.forOwner(ticket(TicketStatus.ISSUED, null), avail(true), false).event()).isNull();
+        assertThat(TicketResponse.forManager(ticket(TicketStatus.ISSUED, null), avail(true)).event()).isNull();
+        assertThat(TicketResponse.from(ticket(TicketStatus.ISSUED, null)).event()).isNull();
+    }
+
+    @Test void theEventSummaryCoversACancelledEventAndHidesUnsafeBannersAndOrganizerData() {
+        var id = UUID.randomUUID();
+        var starts = java.time.Instant.parse("2026-01-10T10:00:00Z");
+        var cancelledAt = java.time.Instant.parse("2026-01-02T00:00:00Z");
+        Event e = Event.builder().eventId(id).name("Show").venue("Hall").startsAt(starts).endsAt(starts.plusSeconds(3600))
+                .status(EventStatus.CANCELLED).bannerUrl("javascript:alert(1)").cancelledAt(cancelledAt)
+                .cancelReason("organizer private note").organizerId("org@x.com").build();
+
+        var withEvent = TicketResponse.forOwner(ticket(TicketStatus.ISSUED, null), avail(true), false).withEvent(TicketResponse.EventSummary.from(e));
+
+        assertThat(withEvent.event().eventId()).isEqualTo(id);
+        assertThat(withEvent.event().status()).isEqualTo("CANCELLED");
+        assertThat(withEvent.event().cancelledAt()).isEqualTo(cancelledAt);
+        assertThat(withEvent.event().bannerUrl()).isNull();
+        assertThat(withEvent.event().toString()).doesNotContain("org@x.com").doesNotContain("private note");
+        assertThat(withEvent.qrPayload()).isEqualTo("SECRET-QR"); // attaching the event changes nothing else
+        assertThat(withEvent.withoutQr().event()).isEqualTo(withEvent.event());
     }
 }

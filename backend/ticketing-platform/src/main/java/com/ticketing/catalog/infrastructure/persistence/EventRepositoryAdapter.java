@@ -37,6 +37,14 @@ public class EventRepositoryAdapter implements EventRepositoryPort {
     }
 
     @Override
+    public List<Event> findAllByEventIds(java.util.Collection<UUID> eventIds) {
+        if (eventIds == null || eventIds.isEmpty()) {
+            return List.of();
+        }
+        return jpaRepository.findByEventIdIn(eventIds).stream().map(EventRepositoryAdapter::toDomain).toList();
+    }
+
+    @Override
     public List<Event> findAll() {
         return jpaRepository.findAll().stream().map(EventRepositoryAdapter::toDomain).toList();
     }
@@ -134,6 +142,23 @@ public class EventRepositoryAdapter implements EventRepositoryPort {
     @Override
     public List<Event> findByOrganizer(String organizerId) {
         return jpaRepository.findByOwnerOrdered(organizerId.trim().toLowerCase(Locale.ROOT)).stream().map(EventRepositoryAdapter::toDomain).toList();
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public java.util.Map<UUID, Long> findMinAvailablePriceCents(java.util.Collection<UUID> eventIds) {
+        if (eventIds == null || eventIds.isEmpty()) {
+            return java.util.Map.of();
+        }
+        List<Object[]> rows = entityManager.createNativeQuery(
+                        "SELECT event_id, MIN(price_cents) FROM ticket_types "
+                                + "WHERE event_id IN (:ids) AND issued_count + reserved_count < quota GROUP BY event_id")
+                .setParameter("ids", eventIds).getResultList();
+        java.util.Map<UUID, Long> out = new java.util.HashMap<>();
+        for (Object[] r : rows) {
+            out.put((UUID) r[0], ((Number) r[1]).longValue());
+        }
+        return out;
     }
 
     /** One predicate shared by the data query and the count query (Spring Data runs both from the same Specification). */

@@ -213,6 +213,38 @@ class EventApiContractTest {
     }
 
     @Test
+    void publicListCarriesMinPriceCentsFromOneGroupedLookupForTheWholePage() throws Exception {
+        UUID a = UUID.randomUUID();
+        UUID b = UUID.randomUUID();
+        UUID c = UUID.randomUUID();
+        var starts = Instant.parse("2099-01-01T10:00:00Z");
+        List<Event> events = List.of(a, b, c).stream().map(id -> Event.builder().eventId(id).name("E").status(EventStatus.PUBLISHED)
+                .startsAt(starts).endsAt(starts.plusSeconds(3600)).category(EventCategory.MUSIC).organizerId("o@x.com").build()).toList();
+        when(listEvents.listPublicEventsPage(any(), any(), anyInt(), anyInt())).thenReturn(new EventRepositoryPort.EventPage(events, 3));
+        when(listEvents.minPriceCents(any())).thenReturn(java.util.Map.of(a, 0L, b, 150_000L)); // c has no available ticket type
+        mvc.perform(get("/api/event").param("page", "0"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].minPriceCents").value(0))
+                .andExpect(jsonPath("$.content[1].minPriceCents").value(150000))
+                .andExpect(jsonPath("$.content[2].minPriceCents").doesNotExist());
+        // N events, ONE lookup: no per-event query (no N+1)
+        verify(listEvents, org.mockito.Mockito.times(1)).minPriceCents(any());
+
+        when(listEvents.listPublicEvents(any(), any())).thenReturn(events);
+        mvc.perform(get("/api/event")).andExpect(status().isOk()).andExpect(jsonPath("$[1].minPriceCents").value(150000));
+        verify(listEvents, org.mockito.Mockito.times(2)).minPriceCents(any());
+    }
+
+    @Test
+    void singleEventResponseCarriesMinPriceCents() throws Exception {
+        var starts = Instant.now().plusSeconds(86_400);
+        when(getEvent.getEvent(eventId)).thenReturn(Event.builder().eventId(eventId).name("E").status(EventStatus.PUBLISHED)
+                .startsAt(starts).endsAt(starts.plusSeconds(3600)).category(EventCategory.MUSIC).organizerId("o@x.com").build());
+        when(listEvents.minPriceCents(any())).thenReturn(java.util.Map.of(eventId, 99_000L));
+        mvc.perform(get("/api/event/{id}", eventId)).andExpect(status().isOk()).andExpect(jsonPath("$.minPriceCents").value(99000));
+    }
+
+    @Test
     void invalidPagingOrFilterParametersAre400() throws Exception {
         mvc.perform(get("/api/event").param("page", "-1")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/event").param("size", "0")).andExpect(status().isBadRequest());

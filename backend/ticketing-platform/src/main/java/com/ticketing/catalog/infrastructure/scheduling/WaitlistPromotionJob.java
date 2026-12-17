@@ -6,6 +6,7 @@ import com.ticketing.catalog.domain.exception.TooManyActiveReservationsException
 import com.ticketing.catalog.domain.model.WaitlistEntry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -16,7 +17,9 @@ import java.util.UUID;
  * organizer adds capacity): settle finished offers, then walk each queue oldest-first offering whatever
  * fits. An entry that does not fit yet keeps its place; one that can never be served is dropped with a reason.
  */
+/** Disable with {@code ticketing.waitlist.enabled=false} (default true = unchanged). */
 @Component
+@ConditionalOnProperty(name = "ticketing.waitlist.enabled", havingValue = "true", matchIfMissing = true)
 @RequiredArgsConstructor
 @Slf4j
 public class WaitlistPromotionJob {

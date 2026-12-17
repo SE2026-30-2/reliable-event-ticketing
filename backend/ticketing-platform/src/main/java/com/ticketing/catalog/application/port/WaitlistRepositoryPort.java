@@ -40,4 +40,11 @@ public interface WaitlistRepositoryPort {
     List<UUID> findEntryIdsByStatus(WaitlistStatus status);
 
     List<WaitlistEntry> findByOwner(String ownerEmail, int limit);
+
+    /** An owner's entry with what the "my waiting list" screen needs, read in ONE query (no per-entry lookups). */
+    record WaitlistEntryDetail(WaitlistEntry entry, String eventName, java.time.Instant offerExpiresAt) {
+    }
+
+    /** Same order and limit as {@link #findByOwner}; {@code offerExpiresAt} is the real hold deadline, only while the entry is OFFERED and its hold is still RESERVED. */
+    List<WaitlistEntryDetail> findDetailsByOwner(String ownerEmail, int limit);
 }

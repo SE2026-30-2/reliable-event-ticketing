@@ -79,6 +79,7 @@ class ManagementEndpointsSecurityTest {
     @MockBean DeviceRepositoryPort deviceRepository;
     @MockBean GetCheckinStatsUseCase stats;
     @MockBean GetCheckinTimelineUseCase timeline;
+    @MockBean com.ticketing.checkin.application.port.GetCheckinAnalyticsUseCase checkinAnalytics;
     @MockBean EventReportService reportService;
     @MockBean EventAccessPort eventAccess;
 
@@ -103,6 +104,7 @@ class ManagementEndpointsSecurityTest {
         mvc.perform(get("/api/manage/events/{id}/report", eventId).with(buyer)).andExpect(status().isForbidden());
         mvc.perform(get("/api/checkin/events/{id}/stats", eventId).with(buyer)).andExpect(status().isForbidden());
         mvc.perform(get("/api/checkin/events/{id}/timeline", eventId).with(buyer)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/checkin/events/{id}/analytics", eventId).with(buyer)).andExpect(status().isForbidden());
         mvc.perform(get("/api/checkin/devices").param("eventId", eventId.toString()).with(buyer)).andExpect(status().isForbidden());
         verify(createEvent, never()).createEvent(any());
     }
@@ -131,6 +133,8 @@ class ManagementEndpointsSecurityTest {
         mvc.perform(get("/api/manage/events/{id}/attendees.csv", eventId).with(org)).andExpect(status().isNotFound());
         mvc.perform(get("/api/checkin/events/{id}/stats", eventId).with(org)).andExpect(status().isNotFound());
         mvc.perform(get("/api/checkin/events/{id}/timeline", eventId).with(org)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/checkin/events/{id}/analytics", eventId).with(org)).andExpect(status().isNotFound());
+        verify(checkinAnalytics, never()).getAnalytics(any());
         mvc.perform(get("/api/checkin/devices").param("eventId", eventId.toString()).with(org)).andExpect(status().isNotFound());
         verify(createTicketType, never()).createTicketType(any());
         verify(stats, never()).getStats(any());

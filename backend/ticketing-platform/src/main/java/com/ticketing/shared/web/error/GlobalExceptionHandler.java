@@ -76,7 +76,8 @@ public class GlobalExceptionHandler {
         HttpStatus status = switch (ex.getCode()) {
             case com.ticketing.checkin.domain.exception.OfflineAuthorityException.GATE_DISABLED -> HttpStatus.SERVICE_UNAVAILABLE;
             case com.ticketing.checkin.domain.exception.OfflineAuthorityException.NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case com.ticketing.checkin.domain.exception.OfflineAuthorityException.EVIDENCE_REQUIRED -> HttpStatus.BAD_REQUEST;
+            case com.ticketing.checkin.domain.exception.OfflineAuthorityException.EVIDENCE_REQUIRED,
+                 com.ticketing.checkin.domain.exception.OfflineAuthorityException.INVALID_REQUEST -> HttpStatus.BAD_REQUEST;
             case com.ticketing.checkin.domain.exception.OfflineAuthorityException.EVENT_NOT_ELIGIBLE,
                  com.ticketing.checkin.domain.exception.OfflineAuthorityException.DEVICE_NOT_ELIGIBLE -> HttpStatus.UNPROCESSABLE_ENTITY;
             default -> HttpStatus.CONFLICT;
@@ -137,7 +138,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(InvalidCouponException.class)
     public ResponseEntity<ErrorResponse> handleInvalidCoupon(InvalidCouponException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ErrorResponse.of(HttpStatus.BAD_REQUEST, ex.getMessage()));
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ErrorResponse.of(HttpStatus.BAD_REQUEST, ex.getMessage(), "COUPON_INVALID"));
     }
 
     @ExceptionHandler(CouponAlreadyExistsException.class)

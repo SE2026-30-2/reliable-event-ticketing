@@ -67,6 +67,11 @@ public class AdminUserApplicationService implements
     }
 
     @Override
+    public Page<User> search(String q, String role, UserStatus status, Pageable pageable) {
+        return userRepositoryPort.search(q, role, status, pageable);
+    }
+
+    @Override
     public User getById(UUID id) {
         return userRepositoryPort.findByIdForRead(id)
                 .orElseThrow(() -> new UserNotFoundException("No user with id " + id));

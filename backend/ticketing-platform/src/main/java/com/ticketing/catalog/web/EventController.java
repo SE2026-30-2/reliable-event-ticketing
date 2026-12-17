@@ -72,11 +72,12 @@ public class EventController {
                              @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
         EventCategory cat = parseCategory(category);
         if (page == null && size == null) {
-            return listEventsUseCase.listPublicEvents(q, cat).stream().map(EventResponse::from).toList();
+            return withMinPrice(listEventsUseCase.listPublicEvents(q, cat));
         }
         int p = validPage(page);
         int s = validSize(size);
-        return toPage(listEventsUseCase.listPublicEventsPage(q, cat, p, s), p, s);
+        var result = listEventsUseCase.listPublicEventsPage(q, cat, p, s);
+        return PageResponse.of(withMinPrice(result.content()), p, s, result.totalElements());
     }
 
     /** ADMIN: every event; ORGANIZER: their own - any status (this is where drafts are visible). */
@@ -94,6 +95,12 @@ public class EventController {
         int p = validPage(page);
         int s = validSize(size);
         return toPage(listEventsUseCase.listManageableEventsPage(actor, q, st, cat, p, s), p, s);
+    }
+
+    /** One grouped query for the whole list (no per-event lookups). */
+    private List<EventResponse> withMinPrice(List<Event> events) {
+        var prices = listEventsUseCase.minPriceCents(events.stream().map(Event::getEventId).toList());
+        return events.stream().map(e -> EventResponse.from(e, prices.get(e.getEventId()))).toList();
     }
 
     private static PageResponse<EventResponse> toPage(EventRepositoryPort.EventPage result, int page, int size) {
@@ -138,7 +145,7 @@ public class EventController {
         if (!publiclyVisible && !access.canManageWithCurrentAuthority(eventId, jwt)) {
             throw new EventNotFoundException(eventId);
         }
-        return EventResponse.from(event);
+        return EventResponse.from(event, listEventsUseCase.minPriceCents(List.of(eventId)).get(eventId));
     }
 
     @PatchMapping("/api/event/{eventId}")

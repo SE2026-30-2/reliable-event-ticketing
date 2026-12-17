@@ -21,4 +21,7 @@ public interface UserRepositoryPort {
     boolean existsByEmail(String email);
 
     Page<User> findAll(Pageable pageable);
+
+    /** Admin search: every filter is optional (null = not applied); {@code q} is a case-insensitive substring of email or full name. */
+    Page<User> search(String q, String role, com.ticketing.identity.domain.model.UserStatus status, Pageable pageable);
 }

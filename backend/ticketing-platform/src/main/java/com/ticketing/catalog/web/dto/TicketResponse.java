@@ -1,6 +1,7 @@
 package com.ticketing.catalog.web.dto;
 
 import com.ticketing.catalog.application.port.TicketAvailability;
+import com.ticketing.catalog.domain.model.Event;
 import com.ticketing.catalog.domain.model.Ticket;
 import com.ticketing.catalog.domain.model.TicketStatus;
 
@@ -43,14 +44,37 @@ public record TicketResponse(
         Boolean financialProtection,
         Boolean nonFinancial,
         UUID rootTicketId,
-        UUID transferredFrom
+        UUID transferredFrom,
+        // --- additive (BATCH-13 WP-BE-02): null unless the caller is the owner / ADMIN reading it and the event is known ---
+        EventSummary event
 ) {
+    /**
+     * What a ticket holder needs to recognise the event, available for every lifecycle state (published, ended, cancelled): the public
+     * event endpoint answers 404 once an event has ended or been cancelled, which is exactly when a holder still needs it.
+     * Deliberately excludes the organizer, the cancelling actor and the cancel reason's free text.
+     */
+    public record EventSummary(UUID eventId, String name, String venue, Instant startsAt, Instant endsAt, String status,
+                               String bannerUrl, Instant cancelledAt) {
+        public static EventSummary from(Event e) {
+            return new EventSummary(e.getEventId(), e.getName(), e.getVenue(), e.getStartsAt(), e.getEndsAt(), e.getStatus().name(),
+                    EventResponse.safeBanner(e.getBannerUrl()), e.getCancelledAt());
+        }
+    }
+
+    /** Same ticket with its event summary attached (null leaves the field absent-valued, as for an unknown event). */
+    public TicketResponse withEvent(EventSummary summary) {
+        return new TicketResponse(ticketId, ticketTypeId, eventId, ownerEmail, holderName, holderEmail, status, statusReason,
+                reservationId, reservationExpiresAt, issuedAt, validFrom, validUntil, qrPayload, source, maxEntries, transferCount, priceCents,
+                canDisplayQr, canTransfer, canResend, canVoid, unavailableReasonCode, transferDeadline, remainingTransfers, financialProtection,
+                nonFinancial, rootTicketId, transferredFrom, summary);
+    }
+
     /** For listings shown to someone who is not the ticket's holder (an organizer): the QR is the holder's. */
     public TicketResponse withoutQr() {
         return new TicketResponse(ticketId, ticketTypeId, eventId, ownerEmail, holderName, holderEmail, status, statusReason,
                 reservationId, reservationExpiresAt, issuedAt, validFrom, validUntil, null, source, maxEntries, transferCount, priceCents,
                 false, canTransfer, canResend, canVoid, unavailableReasonCode, transferDeadline, remainingTransfers, financialProtection, nonFinancial,
-                rootTicketId, transferredFrom);
+                rootTicketId, transferredFrom, event);
     }
 
     /** Conservative projection without server context (e.g. a just-created RESERVED ticket): never discloses a credential. */
@@ -76,7 +100,7 @@ public record TicketResponse(
                 t.getTransferCount(), t.getPriceCents(),
                 a == null ? null : a.canDisplayQr(), a == null ? null : a.canTransfer(), a == null ? null : a.canResend(), a == null ? null : a.canVoid(),
                 a == null ? null : a.unavailableReasonCode(), a == null ? null : a.transferDeadline(), a == null ? null : a.remainingTransfers(),
-                a == null ? null : a.financialProtection(), a == null ? null : a.nonFinancial(), t.getRootTicketId(), t.getTransferredFrom());
+                a == null ? null : a.financialProtection(), a == null ? null : a.nonFinancial(), t.getRootTicketId(), t.getTransferredFrom(), null);
     }
 
     /** Owner-safe reason: a code-like description, never free text typed by someone else. */

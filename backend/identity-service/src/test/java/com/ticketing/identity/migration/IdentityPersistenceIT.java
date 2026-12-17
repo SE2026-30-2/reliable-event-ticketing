@@ -45,6 +45,26 @@ class IdentityPersistenceIT {
     @Autowired JdbcTemplate jdbc;
 
     @Test
+    void adminSearchFiltersByTextRoleAndStatusWithLiteralWildcards() {
+        String tag = "srch" + UUID.randomUUID().toString().substring(0, 8);
+        for (var e : new Object[][] {{tag + "-a@example.com", "Alice Nguyen", Set.of("USER"), UserStatus.ACTIVE},
+                {tag + "-b@example.com", "Bob " + tag.toUpperCase(), Set.of("USER", "ORGANIZER"), UserStatus.LOCKED},
+                {tag + "-c@example.com", "Carol 100%", Set.of("ADMIN"), UserStatus.ACTIVE}}) {
+            @SuppressWarnings("unchecked") Set<String> roles = (Set<String>) e[2];
+            users.save(User.builder().id(UUID.randomUUID()).email((String) e[0]).passwordHash("h").fullName((String) e[1]).roles(roles)
+                    .status((UserStatus) e[3]).createdAt(Instant.now()).updatedAt(Instant.now()).build());
+        }
+        var page = org.springframework.data.domain.PageRequest.of(0, 20, org.springframework.data.domain.Sort.by("email").ascending());
+        assertThat(users.search(tag.toUpperCase(), null, null, page).getTotalElements()).isEqualTo(3); // case-insensitive, email or name
+        assertThat(users.search(tag, "ORGANIZER", null, page).getContent()).extracting(User::getEmail).containsExactly(tag + "-b@example.com");
+        assertThat(users.search(tag, null, UserStatus.ACTIVE, page).getTotalElements()).isEqualTo(2);
+        assertThat(users.search(tag, "USER", UserStatus.LOCKED, page).getTotalElements()).isEqualTo(1);
+        assertThat(users.search("100%", null, null, page).getTotalElements()).isEqualTo(1); // % is literal
+        assertThat(users.search(tag + "%", null, null, page).getTotalElements()).isZero();
+        assertThat(users.search(tag, null, null, org.springframework.data.domain.PageRequest.of(1, 2, page.getSort())).getContent()).hasSize(1);
+    }
+
+    @Test
     void adminStatusAndRoleChangesWriteTheirAuditRowsAndThrottleColumnRoundTrips() {
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("root@example.com", "n/a"));
         try {

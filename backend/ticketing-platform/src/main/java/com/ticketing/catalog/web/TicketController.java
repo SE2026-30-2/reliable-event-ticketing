@@ -59,6 +59,7 @@ public class TicketController {
     private final com.ticketing.catalog.application.port.GetReservationUseCase getReservationUseCase;
     private final com.ticketing.catalog.application.port.BuyerCancelReservationUseCase buyerCancelReservationUseCase;
     private final AuditRefusals refusals;
+    private final com.ticketing.catalog.application.port.TicketEventLookupUseCase eventLookup;
 
     /** Off for local demos (no SMTP to verify with); on by default so a real deployment cannot be farmed with throwaway emails. */
     @Value("${ticketing.require-verified-email:true}")
@@ -103,7 +104,13 @@ public class TicketController {
         var availability = availabilityUseCase.availabilityOf(ticket);
         // The credential belongs to the owner; an ADMIN reading someone else's ticket sees its state, never its QR.
         boolean owner = ticket.getOwnerEmail() != null && ticket.getOwnerEmail().equalsIgnoreCase(requester);
-        return owner ? TicketResponse.forOwner(ticket, availability, false) : TicketResponse.forManager(ticket, availability);
+        var response = owner ? TicketResponse.forOwner(ticket, availability, false) : TicketResponse.forManager(ticket, availability);
+        // Already authorised above (owner or ADMIN): attach the event summary, which stays resolvable after the event ended or was cancelled.
+        if (ticket.getEventId() == null) {
+            return response;
+        }
+        var event = eventLookup.eventsOf(java.util.List.of(ticket.getEventId())).get(ticket.getEventId());
+        return event == null ? response : response.withEvent(TicketResponse.EventSummary.from(event));
     }
 
     /** The caller's own tickets, newest first (the sort is fixed server-side). */
@@ -112,7 +119,13 @@ public class TicketController {
                                           @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         var page = listMyTicketsUseCase.listMyTickets(AuthenticatedUser.email(jwt), pageable);
         var availability = availabilityUseCase.availabilityOf(page.getContent());
-        return page.map(t -> TicketResponse.forOwner(t, availability.get(t.getTicketId()), false));
+        // One query for every distinct event on this page (no per-ticket lookup); the tickets are the caller's own.
+        var events = eventLookup.eventsOf(page.getContent().stream().map(com.ticketing.catalog.domain.model.Ticket::getEventId).toList());
+        return page.map(t -> {
+            var response = TicketResponse.forOwner(t, availability.get(t.getTicketId()), false);
+            var event = events.get(t.getEventId());
+            return event == null ? response : response.withEvent(TicketResponse.EventSummary.from(event));
+        });
     }
 
     /** Re-emails an ISSUED ticket (with its QR) to the holder - for a lost or never-received email. */

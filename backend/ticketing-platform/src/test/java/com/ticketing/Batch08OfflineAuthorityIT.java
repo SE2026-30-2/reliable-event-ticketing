@@ -157,6 +157,23 @@ class Batch08OfflineAuthorityIT {
     }
 
     @Test
+    void list_pages_newest_first_and_filters_by_event_and_state() {
+        Fixture older = granted();
+        Fixture newer = granted();
+        authority.activate(newer.designationId());
+        var forEvent = port.list(older.eventId(), null, 0, 10);
+        assertThat(forEvent.totalElements()).isEqualTo(1);
+        assertThat(forEvent.content()).extracting("designationId").containsExactly(older.designationId());
+        assertThat(port.list(newer.eventId(), OfflineAuthorityState.ACTIVE, 0, 10).totalElements()).isEqualTo(1);
+        assertThat(port.list(newer.eventId(), OfflineAuthorityState.GRANTED, 0, 10).totalElements()).isZero();
+        var all = port.list(null, null, 0, 2);
+        assertThat(all.content()).hasSizeLessThanOrEqualTo(2);
+        assertThat(all.totalElements()).isGreaterThanOrEqualTo(2);
+        assertThat(all.content()).extracting(OfflineAuthorityPort.Designation::grantedAt).isSortedAccordingTo(java.util.Comparator.<java.time.Instant>reverseOrder());
+        assertThat(all.content().get(0).designationId()).isEqualTo(newer.designationId()); // newest granted first
+    }
+
+    @Test
     void database_enforces_the_invariants_independently_of_the_service() {
         Fixture f = granted();
         UUID otherDevice = newDevice(f.eventId());

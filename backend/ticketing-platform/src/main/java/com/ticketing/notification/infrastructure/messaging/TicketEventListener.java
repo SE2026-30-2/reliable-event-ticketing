@@ -19,29 +19,29 @@ public class TicketEventListener {
 
     private final SendTicketNotificationUseCase sendTicketNotificationUseCase;
 
-    @KafkaListener(topics = "${kafka.topic.ticket-issued}", groupId = "ticketing-platform-notification")
+    @KafkaListener(topics = "${kafka.topic.ticket-issued}", groupId = "${kafka.consumer.group.notification:ticketing-platform-notification}")
     public void onTicketIssued(TicketIssuedEvent event) {
-        log.info("Got message from ticket-issued topic: ticketId={}, email={}", event.ticketId(), event.holderEmail());
+        log.info("Got message from ticket-issued topic: ticketId={}", event.ticketId());
         sendTicketNotificationUseCase.handleTicketIssued(event);
     }
 
-    @KafkaListener(topics = "${kafka.topic.ticket-voided}", groupId = "ticketing-platform-notification")
+    @KafkaListener(topics = "${kafka.topic.ticket-voided}", groupId = "${kafka.consumer.group.notification:ticketing-platform-notification}")
     public void onTicketVoided(TicketVoidedEvent event) {
         log.info("Got message from ticket-voided topic: ticketId={}, status={}", event.ticketId(), event.status());
         sendTicketNotificationUseCase.handleTicketVoided(event);
     }
 
     /** Someone waiting for tickets was given a time-limited hold - tell them to pay. */
-    @KafkaListener(topics = "${kafka.topic.waitlist-offered}", groupId = "ticketing-platform-notification")
+    @KafkaListener(topics = "${kafka.topic.waitlist-offered}", groupId = "${kafka.consumer.group.notification:ticketing-platform-notification}")
     public void onWaitlistOffered(WaitlistOfferedEvent event) {
         log.info("Got message from waitlist-offered topic: entryId={}", event.entryId());
         sendTicketNotificationUseCase.handleWaitlistOffered(event);
     }
 
     /** A buyer asked for their ticket email again - the email is identical to the original. */
-    @KafkaListener(topics = "${kafka.topic.ticket-resend-requested}", groupId = "ticketing-platform-notification")
+    @KafkaListener(topics = "${kafka.topic.ticket-resend-requested}", groupId = "${kafka.consumer.group.notification:ticketing-platform-notification}")
     public void onTicketResendRequested(TicketResendRequestedEvent event) {
         log.info("Got message from ticket-resend-requested topic: ticketId={}", event.ticketId());
-        sendTicketNotificationUseCase.handleTicketIssued(event.asIssuedEvent());
+        sendTicketNotificationUseCase.handleTicketResend(event);
     }
 }

@@ -79,6 +79,17 @@ class EventExtrasSecurityTest {
     void publicViewRecordingDoesNotExposeManagementAnalytics() throws Exception {
         UUID id = UUID.randomUUID();
         mvc.perform(post("/api/event/" + id + "/views")).andExpect(status().isNoContent());
-        verify(analytics).recordView(id);
+        verify(analytics).recordView(id, null);
+    }
+
+    @Test
+    void viewIdInTheBodyIsPassedToTheService_andAnInvalidOneIsA400() throws Exception {
+        UUID id = UUID.randomUUID(), view = UUID.randomUUID();
+        mvc.perform(post("/api/event/" + id + "/views").contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content("{\"viewId\":\"" + view + "\"}")).andExpect(status().isNoContent());
+        verify(analytics).recordView(id, view);
+        mvc.perform(post("/api/event/" + id + "/views").contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content("{\"viewId\":\"not-a-uuid\"}")).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/event/not-a-uuid/views")).andExpect(status().isBadRequest());
     }
 }

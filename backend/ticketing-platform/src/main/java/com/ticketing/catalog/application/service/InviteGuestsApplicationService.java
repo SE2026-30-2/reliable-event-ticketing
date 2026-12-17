@@ -49,6 +49,7 @@ public class InviteGuestsApplicationService implements InviteGuestsUseCase {
     private final OutboxEventPublisherPort outboxEventPublisherPort;
     private final java.time.Clock clock;
     private final AuditPort audit;
+    private final com.ticketing.catalog.application.port.GuestInviteRequestPort inviteRequests;
 
     @Override
     public List<Ticket> inviteGuests(InviteGuestsCommand command) {
@@ -73,6 +74,18 @@ public class InviteGuestsApplicationService implements InviteGuestsUseCase {
         var event = eventRepositoryPort.lockShared(command.eventId()).orElseThrow(() -> new EventNotFoundException(command.eventId()));
         if (event.getStatus() == EventStatus.CANCELLED || !event.isTimeEligible(clock.instant())) {
             throw new EventNotOpenException(event.getEventId());
+        }
+        String key = command.idempotencyKey();
+        if (key != null) {
+            // Claimed before the ticket-type lock: a concurrent retry waits here for the first request to commit, then replays it.
+            var claim = inviteRequests.claim(command.eventId(), key, fingerprint(command), command.invitedBy());
+            if (claim.outcome() == com.ticketing.catalog.application.port.GuestInviteRequestPort.Outcome.CONFLICT) {
+                throw new InvalidEventChangeException("Idempotency-Key was already used with a different guest request");
+            }
+            if (claim.outcome() == com.ticketing.catalog.application.port.GuestInviteRequestPort.Outcome.REPLAY) {
+                log.info("Guest invitation replay for event {} (idempotency key reused)", command.eventId());
+                return claim.ticketIds().stream().map(id -> ticketRepositoryPort.findByTicketId(id).orElseThrow()).toList();
+            }
         }
         TicketType type = ticketTypeRepositoryPort.findByTicketTypeIdForUpdate(command.ticketTypeId())
                 .filter(t -> t.getEventId().equals(command.eventId())) // another event's type looks missing
@@ -121,7 +134,22 @@ public class InviteGuestsApplicationService implements InviteGuestsUseCase {
                     AuditFact.success("TICKET_ISSUED", actor, "TICKET", t.getTicketId()).scope(t.getEventId())
                             .after("status", TicketStatus.ISSUED, "source", t.getSource()).metadata("ticket_type_id", t.getTicketTypeId()).build());
         }
+        if (key != null) {
+            inviteRequests.complete(command.eventId(), key, issued.stream().map(Ticket::getTicketId).toList());
+        }
         log.info("{} invited {} guest(s) to event {} ({})", command.invitedBy(), n, command.eventId(), type.getName());
         return issued;
+    }
+
+    /** Same ticket type + same set of (name, e-mail) pairs, order-insensitive. Used only to detect key reuse with a different body. */
+    static String fingerprint(InviteGuestsCommand c) {
+        var lines = c.guests().stream().map(g -> g.name() + "\u0000" + g.email().trim().toLowerCase(Locale.ROOT)).sorted().toList();
+        try {
+            var digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest((c.ticketTypeId() + "\n" + String.join("\n", lines)).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(digest);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

@@ -21,14 +21,20 @@ public record EventResponse(
         Instant salesEndAt,
         Instant createdAt,
         Instant cancelledAt,
-        String cancelReason
+        String cancelReason,
+        Long minPriceCents
 ) {
     public static EventResponse from(Event event) {
+        return from(event, null);
+    }
+
+    /** {@code minPriceCents}: lowest price among ticket types with stock left; null when there is none. */
+    public static EventResponse from(Event event, Long minPriceCents) {
         return new EventResponse(
                 event.getEventId(), event.getName(), event.getVenue(), event.getStartsAt(), event.getEndsAt(),
                 event.getStatus().name(), event.getDescription(), safeBanner(event.getBannerUrl()), event.getCategory(),
                 event.getSalesStartAt(), event.getSalesEndAt(), event.getCreatedAt(),
-                event.getCancelledAt(), event.getCancelReason());
+                event.getCancelledAt(), event.getCancelReason(), minPriceCents);
     }
 
     /**
