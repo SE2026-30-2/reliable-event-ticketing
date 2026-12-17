@@ -94,25 +94,58 @@ export default function Checkin() {
       }
     } finally { processing.current = false; setBusy(false); }
   }
+  // Keeps the identity of an unresolved online scan (`original`) so a retry through the offline path is never counted twice.
+  // The unresolved attempt is only dropped once the observation is durably stored.
+  async function recordOffline(payload, original) {
+    processing.current = true;
+    setBusy(true);
+    setMessage('');
+    try {
+      const decision = await off.scan(payload, original);
+      if (decision?.stored) {
+        attempt.current = null;
+        setUnresolved(null);
+        setResult(null);
+        setConflict(false);
+        setProvisional(decision);
+        setInput('');
+        cue('provisional');
+      } else if (original) {
+        setMessage('Chưa lưu được lượt quét ngoại tuyến. Hãy thử lại cùng lượt quét.');
+      } else {
+        setResult(null);
+        setProvisional(decision);
+        cue('provisional');
+      }
+    } catch {
+      setMessage('Chưa lưu được lượt quét ngoại tuyến. Hãy thử lại.');
+    } finally {
+      processing.current = false;
+      setBusy(false);
+    }
+  }
+
   // Single pipeline for camera, image, scanner (HID) and manual input.
   async function scan(value) {
     const payload = String(value || '').trim();
     if (!payload || processing.current) return;
     if (!keyRef.current) { setMessage('Kết nối thiết bị trước khi soát vé.'); return; }
     if (payload.length > MAX_QR_LENGTH) { setMessage('Nội dung mã QR quá dài.'); return; }
+    // The same QR while the online result is unresolved is a retry (same id), including after the browser reports a disconnect.
+    const original = attempt.current?.qrPayload === payload ? attempt.current : undefined;
     // Offline-ready and the browser reports no network: a PROVISIONAL decision on the device (never an admission by itself).
     if (!online && off.ready) {
-      processing.current = true; setBusy(true); // same guard as an online scan while the observation is persisted
-      try { setResult(null); setUnresolved(null); setConflict(false); const d = await off.scan(payload); setProvisional(d); setInput(''); cue('provisional'); } finally { processing.current = false; setBusy(false); }
+      await recordOffline(payload, original);
       return;
     }
     setProvisional(null);
-    // The same code while a result is unresolved is the same logical scan (same id): a retry, never a second admission.
-    const current = attempt.current && attempt.current.qrPayload === payload ? attempt.current : newScanAttempt(payload);
-    await run(current);
+    await run(original ?? newScanAttempt(payload));
   }
-  // Network looks up but the call failed: the operator may knowingly fall back to the device's provisional decision for this same code.
-  const useOffline = async () => { const a = attempt.current; if (!a || !off.ready || processing.current) return; setUnresolved(null); attempt.current = null; setProvisional(await off.scan(a.qrPayload)); cue('provisional'); };
+  // Network looks up but the call failed: the operator may knowingly fall back to the device's provisional decision for this same scan.
+  const useOffline = () => {
+    const original = attempt.current;
+    if (original && off.ready && !processing.current) void recordOffline(original.qrPayload, original);
+  };
   const retry = () => { if (attempt.current && !processing.current) void run(attempt.current); };
   const abandon = () => { attempt.current = null; setUnresolved(null); };
 

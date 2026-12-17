@@ -23,12 +23,21 @@ export function useOfflineScanner(deviceKey, online) {
         const queue = await openQueue();
         if (cancelled) { queue.close(); return; }
         const session = new OfflineSession({ api: createOfflineApi(deviceKey), queue });
+        session.setRole('DEGRADED');
         sessionRef.current = session;
         const role = await acquireScannerRole();
+        if (cancelled) { role.release(); queue.close(); return; }
         roleRef.current = role; session.setRole(role.mode);
-        if (role.mode === 'SECONDARY') waitForScannerRole().then((r) => { if (!cancelled) { roleRef.current = r; session.setRole(r.mode); void refresh(); } });
-        await session.recoverQueue();
-        await refresh();
+        if (role.mode === 'PRIMARY') await session.recoverQueue();
+        if (role.mode === 'SECONDARY') {
+          void waitForScannerRole().then(async (r) => {
+            if (cancelled) { r.release(); return; }
+            roleRef.current = r; session.setRole(r.mode);
+            if (r.mode === 'PRIMARY') await session.recoverQueue();
+            if (!cancelled) await refresh();
+          }).catch(() => { if (!cancelled) session.setRole('DEGRADED'); });
+        }
+        if (!cancelled) await refresh();
       } catch { setStatus({ phase: 'OFF', reason: 'STORAGE_UNAVAILABLE', queue: { pending: 0, sending: 0, acked: 0, blocked: 0, total: 0 }, provisional: true }); }
     })();
     return () => { cancelled = true; roleRef.current?.release(); roleRef.current = null; sessionRef.current = null; };
@@ -57,7 +66,7 @@ export function useOfflineScanner(deviceKey, online) {
       setStatus(await s.prepare(parsed.ok ? parsed.pins : null, parsed.ok ? null : parsed.reason));
     } finally { setBusy(false); }
   }, []);
-  const scan = useCallback(async (payload) => { const s = sessionRef.current; if (!s) return null; const r = await s.scan(payload); await refresh(); return r; }, [refresh]);
+  const scan = useCallback(async (payload, original) => { const s = sessionRef.current; if (!s) return null; const r = await s.scan(payload, original); await refresh(); return r; }, [refresh]);
   const syncNow = useCallback(async () => { const s = sessionRef.current; if (!s) return; setBusy(true); try { await s.sync(); await refresh(); } finally { setBusy(false); } }, [refresh]);
   return { status: deviceKey ? status : null, busy, prepare, scan, syncNow, ready: status?.phase === 'READY' };
 }

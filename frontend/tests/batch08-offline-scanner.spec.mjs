@@ -13,8 +13,8 @@ async function fixture() {
   const now = Date.now();
   const payload = { designationId: ids.designation, eventId: ids.event, deviceId: ids.device, authorityEpoch: 1, notBefore: now - 60_000, notAfter: now + 6 * 3600_000,
     snapshotVersion: 1, deniedTicketIds: [ids.other], qrKeys: [{ kid: qrKey.kid, jwk: qrKey.jwk, status: 'ACTIVE' }] };
-  const claims = (tid) => ({ tid, eid: ids.event, tt: ids.type, vf: now / 1000 - 3600, vu: now / 1000 + 3600, iat: 1 });
-  return { bundle: await makeBundleJws(bundleKey, payload), pinned: JSON.stringify([{ ...bundleKey.jwk, kid: bundleKey.kid }]), fingerprint: await jwkFingerprint(bundleKey.jwk), qr: (tid) => makeQr(qrKey, claims(tid)) };
+  const claims = (tid, me) => ({ tid, eid: ids.event, tt: ids.type, vf: now / 1000 - 3600, vu: now / 1000 + 3600, iat: 1, me });
+  return { bundle: await makeBundleJws(bundleKey, payload), pinned: JSON.stringify([{ ...bundleKey.jwk, kid: bundleKey.kid }]), fingerprint: await jwkFingerprint(bundleKey.jwk), qr: (tid, maxEntries = 1) => makeQr(qrKey, claims(tid, maxEntries)) };
 }
 
 async function mockServer(page, f, state) {
@@ -24,6 +24,11 @@ async function mockServer(page, f, state) {
     const json = (body, status = 200) => route.fulfill({ status, headers: cors, json: body });
     if (path === '/api/checkin/device/session') return json({ deviceId: ids.device, label: 'Cổng B08', eventName: 'Sự kiện B08', eventStatus: 'PUBLISHED' });
     if (path === '/api/checkin/device/records') return json([]);
+    if (path === '/api/checkin' && state.committed) {
+      const attempt = req.postDataJSON();
+      state.committed.set(attempt.idempotencyKey, attempt);
+      return route.abort('failed'); // The server recorded entry #1. The browser sees only a connection error.
+    }
     if (path === '/api/checkin/offline/authority') return json({ authority: { designationId: ids.designation, eventId: ids.event, epoch: 1, state: 'ACTIVE' } });
     if (path === '/api/checkin/offline/lease') {
       state.leaseCalls++;
@@ -33,6 +38,11 @@ async function mockServer(page, f, state) {
     if (path === '/api/checkin/offline/bundle') return json({ bundle: f.bundle, snapshotVersion: 1 });
     if (path === '/api/checkin/offline/sync') {
       const body = req.postDataJSON(); state.syncs.push(body);
+      for (const item of body.items) {
+        if (item.kind === 'ADMISSION' && state.committed && !state.committed.has(item.idempotencyKey)) {
+          state.committed.set(item.idempotencyKey, item);
+        }
+      }
       return json({ batchId: body.batchId, serverReceivedAt: new Date().toISOString(), watermark: 0, gaps: [], authority: { state: 'ACTIVE', epoch: 1 },
         items: body.items.map((i) => ({ idempotencyKey: i.idempotencyKey, seq: i.seq, status: 'ACKED', outcome: i.localDecision === 'PROVISIONAL_ADMIT' ? 'ACCEPTED' : 'RECORDED', error: null })) });
     }
@@ -85,6 +95,38 @@ test('offline provisional admission, durable queue, then authoritative acknowled
   expect(sent.filter((i) => i.kind === 'ADMISSION')).toHaveLength(1);
   expect(state.syncs[0].authorityEpoch).toBe(1);
 });
+
+for (const connection of ['online', 'offline']) {
+  test(`a lost online response with the browser ${connection} keeps one entry for a multi-entry ticket`, async ({ page, context }) => {
+    const f = await fixture();
+    const state = { syncs: [], leaseCalls: 0, revoked: false, committed: new Map() };
+    await mockServer(page, f, state);
+    await connectAndPrepare(page, f);
+    const qr = await f.qr(ids.ticket, 2);
+
+    await scanManual(page, qr);
+    await expect(page.getByTestId('scan-unresolved')).toBeVisible();
+    expect(state.committed.size).toBe(1);
+    const original = [...state.committed.values()][0];
+
+    if (connection === 'offline') {
+      await context.setOffline(true);
+      await expect(page.locator('.ci-connection')).toContainText('Mất mạng');
+    }
+    await page.getByTestId('use-offline').click();
+    await expect(page.getByTestId('scan-provisional')).toHaveAttribute('data-outcome', 'PROVISIONAL_ADMIT');
+
+    if (connection === 'offline') {
+      expect(state.syncs).toHaveLength(0);
+      await context.setOffline(false);
+    }
+    await expect.poll(() => state.syncs.flatMap((s) => s.items).length, { timeout: 25000 }).toBe(1);
+    const [item] = state.syncs.flatMap((s) => s.items);
+    expect(item).toMatchObject({ ...original, kind: 'ADMISSION' });
+    expect(state.committed.size).toBe(1);
+    await expect(page.getByTestId('offline-queue')).toContainText('1 đã xác nhận');
+  });
+}
 
 test('without preparation an offline scan gives no offline decision', async ({ page, context }) => {
   const f = await fixture(); const state = { syncs: [], leaseCalls: 0, revoked: false };
