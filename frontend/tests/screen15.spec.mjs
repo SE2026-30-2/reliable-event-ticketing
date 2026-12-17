@@ -14,6 +14,9 @@ async function setup(page, options = {}) {
     let data;
     try {
       if (url.pathname === '/api/event/e1') {
+        if (method === 'PATCH' && body.status === 'CANCELLED' && !body.cancelReason?.trim()) {
+          return route.fulfill({ status: 400, json: { message: 'Vui lòng nhập lý do hủy.' } });
+        }
         data = method === 'PATCH' ? await api.update('e1', body) : (await api.workspace()).event;
         data.eventId = 'e1';
         if (options.status) data.status = options.status;
@@ -120,7 +123,14 @@ test('cancel requires confirmation and disables further editing', async ({ page 
   expect(requests.some((r) => r.method === 'PATCH')).toBeFalsy();
   await page.getByRole('button', { name: 'Quay lại' }).click();
   await page.getByRole('button', { name: 'Hủy sự kiện', exact: true }).click();
+  const reason = page.getByLabel('Lý do hủy');
   await page.getByRole('button', { name: 'Xác nhận hủy sự kiện' }).click();
+  expect(requests.some((r) => r.method === 'PATCH')).toBeFalsy();
+  await reason.fill('  Nghệ sĩ không thể tham gia.  ');
+  await page.getByRole('button', { name: 'Xác nhận hủy sự kiện' }).click();
+  expect(requests.filter((r) => r.method === 'PATCH').map((r) => r.body)).toEqual([
+    { status: 'CANCELLED', cancelReason: 'Nghệ sĩ không thể tham gia.' },
+  ]);
   await expect(page.getByText('Đã hủy sự kiện.', { exact: true })).toBeVisible();
   for (const button of await page.getByRole('button', { name: 'Chỉnh sửa', exact: true }).all()) await expect(button).toBeDisabled();
 });

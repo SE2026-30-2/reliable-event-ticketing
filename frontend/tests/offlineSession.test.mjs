@@ -21,19 +21,18 @@ class MemQueue {
   async recover() { let n = 0; for (const [k, r] of this.rows) if (r.state === 'SENDING') { this.rows.set(k, { ...r, state: 'PENDING' }); n++; } return n; }
 }
 
-async function world({ lease = {}, deniedTicketIds = [], authority = { designationId: ids.designation, eventId: ids.event, epoch: 1, state: 'ACTIVE' }, bundleOverride } = {}) {
+async function world({ lease = {}, deniedTicketIds = [], authority = { designationId: ids.designation, eventId: ids.event, epoch: 1, state: 'ACTIVE' }, bundleOverride, bundleFields = {}, queue = new MemQueue() } = {}) {
   const bundleKey = await newKey('ticket-offline-bundle-key-1'), qrKey = await newKey('ticket-service-key-1');
   let mono = 0; const now = Date.now();
   const clock = new ServerClock({ wall: () => now + mono, mono: () => mono });
-  const payload = { designationId: ids.designation, eventId: ids.event, deviceId: ids.device, authorityEpoch: 1, notBefore: now - 60_000, notAfter: now + 6 * 3600_000, deniedTicketIds, qrKeys: [{ kid: qrKey.kid, jwk: qrKey.jwk, status: 'ACTIVE' }] };
+  const payload = { designationId: ids.designation, eventId: ids.event, deviceId: ids.device, authorityEpoch: 1, notBefore: now - 60_000, notAfter: now + 6 * 3600_000, deniedTicketIds, qrKeys: [{ kid: qrKey.kid, jwk: qrKey.jwk, status: 'ACTIVE' }], ...bundleFields };
   const calls = []; let syncImpl = null; let leaseOver = lease;
   const api = {
     authority: async () => ({ status: 200, json: { authority } }),
-    lease: async () => { mono += 40; return { status: 200, json: { state: 'ACTIVE', epoch: 1, leaseNotAfter: new Date(now + 900_000).toISOString(), serverTime: new Date(now + mono - 20).toISOString(), leaseGranted: true, ...leaseOver } }; },
+    lease: async () => { mono += 40; return { status: 200, json: { state: 'ACTIVE', epoch: 1, leaseNotAfter: new Date(now + mono + 900_000).toISOString(), serverTime: new Date(now + mono - 20).toISOString(), leaseGranted: true, ...leaseOver } }; },
     bundle: async () => ({ status: 200, json: { bundle: bundleOverride ?? await makeBundleJws(bundleKey, payload), snapshotVersion: 1 } }),
     sync: async (body) => { calls.push(body); return syncImpl(body); },
   };
-  const queue = new MemQueue();
   const session = new OfflineSession({ api, queue, clock, mono: () => mono, wall: () => now + mono });
   const claims = (id = ids.ticket, extra = {}) => ({ tid: id, eid: ids.event, tt: ids.type, vf: now / 1000 - 3600, vu: now / 1000 + 3600, iat: 1, ...extra });
   return { session, queue, calls, qrKey, bundleKey, now, claims, pinned: { kid: bundleKey.kid, jwk: bundleKey.jwk }, setSync: (f) => { syncImpl = f; }, setLease: (l) => { leaseOver = l; }, advance: (ms) => { mono += ms; } };
@@ -84,6 +83,56 @@ test('F-5 clock lost or lease expired degrades to NO_DECISION; a second tab neve
   assert.equal(r.decision, 'NO_DECISION'); assert.equal(r.reason, 'LEASE_EXPIRED');
   assert.ok([...w.queue.rows.values()].every((row) => row.kind === 'OBSERVATION'), 'the attempt is kept as an observation, never as an admission candidate');
   await w.session.heartbeat(); assert.equal((await w.session.status()).phase, Phase.READY, 'a successful heartbeat recalibrates and restores');
+});
+
+test('server lease and signed bundle must still be valid when showing a provisional admission', async () => {
+  const lease = await world();
+  const ready = await lease.session.prepare(lease.pinned);
+  assert.equal(ready.phase, Phase.READY);
+  lease.advance(900_000);
+  assert.equal((await lease.session.status()).reason, 'LEASE_EXPIRED');
+  const late = await lease.session.scan(await makeQr(lease.qrKey, lease.claims()));
+  assert.equal(late.reason, 'LEASE_EXPIRED');
+  assert.equal(late.decision, 'NO_DECISION');
+
+  const bundle = await world({ bundleFields: { notAfter: Date.now() + 30_000 } });
+  assert.equal((await bundle.session.prepare(bundle.pinned)).phase, Phase.READY);
+  bundle.advance(31_000);
+  assert.equal((await bundle.session.status()).reason, 'BUNDLE_EXPIRED');
+  assert.equal((await bundle.session.scan(await makeQr(bundle.qrKey, bundle.claims()))).decision, 'NO_DECISION');
+
+  const mismatched = await world({ bundleFields: { authorityEpoch: 2 } });
+  assert.equal((await mismatched.session.prepare(mismatched.pinned)).reason, 'BUNDLE_AUTHORITY_MISMATCH');
+});
+
+test('switching designation leaves the previous and unassigned scans available for review', async () => {
+  const first = await world();
+  await first.session.prepare(first.pinned);
+  await first.session.scan(await makeQr(first.qrKey, first.claims()));
+  const original = (await first.queue.all())[0];
+  await first.queue.enqueue({ idempotencyKey: 'legacy-unassigned', kind: 'OBSERVATION' });
+  const second = await world({
+    queue: first.queue,
+    authority: { designationId: ids.other, eventId: ids.event, epoch: 2, state: 'ACTIVE' },
+    bundleFields: { designationId: ids.other, authorityEpoch: 2 },
+  });
+  const status = await second.session.prepare(second.pinned);
+  assert.equal(status.queue.outsideSession, 2);
+  assert.equal((await second.session.sync()).sent, 0);
+
+  await second.session.scan(await makeQr(second.qrKey, second.claims(ids.other)));
+  second.setSync(async (body) => ack(body));
+  const duplicateTriggers = await Promise.all([second.session.sync(), second.session.sync()]);
+  assert.ok(duplicateTriggers.every((r) => r.sent === 1));
+  assert.equal(second.calls.length, 1);
+  assert.equal(second.calls[0].items.length, 1);
+  assert.equal(second.calls[0].authorityEpoch, 2);
+  assert.notEqual(second.calls[0].items[0].idempotencyKey, original.idempotencyKey);
+  assert.equal((await first.queue.all()).find((r) => r.idempotencyKey === original.idempotencyKey).state, 'PENDING');
+
+  first.setSync(async (body) => ack(body));
+  assert.equal((await first.session.sync()).sent, 1);
+  assert.equal(first.calls[0].items[0].idempotencyKey, original.idempotencyKey);
 });
 
 test('F-6 sync: only a per-item ack changes an item; the engine outcome is shown as authoritative afterwards; nothing is deleted', async () => {

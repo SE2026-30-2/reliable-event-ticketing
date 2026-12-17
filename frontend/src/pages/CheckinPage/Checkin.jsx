@@ -53,6 +53,7 @@ function OfflinePanel({ off, online, pinned, setPinned, fingerprint, setFingerpr
     {st?.notice && <div className="ci-offline-notice" role="alert" data-testid="offline-notice">Quyền soát vé ngoại tuyến đã bị chấm dứt ({st.notice.reason}). Các lượt quét chưa được máy chủ xác nhận vẫn được giữ lại; hãy đồng bộ hoặc liên hệ ban tổ chức.</div>}
     {st && <p data-testid="offline-queue">Hàng đợi: {st.queue.pending} chờ · {st.queue.sending} đang gửi · {st.queue.acked} đã xác nhận · {st.queue.blocked} bị chặn
       {st.lastSyncError ? ` · lỗi đồng bộ: ${st.lastSyncError}` : ''}</p>}
+    {st?.queue.outsideSession > 0 && <p role="status">{st.queue.outsideSession} lượt chưa xử lý thuộc phiên khác hoặc chưa xác định được phiên. Dữ liệu vẫn được giữ trên trình duyệt để đối soát.</p>}
     {st?.leaseNotAfter && st.phase === 'READY' && <p>Gia hạn đến {time(st.leaseNotAfter)}</p>}
     {(!st || st.phase === 'OFF') && <><label>Khóa xác minh gói tin cậy (JWK do ban tổ chức cấp khi kích hoạt)
       <textarea rows={3} value={pinned} onChange={(e) => setPinned(e.target.value)} placeholder='{"kty":"RSA","kid":"…","n":"…","e":"AQAB"}' /></label>
@@ -133,26 +134,53 @@ export default function Checkin() {
       }
     } finally { processing.current = false; setBusy(false); }
   }
+  async function recordOffline(payload, original) {
+    processing.current = true;
+    setBusy(true);
+    setMessage('');
+    try {
+      const decision = await off.scan(payload, original);
+      if (decision?.stored) {
+        attempt.current = null;
+        setUnresolved(null);
+        setResult(null);
+        setConflict(false);
+        setProvisional(decision);
+        setInput('');
+      } else if (original) {
+        setMessage('Chưa lưu được lượt quét ngoại tuyến. Hãy thử lại cùng lượt quét.');
+      } else {
+        setResult(null);
+        setProvisional(decision);
+      }
+    } catch {
+      setMessage('Chưa lưu được lượt quét ngoại tuyến. Hãy thử lại.');
+    } finally {
+      processing.current = false;
+      setBusy(false);
+    }
+  }
+
   // Single pipeline for camera, image, scanner (HID) and manual input.
   async function scan(value) {
     const payload = String(value || '').trim();
     if (!payload || processing.current) return;
     if (!keyRef.current) { setMessage('Kết nối thiết bị trước khi soát vé.'); return; }
     if (payload.length > MAX_QR_LENGTH) { setMessage('Nội dung mã QR quá dài.'); return; }
-    // The same code while a result is unresolved is the same logical scan (same id): a retry, never a second admission.
-    // Offline-ready and the browser reports no network: a PROVISIONAL decision on the device (never an admission by itself).
+    // The same QR while the online result is unresolved is a retry, including after the browser reports a disconnect.
+    const original = attempt.current?.qrPayload === payload ? attempt.current : undefined;
     if (!online && off.ready) {
-      // Hold the same guard as an online scan while the observation is persisted: a second scan must not start (and its input must not be erased by this one's completion).
-      processing.current = true; setBusy(true);
-      try { setResult(null); setUnresolved(null); setConflict(false); setProvisional(await off.scan(payload)); setInput(''); } finally { processing.current = false; setBusy(false); }
+      await recordOffline(payload, original);
       return;
     }
     setProvisional(null);
-    const current = attempt.current && attempt.current.qrPayload === payload ? attempt.current : newScanAttempt(payload);
-    await run(current);
+    await run(original ?? newScanAttempt(payload));
   }
-  // Network looks up but the call failed: the operator may knowingly fall back to the device's provisional decision for this same code.
-  const useOffline = async () => { const a = attempt.current; if (!a || !off.ready || processing.current) return; setUnresolved(null); attempt.current = null; setProvisional(await off.scan(a.qrPayload)); };
+
+  const useOffline = () => {
+    const original = attempt.current;
+    if (original && off.ready && !processing.current) void recordOffline(original.qrPayload, original);
+  };
   const retry = () => { if (attempt.current && !processing.current) void run(attempt.current); };
   const abandon = () => { attempt.current = null; setUnresolved(null); };
 

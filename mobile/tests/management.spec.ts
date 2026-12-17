@@ -217,15 +217,21 @@ test("screen 15 offers only legal transitions and confirms cancellation before s
     page.getByRole("button", { name: "Bản nháp", exact: true }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Đã hủy", exact: true }).click();
+  await page.getByLabel("Lý do hủy").fill("   ");
   await page.getByRole("button", { name: "Lưu sự kiện", exact: true }).click();
   expect(writes).toHaveLength(0);
   await page
     .getByRole("button", { name: "Xác nhận lưu sự kiện", exact: true })
     .click();
+  await expect(page.getByText("Nhập lý do hủy từ 1 đến 500 ký tự.")).toBeVisible();
+  expect(writes).toHaveLength(0);
+  await page.getByLabel("Lý do hủy").fill("  Nghệ sĩ không thể tham gia.  ");
+  await page.getByRole("button", { name: "Lưu sự kiện", exact: true }).click();
+  await page.getByRole("button", { name: "Xác nhận lưu sự kiện", exact: true }).click();
   await expect(
     page.getByText("Sự kiện đã kết thúc hoặc bị hủy, không thể chỉnh sửa."),
   ).toBeVisible();
-  expect(writes).toHaveLength(1);
+  expect(writes).toEqual([{ status: "CANCELLED", cancelReason: "Nghệ sĩ không thể tham gia." }]);
   await expect(
     page.getByRole("button", { name: "Lưu sự kiện", exact: true }),
   ).toBeDisabled();
