@@ -306,3 +306,6 @@ output/local-runtime/
 !/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/screenshots/*.png
 !/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/screenshots/screenshot-manifest.json
 !/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/screenshots/index.html
+
+# Machine-specific Development override (existing data volumes / local image tags); template is docker/dev/compose.local.example.yml
+docker/dev/compose.local.yml

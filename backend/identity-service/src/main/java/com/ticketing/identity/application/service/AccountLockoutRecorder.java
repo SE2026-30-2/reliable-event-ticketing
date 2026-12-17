@@ -71,6 +71,10 @@ public class AccountLockoutRecorder {
     @Value("${security.account.max-failed-login-attempts}")
     private int maxFailedLoginAttempts;
 
+    /** Null only in plain unit tests. This recorder's REQUIRES_NEW transaction IS the business transaction of the lockout, so events join it. */
+    @Autowired(required = false)
+    private com.ticketing.identity.audit.IdentityAuditRecorder auditRecorder;
+
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void recordFailedAttempt(UUID userId) {
         recordFailedAttemptResult(userId);
@@ -92,8 +96,10 @@ public class AccountLockoutRecorder {
                 outcome[0] = FailureOutcome.LOCKED;
                 return;
             }
-            int attempts = user.getFailedLoginAttempts() + 1;
+            int before = user.getFailedLoginAttempts();
+            int attempts = before + 1;
             user.setFailedLoginAttempts(attempts);
+            recordLoginFailure(user, attempts);
             if (attempts >= maxFailedLoginAttempts) {
                 boolean finalAdmin = user.getRoles().contains("ADMIN")
                         && isOnlyActiveAdmin(user.getId());
@@ -101,7 +107,9 @@ public class AccountLockoutRecorder {
                     Instant until = Instant.now().plusSeconds(15 * 60);
                     user.setPasswordThrottleUntil(until);
                     outcome[0] = FailureOutcome.FINAL_ADMIN_THROTTLED;
-                    appendSecurityEvent("FINAL_ADMIN_PASSWORD_THROTTLE", user);
+                    Long legacyId = appendSecurityEvent("FINAL_ADMIN_PASSWORD_THROTTLE", user);
+                    recordPolicyEvent("ADMIN_PASSWORD_THROTTLED", user, legacyId,
+                            f -> f.before("failed_attempts", before).after("throttle_seconds", 15 * 60));
                     log.warn("Final ACTIVE ADMIN {} received fixed 15-minute password throttle", user.getEmail());
                 } else {
                     user.setStatus(UserStatus.LOCKED);
@@ -109,7 +117,10 @@ public class AccountLockoutRecorder {
                     if (refreshTokenRepositoryPort != null) {
                         refreshTokenRepositoryPort.revokeAllForUser(user.getId());
                     }
-                    appendSecurityEvent("ACCOUNT_LOCKOUT", user);
+                    Long legacyId = appendSecurityEvent("ACCOUNT_LOCKOUT", user);
+                    recordPolicyEvent("ACCOUNT_LOCKED", user, legacyId,
+                            f -> f.before("status", UserStatus.ACTIVE.name(), "failed_attempts", before)
+                                    .after("status", UserStatus.LOCKED.name(), "sessions_revoked", refreshTokenRepositoryPort != null));
                     log.warn("User {} locked after {} consecutive failed login attempts", user.getEmail(), attempts);
                 }
             }
@@ -147,15 +158,41 @@ public class AccountLockoutRecorder {
                         Boolean.class, userId));
     }
 
-    private void appendSecurityEvent(String eventType, User user) {
-        if (jdbcTemplate != null) {
-            jdbcTemplate.update(
-                    "INSERT INTO security_event " +
-                    "(event_type, subject_email, actor_user_id, detail, created_at) " +
-                    "VALUES (?, ?, ?, ?, ?)",
-                    eventType, user.getEmail(), user.getId(),
-                    "Automatic failed-password policy", Timestamp.from(Instant.now()));
+    /** BATCH-12B: same compatibility switch as admin_user_audit (audit.legacy.security-event.enabled, default on until the cutover is verified). */
+    @org.springframework.beans.factory.annotation.Value("${audit.legacy.security-event.enabled:true}")
+    private boolean legacyWriterEnabled = true;
+
+    /** Legacy security_event row (kept); returns its id so the new event can reference it, null without a database. */
+    private Long appendSecurityEvent(String eventType, User user) {
+        if (jdbcTemplate == null || !legacyWriterEnabled) {
+            return null;
         }
+        return jdbcTemplate.queryForObject(
+                "INSERT INTO security_event " +
+                "(event_type, subject_email, actor_user_id, detail, created_at) " +
+                "VALUES (?, ?, ?, ?, ?) RETURNING id", Long.class,
+                eventType, user.getEmail(), user.getId(),
+                "Automatic failed-password policy", Timestamp.from(Instant.now()));
+    }
+
+    private void recordLoginFailure(User user, int attempts) {
+        if (auditRecorder == null) {
+            return;
+        }
+        auditRecorder.recordInTransaction(com.ticketing.identity.audit.AuditFact.of("LOGIN", "DENIED",
+                com.ticketing.identity.audit.AuditActor.unauthenticated(), "USER", user.getId().toString())
+                .reason("INVALID_CREDENTIALS").metadata("auth_method", "PASSWORD", "failed_attempts", attempts).build());
+    }
+
+    private void recordPolicyEvent(String action, User user, Long legacyId,
+                                   java.util.function.Consumer<com.ticketing.identity.audit.AuditFact.Builder> payload) {
+        if (auditRecorder == null) {
+            return;
+        }
+        var builder = com.ticketing.identity.audit.AuditFact.of(action, "SUCCESS", com.ticketing.identity.audit.AuditActor.system(), "USER", user.getId().toString());
+        payload.accept(builder);
+        builder.metadata("trigger", "FAILED_PASSWORD_POLICY", "legacy_source", legacyId == null ? null : "security_event", "legacy_id", legacyId);
+        auditRecorder.recordInTransaction(builder.build());
     }
 
     public enum FailureOutcome {

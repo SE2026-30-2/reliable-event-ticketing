@@ -46,6 +46,21 @@ public class AdminUserApplicationService implements
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    /**
+     * BATCH-12B: the legacy admin_user_audit row is a compatibility write that duplicates the ROLE_CHANGED / ACCOUNT_STATUS_CHANGED source
+     * event. It stays ON until the Development cutover has verified the historical import and the central store; then it is switched off
+     * with audit.legacy.admin-user-audit.enabled=false (the live event simply carries no legacy link). No reader of the table exists.
+     */
+    @org.springframework.beans.factory.annotation.Value("${audit.legacy.admin-user-audit.enabled:true}")
+    private boolean legacyWriterEnabled = true;
+
+    /** Null only in plain unit tests; the Spring wiring test asserts both are present in the application context. */
+    @Autowired(required = false)
+    private com.ticketing.identity.audit.IdentityAuditRecorder auditRecorder;
+
+    @Autowired(required = false)
+    private com.ticketing.identity.audit.AuditActorResolver actorResolver;
+
     @Override
     public Page<User> list(Pageable pageable) {
         return userRepositoryPort.findAll(pageable);
@@ -85,7 +100,9 @@ public class AdminUserApplicationService implements
         }
         user.setUpdatedAt(Instant.now());
         User saved = userRepositoryPort.save(user);
-        appendAudit(id, "STATUS", beforeRoles, beforeRoles, beforeStatus, status);
+        Long legacyId = appendAudit(id, "STATUS", beforeRoles, beforeRoles, beforeStatus, status);
+        recordSuccess("ACCOUNT_STATUS_CHANGED", id, legacyId,
+                f -> f.before("status", beforeStatus.name()).after("status", status.name(), "sessions_revoked", status != UserStatus.ACTIVE));
         log.info("Admin set user {} status to {}", saved.getEmail(), status);
         return saved;
     }
@@ -106,7 +123,9 @@ public class AdminUserApplicationService implements
         user.setRoles(afterRoles);
         user.setUpdatedAt(Instant.now());
         User saved = userRepositoryPort.save(user);
-        appendAudit(id, "ROLES", beforeRoles, afterRoles, user.getStatus(), user.getStatus());
+        Long legacyId = appendAudit(id, "ROLES", beforeRoles, afterRoles, user.getStatus(), user.getStatus());
+        recordSuccess("ROLE_CHANGED", id, legacyId,
+                f -> f.before("roles", joinRoles(beforeRoles)).after("roles", joinRoles(afterRoles)));
         log.info("Admin set user {} roles to {}", saved.getEmail(), roles);
         return saved;
     }
@@ -128,18 +147,36 @@ public class AdminUserApplicationService implements
         return count == null ? 0 : count;
     }
 
-    private void appendAudit(UUID targetId, String action, Set<String> beforeRoles,
+    /** Writes the legacy admin_user_audit row (kept; BATCH-12B decides its fate) and returns its id so the new event can reference it. */
+    private Long appendAudit(UUID targetId, String action, Set<String> beforeRoles,
                              Set<String> afterRoles, UserStatus beforeStatus, UserStatus afterStatus) {
-        if (jdbcTemplate == null) {
-            return;
+        if (jdbcTemplate == null || !legacyWriterEnabled) {
+            return null;
         }
-        jdbcTemplate.update(
+        return jdbcTemplate.queryForObject(
                 "INSERT INTO admin_user_audit " +
                 "(actor_email, target_user_id, action, before_role_set, after_role_set, before_status, after_status, created_at) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Long.class,
                 currentActorEmail(), targetId, action,
                 beforeRoles.toString(), afterRoles.toString(),
                 beforeStatus.name(), afterStatus.name(), Timestamp.from(Instant.now()));
+    }
+
+    /** Mandatory SUCCESS event, recorded in THIS business transaction: a rollback removes it together with the change. */
+    private void recordSuccess(String action, UUID targetId, Long legacyId,
+                               java.util.function.Consumer<com.ticketing.identity.audit.AuditFact.Builder> payload) {
+        if (auditRecorder == null || actorResolver == null) {
+            return;
+        }
+        com.ticketing.identity.audit.AuditActor actor = actorResolver.currentActor();
+        var builder = com.ticketing.identity.audit.AuditFact.of(action, "SUCCESS", actor, "USER", targetId.toString());
+        payload.accept(builder);
+        builder.metadata("legacy_source", legacyId == null ? null : "admin_user_audit", "legacy_id", legacyId, "actor_id_source", actor.idSource());
+        auditRecorder.recordInTransaction(builder.build());
+    }
+
+    static String joinRoles(Set<String> roles) {
+        return String.join(",", new java.util.TreeSet<>(roles));
     }
 
     private String currentActorEmail() {

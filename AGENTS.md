@@ -40,8 +40,11 @@
 
 Run checks for each affected area:
 
-- Backend service: from its directory, run `./mvnw -B -ntp verify` (Windows:
-  `.\mvnw.cmd -B -ntp verify`).
+- Backend services share the internal `backend/audit-contract` library and are
+  built from the `backend` reactor: from `backend`, run
+  `./mvnw -B -ntp -pl <service> -am verify` (Windows: `.\mvnw.cmd -B -ntp -pl
+  <service> -am verify`). Do not rely on a manually installed local Maven
+  artifact of `audit-contract`.
 - Frontend: from `frontend`, run `npm ci`, `npm run lint`, `npm run test:unit`,
   and `npm run build`.
 - Mobile: follow `mobile/AGENTS.md`; run its lint and type-check commands.

@@ -2,7 +2,8 @@ services:
   # Identity Service (Port 8087)
   identity-service:
     build:
-      context: ./backend/identity-service
+      context: ./backend
+      dockerfile: identity-service/Dockerfile
     image: identity-service:local
     container_name: identity-service
     restart: unless-stopped
@@ -15,19 +16,39 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      postgres-provision:
+        condition: service_completed_successfully
       broker:
         condition: service_healthy
+      kafka-provision:
+        condition: service_completed_successfully
     environment:
+      # Runtime connection: a role that owns nothing and cannot alter the append-only ledger. Flyway alone uses the owner role (identity_app).
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/identity_service
-      SPRING_DATASOURCE_USERNAME: identity_app
-      SPRING_DATASOURCE_PASSWORD: ${IDENTITY_DB_PASSWORD:?set IDENTITY_DB_PASSWORD in .env (see .env.example)}
+      SPRING_DATASOURCE_USERNAME: identity_runtime
+      SPRING_DATASOURCE_PASSWORD: ${IDENTITY_RUNTIME_DB_PASSWORD:?set IDENTITY_RUNTIME_DB_PASSWORD in .env (see .env.example)}
+      SPRING_FLYWAY_USER: identity_app
+      SPRING_FLYWAY_PASSWORD: ${IDENTITY_DB_PASSWORD:?set IDENTITY_DB_PASSWORD in .env (see .env.example)}
       SPRING_FLYWAY_LOCATIONS: ${IDENTITY_SERVICE_FLYWAY_LOCATIONS:-classpath:db/migration}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: broker:29092
+      SPRING_KAFKA_SECURITY_PROTOCOL: SASL_PLAINTEXT
+      SPRING_KAFKA_PROPERTIES_SASL_MECHANISM: SCRAM-SHA-512
+      SPRING_KAFKA_PROPERTIES_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.scram.ScramLoginModule required username="identity-service" password="${KAFKA_IDENTITY_PASSWORD:?set KAFKA_IDENTITY_PASSWORD in .env (see .env.example)}";'
+      AUDIT_RELAY_ENABLED: "true"
+      # Legacy compatibility writers (admin_user_audit / security_event). OFF since the AUTH-6 cutover; the tables and their data are kept. Set true only for a rollback.
+      AUDIT_LEGACY_ADMIN_USER_AUDIT_ENABLED: ${AUDIT_LEGACY_ADMIN_USER_AUDIT_ENABLED:-false}
+      AUDIT_LEGACY_SECURITY_EVENT_ENABLED: ${AUDIT_LEGACY_SECURITY_EVENT_ENABLED:-false}
+      SECURITY_RATE_LIMIT_AUTH_MAX_REQUESTS: ${SECURITY_RATE_LIMIT_AUTH_MAX_REQUESTS:-5}
+      AUDIT_RECONCILIATION_CREDENTIAL_IDENTITY: ${AUDIT_RECONCILIATION_CREDENTIAL_IDENTITY:?set AUDIT_RECONCILIATION_CREDENTIAL_IDENTITY in .env (see .env.example)}
+      SECURITY_INTERNAL_AUTHORITY_AUDIT_SECRET: ${AUDIT_AUTHORITY_SECRET:?set AUDIT_AUTHORITY_SECRET in .env (see .env.example)}
       SECURITY_JWT_PRIVATE_KEY_PATH: /app/keys/private_key.pem
       SECURITY_INTERNAL_AUTHORITY_SHARED_SECRET: ${INTERNAL_AUTHORITY_SHARED_SECRET:?set INTERNAL_AUTHORITY_SHARED_SECRET in .env (see .env.example)}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:5174}
+      # Probes and metrics on a separate listener (never published, never proxied) so Prometheus-style metrics are not exposed on the LAN-published API port.
+      MANAGEMENT_SERVER_PORT: 9087
+      MANAGEMENT_ENDPOINTS_EXPOSURE: health,info,metrics,prometheus
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8087/actuator/health/liveness"]
+      test: ["CMD", "curl", "-f", "http://localhost:9087/actuator/health/liveness"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -59,7 +80,8 @@ services:
   # Ticketing Platform (Port 8091) - modular monolith: catalog, payment, checkin, notification
   ticketing-platform:
     build:
-      context: ./backend/ticketing-platform
+      context: ./backend
+      dockerfile: ticketing-platform/Dockerfile
     image: ticketing-platform:local
     container_name: ticketing-platform
     restart: unless-stopped
@@ -71,18 +93,30 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      postgres-provision:
+        condition: service_completed_successfully
       broker:
         condition: service_healthy
+      kafka-provision:
+        condition: service_completed_successfully
       identity-service:
         condition: service_healthy
       object-storage:
         condition: service_healthy
     environment:
       SERVER_PORT: 8080
+      # Runtime connection: a role that owns nothing and cannot alter the append-only ledger. Flyway alone uses the owner role (ticketing_app).
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ticketing_platform
-      SPRING_DATASOURCE_USERNAME: ticketing_app
-      SPRING_DATASOURCE_PASSWORD: ${TICKETING_DB_PASSWORD:?set TICKETING_DB_PASSWORD in .env (see .env.example)}
+      SPRING_DATASOURCE_USERNAME: ticketing_runtime
+      SPRING_DATASOURCE_PASSWORD: ${TICKETING_RUNTIME_DB_PASSWORD:?set TICKETING_RUNTIME_DB_PASSWORD in .env (see .env.example)}
+      SPRING_FLYWAY_USER: ticketing_app
+      SPRING_FLYWAY_PASSWORD: ${TICKETING_DB_PASSWORD:?set TICKETING_DB_PASSWORD in .env (see .env.example)}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: broker:29092
+      SPRING_KAFKA_SECURITY_PROTOCOL: SASL_PLAINTEXT
+      SPRING_KAFKA_PROPERTIES_SASL_MECHANISM: SCRAM-SHA-512
+      SPRING_KAFKA_PROPERTIES_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.scram.ScramLoginModule required username="ticketing-platform" password="${KAFKA_TICKETING_PASSWORD:?set KAFKA_TICKETING_PASSWORD in .env (see .env.example)}";'
+      AUDIT_RELAY_ENABLED: "true"
+      AUDIT_RECONCILIATION_CREDENTIAL_TICKETING: ${AUDIT_RECONCILIATION_CREDENTIAL_TICKETING:?set AUDIT_RECONCILIATION_CREDENTIAL_TICKETING in .env (see .env.example)}
       SECURITY_JWT_JWK_SET_URI: http://identity-service:8087/.well-known/jwks.json
       SECURITY_CURRENT_AUTHORITY_BASE_URL: http://identity-service:8087
       SECURITY_INTERNAL_AUTHORITY_SHARED_SECRET: ${INTERNAL_AUTHORITY_SHARED_SECRET:?set INTERNAL_AUTHORITY_SHARED_SECRET in .env (see .env.example)}
@@ -101,6 +135,15 @@ services:
       TICKETING_PAYMENT_ALLOW_FORCE_OUTCOME: ${TICKETING_PAYMENT_ALLOW_FORCE_OUTCOME:-false}
       TICKETING_REQUIRE_VERIFIED_EMAIL: ${TICKETING_REQUIRE_VERIFIED_EMAIL:-true}
       TICKETING_PAYMENT_PROVIDER: ${TICKETING_PAYMENT_PROVIDER:-mock}
+      # Capability flags (MOCK/FREE only by default; VNPay stays OFF until Sandbox activation is approved). The client never chooses an environment.
+      TICKETING_PAYMENT_MOCK_ENABLED: ${TICKETING_PAYMENT_MOCK_ENABLED:-true}
+      TICKETING_PAYMENT_MOCK_CUSTOMER_CHECKOUT_ENABLED: ${TICKETING_PAYMENT_MOCK_CUSTOMER_CHECKOUT_ENABLED:-true}
+      TICKETING_PAYMENT_MOCK_AUTHORIZED_ACCOUNTS: ${TICKETING_PAYMENT_MOCK_AUTHORIZED_ACCOUNTS:-}
+      TICKETING_PAYMENT_VNPAY_ENABLED: ${TICKETING_PAYMENT_VNPAY_ENABLED:-false}
+      TICKETING_PAYMENT_VNPAY_INITIATION_ENABLED: ${TICKETING_PAYMENT_VNPAY_INITIATION_ENABLED:-false}
+      TICKETING_PAYMENT_VNPAY_RECOVERY_ENABLED: ${TICKETING_PAYMENT_VNPAY_RECOVERY_ENABLED:-false}
+      TICKETING_PAYMENT_VNPAY_REFUND_ENABLED: ${TICKETING_PAYMENT_VNPAY_REFUND_ENABLED:-false}
+      TICKETING_PAYMENT_VNPAY_ENVIRONMENT: ${TICKETING_PAYMENT_VNPAY_ENVIRONMENT:-VNPAY_SANDBOX}
       VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
       VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
       VNPAY_RETURN_URL: ${VNPAY_RETURN_URL:-}
@@ -116,8 +159,11 @@ services:
       OBJECT_STORAGE_ENDPOINT: http://object-storage:9000
       OBJECT_STORAGE_APP_ACCESS_KEY: ${OBJECT_STORAGE_APP_ACCESS_KEY:?set OBJECT_STORAGE_APP_ACCESS_KEY in .env (see .env.example)}
       OBJECT_STORAGE_APP_SECRET_KEY: ${OBJECT_STORAGE_APP_SECRET_KEY:?set OBJECT_STORAGE_APP_SECRET_KEY in .env (see .env.example)}
+      # Probes and metrics on a separate listener (never published, never proxied).
+      MANAGEMENT_SERVER_PORT: 9091
+      MANAGEMENT_ENDPOINTS_EXPOSURE: health,info,metrics,prometheus
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health/liveness"]
+      test: ["CMD", "curl", "-f", "http://localhost:9091/actuator/health/liveness"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -149,11 +195,14 @@ services:
     container_name: zookeeper
     restart: unless-stopped
     mem_limit: 512m
-    ports:
-      - "127.0.0.1:2181:2181"
+    # No host port: Kafka ACLs and SCRAM credentials are stored here, so it is reachable only from the compose network.
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
+    volumes:
+      - zk-data:/var/lib/zookeeper/data
+      - zk-log:/var/lib/zookeeper/log
+      - zk-secrets:/etc/zookeeper/secrets
     healthcheck:
       test: ["CMD-SHELL", "nc -z -w 2 localhost 2181"]
       interval: 10s
@@ -168,22 +217,80 @@ services:
     mem_limit: 1g
     ports:
       - "127.0.0.1:9092:9092"
-      - "127.0.0.1:29092:29092"
     depends_on:
       zookeeper:
         condition: service_healthy
+      kafka-security-init:
+        condition: service_completed_successfully
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://broker:29092,PLAINTEXT_HOST://localhost:9092
+      # Every listener is authenticated (SASL/SCRAM-SHA-512) and every request is authorized (ACLs). There is no anonymous listener and no
+      # anonymous super user; the only super user is the broker's own principal. SASL_PLAINTEXT does not encrypt: acceptable inside the compose
+      # network only (docs/design/centralized-audit/29); use SASL_SSL outside it.
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,HOST://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://broker:29092,HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:SASL_PLAINTEXT,HOST:SASL_PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_SASL_ENABLED_MECHANISMS: SCRAM-SHA-512
+      KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: SCRAM-SHA-512
+      KAFKA_LISTENER_NAME_INTERNAL_SCRAM___SHA___512_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.scram.ScramLoginModule required username="broker-admin" password="${KAFKA_ADMIN_PASSWORD:?set KAFKA_ADMIN_PASSWORD in .env (see .env.example)}";'
+      KAFKA_LISTENER_NAME_HOST_SCRAM___SHA___512_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.scram.ScramLoginModule required username="broker-admin" password="${KAFKA_ADMIN_PASSWORD:?set KAFKA_ADMIN_PASSWORD in .env (see .env.example)}";'
+      KAFKA_AUTHORIZER_CLASS_NAME: kafka.security.authorizer.AclAuthorizer
+      KAFKA_SUPER_USERS: User:broker-admin
+      KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: "false"
+      # Topics are provisioned explicitly (kafka-provision); applications have no CREATE ACL, so a typo cannot silently create a topic.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      HEALTHCHECK_KAFKA_PASSWORD: ${KAFKA_ADMIN_PASSWORD:?set KAFKA_ADMIN_PASSWORD in .env (see .env.example)}
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+      - kafka-secrets:/etc/kafka/secrets
     healthcheck:
-      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:9092"]
+      test: ["CMD-SHELL", "printf 'security.protocol=SASL_PLAINTEXT\\nsasl.mechanism=SCRAM-SHA-512\\nsasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required username=\"broker-admin\" password=\"%s\";\\n' \"$$HEALTHCHECK_KAFKA_PASSWORD\" > /tmp/hc.properties && kafka-broker-api-versions --bootstrap-server localhost:9092 --command-config /tmp/hc.properties"]
       interval: 10s
       timeout: 10s
       retries: 15
       start_period: 30s
+
+  # One-shot: creates the SCRAM principals in ZooKeeper before the broker starts (idempotent; also the credential rotation step).
+  kafka-security-init:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafka-security-init
+    restart: "no"
+    # tmpfs for the image-declared VOLUME paths: otherwise every run leaks an anonymous volume.
+    tmpfs:
+      - /var/lib/kafka/data
+      - /etc/kafka/secrets
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    volumes:
+      - ./docker/kafka/security-init.sh:/scripts/security-init.sh:ro
+    environment:
+      KAFKA_ADMIN_PASSWORD: ${KAFKA_ADMIN_PASSWORD:?set KAFKA_ADMIN_PASSWORD in .env (see .env.example)}
+      KAFKA_IDENTITY_PASSWORD: ${KAFKA_IDENTITY_PASSWORD:?set KAFKA_IDENTITY_PASSWORD in .env (see .env.example)}
+      KAFKA_TICKETING_PASSWORD: ${KAFKA_TICKETING_PASSWORD:?set KAFKA_TICKETING_PASSWORD in .env (see .env.example)}
+      KAFKA_AUDIT_PASSWORD: ${KAFKA_AUDIT_PASSWORD:?set KAFKA_AUDIT_PASSWORD in .env (see .env.example)}
+      KAFKA_UI_PASSWORD: ${KAFKA_UI_PASSWORD:?set KAFKA_UI_PASSWORD in .env (see .env.example)}
+    command: ["sh", "-c", "tr -d '\\r' < /scripts/security-init.sh | sh"]
+
+  # One-shot: explicit topics, DLTs and least-privilege ACLs, run as the broker's super user (the only application-side holder of it).
+  kafka-provision:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafka-provision
+    restart: "no"
+    tmpfs:
+      - /var/lib/kafka/data
+      - /etc/kafka/secrets
+    depends_on:
+      broker:
+        condition: service_healthy
+    volumes:
+      - ./docker/kafka/provision.sh:/scripts/provision.sh:ro
+    environment:
+      KAFKA_ADMIN_PASSWORD: ${KAFKA_ADMIN_PASSWORD:?set KAFKA_ADMIN_PASSWORD in .env (see .env.example)}
+    command: ["sh", "-c", "tr -d '\\r' < /scripts/provision.sh | sh"]
 
   # Kafka UI (Port 8086)
   kafka-ui:
@@ -194,10 +301,15 @@ services:
     ports:
       - "127.0.0.1:8086:8080"
     depends_on:
-      - broker
+      kafka-provision:
+        condition: service_completed_successfully
     environment:
-      KAFKA_CLUSTERS_NAME: local
-      KAFKA_CLUSTERS_BOOTSTRAP_SERVERS: 'broker:29092'
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: 'broker:29092'
+      # Metadata-only principal (no READ on any topic): the UI cannot display audit payloads.
+      KAFKA_CLUSTERS_0_PROPERTIES_SECURITY_PROTOCOL: SASL_PLAINTEXT
+      KAFKA_CLUSTERS_0_PROPERTIES_SASL_MECHANISM: SCRAM-SHA-512
+      KAFKA_CLUSTERS_0_PROPERTIES_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.scram.ScramLoginModule required username="kafka-ui" password="${KAFKA_UI_PASSWORD:?set KAFKA_UI_PASSWORD in .env (see .env.example)}";'
       DYNAMIC_CONFIG_ENABLED: 'true'
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/actuator/health"]
@@ -231,8 +343,89 @@ services:
       retries: 10
       start_period: 15s
 
+  # One-shot, idempotent, safe on NEW and EXISTING volumes: per-service runtime roles and the audit_service database (docker/postgres/provision-service-roles.sh).
+  postgres-provision:
+    image: postgres:16-alpine
+    container_name: postgres-provision
+    restart: "no"
+    tmpfs:
+      - /var/lib/postgresql/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./docker/postgres/provision-service-roles.sh:/scripts/provision-service-roles.sh:ro
+    environment:
+      PGHOST: postgres
+      PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD:-${IDENTITY_DB_PASSWORD:?set IDENTITY_DB_PASSWORD in .env (see .env.example)}}
+      IDENTITY_RUNTIME_DB_PASSWORD: ${IDENTITY_RUNTIME_DB_PASSWORD:?set IDENTITY_RUNTIME_DB_PASSWORD in .env (see .env.example)}
+      TICKETING_RUNTIME_DB_PASSWORD: ${TICKETING_RUNTIME_DB_PASSWORD:?set TICKETING_RUNTIME_DB_PASSWORD in .env (see .env.example)}
+      AUDIT_MIGRATOR_DB_PASSWORD: ${AUDIT_MIGRATOR_DB_PASSWORD:?set AUDIT_MIGRATOR_DB_PASSWORD in .env (see .env.example)}
+      AUDIT_APP_DB_PASSWORD: ${AUDIT_APP_DB_PASSWORD:?set AUDIT_APP_DB_PASSWORD in .env (see .env.example)}
+      AUDIT_READONLY_DB_PASSWORD: ${AUDIT_READONLY_DB_PASSWORD:?set AUDIT_READONLY_DB_PASSWORD in .env (see .env.example)}
+    command: ["sh", "-c", "tr -d '\\r' < /scripts/provision-service-roles.sh | sh"]
+
+  # Audit Service (Port 8092 API, 8093 management). Not published to the host: reached only through the frontend NGINX (/api/admin/audit/**).
+  audit-service:
+    build:
+      context: ./backend
+      dockerfile: audit-service/Dockerfile
+    image: audit-service:local
+    container_name: audit-service
+    restart: unless-stopped
+    mem_limit: 768m
+    stop_grace_period: 40s
+    depends_on:
+      postgres-provision:
+        condition: service_completed_successfully
+      kafka-provision:
+        condition: service_completed_successfully
+      identity-service:
+        condition: service_healthy
+      ticketing-platform:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8092
+      # Metrics/probes live on a separate listener that is neither published nor proxied.
+      MANAGEMENT_SERVER_PORT: 8093
+      MANAGEMENT_ENDPOINTS_EXPOSURE: health,info,metrics,prometheus
+      AUDIT_READINESS_INCLUDE: readinessState,db,ingest
+      # Runtime role (audit_app) and the migration owner (audit_migrator) are different principals; only Flyway uses the owner.
+      AUDIT_DATASOURCE_URL: jdbc:postgresql://postgres:5432/audit_service
+      AUDIT_DATASOURCE_USERNAME: audit_app
+      AUDIT_DATASOURCE_PASSWORD: ${AUDIT_APP_DB_PASSWORD:?set AUDIT_APP_DB_PASSWORD in .env (see .env.example)}
+      AUDIT_MIGRATION_USERNAME: audit_migrator
+      AUDIT_MIGRATION_PASSWORD: ${AUDIT_MIGRATOR_DB_PASSWORD:?set AUDIT_MIGRATOR_DB_PASSWORD in .env (see .env.example)}
+      KAFKA_BOOTSTRAP_SERVERS: broker:29092
+      AUDIT_INGEST_ENABLED: "true"
+      AUDIT_KAFKA_SECURITY_PROTOCOL: SASL_PLAINTEXT
+      AUDIT_KAFKA_SASL_MECHANISM: SCRAM-SHA-512
+      AUDIT_KAFKA_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.scram.ScramLoginModule required username="audit-service" password="${KAFKA_AUDIT_PASSWORD:?set KAFKA_AUDIT_PASSWORD in .env (see .env.example)}";'
+      AUDIT_RECONCILE_ENABLED: "true"
+      AUDIT_RECONCILE_INTERVAL: ${AUDIT_RECONCILE_INTERVAL:-PT5M}
+      AUDIT_RECONCILE_IDENTITY_URL: http://identity-service:8087
+      AUDIT_RECONCILE_IDENTITY_CREDENTIAL: ${AUDIT_RECONCILIATION_CREDENTIAL_IDENTITY:?set AUDIT_RECONCILIATION_CREDENTIAL_IDENTITY in .env (see .env.example)}
+      AUDIT_RECONCILE_TICKETING_URL: http://ticketing-platform:8080
+      AUDIT_RECONCILE_TICKETING_CREDENTIAL: ${AUDIT_RECONCILIATION_CREDENTIAL_TICKETING:?set AUDIT_RECONCILIATION_CREDENTIAL_TICKETING in .env (see .env.example)}
+      AUDIT_JWT_JWK_SET_URI: http://identity-service:8087/.well-known/jwks.json
+      AUDIT_AUTHORITY_BASE_URL: http://identity-service:8087
+      AUDIT_INTERNAL_AUTHORITY_SHARED_SECRET: ${AUDIT_AUTHORITY_SECRET:?set AUDIT_AUTHORITY_SECRET in .env (see .env.example)}
+      AUDIT_EXPORT_MAX_ROWS: ${AUDIT_EXPORT_MAX_ROWS:-10000}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8093/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
 volumes:
   object-storage-data:
   postgres-data:
   identity-service-keys:
   ticketing-platform-keys:
+  # Named (not anonymous) so Kafka topics, offsets, SCRAM credentials and ACLs survive container re-creation.
+  kafka-data:
+  kafka-secrets:
+  zk-data:
+  zk-log:
+  zk-secrets:
