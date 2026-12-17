@@ -494,8 +494,10 @@ test("screen 18 ignores a delayed response after the query changes", async ({
 test("screen 18 looks up by payment ID and requires fresh lookup after an unconfirmed refund", async ({
   page,
 }) => {
+  const refundBodies: unknown[] = [];
   await page.route(`**/api/payment/requests/${paymentId}/refund`, (route) => {
     if (route.request().method() === "OPTIONS") return route.fallback();
+    refundBodies.push(route.request().postDataJSON());
     return json(route, {
       ...payment,
       paymentRequestId: secondId,
@@ -511,12 +513,19 @@ test("screen 18 looks up by payment ID and requires fresh lookup after an unconf
   await page
     .getByRole("button", { name: "Tra cứu giao dịch", exact: true })
     .click();
+  await expect(
+    page.getByRole("button", { name: "Hoàn tiền toàn bộ", exact: true }),
+  ).toBeDisabled();
+  await page
+    .getByLabel("Lý do hoàn tiền (bắt buộc)")
+    .fill("Khách yêu cầu hoàn tiền");
   await page
     .getByRole("button", { name: "Hoàn tiền toàn bộ", exact: true })
     .click();
   await page
     .getByRole("button", { name: "Xác nhận hoàn tiền toàn bộ", exact: true })
     .click();
+  expect(refundBodies).toEqual([{ reason: "Khách yêu cầu hoàn tiền" }]);
   await expect(
     page.getByText("Máy chủ chưa xác nhận hoàn tiền đúng giao dịch.", {
       exact: false,

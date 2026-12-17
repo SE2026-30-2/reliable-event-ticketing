@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Header from '../../components/layout/Header';
 import Footer from '../../components/layout/Footer';
+import EventImage from '../../components/events/EventImage';
 import { eventService } from '../../services/eventService';
 import { paymentService, validatePayment } from '../../services/paymentService';
 import { buyerDetail, createPaymentMessage, methodLabel, MOCK_NOTICE, normalizeMethods } from '../../utils/paymentPresentation';
@@ -172,7 +173,7 @@ export default function Checkout() {
       </section> : <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 space-y-6">
           <section className="bg-white rounded-3xl border border-slate-100 p-6 space-y-3">
-            {event?.bannerUrl && <img src={event.bannerUrl} alt="" className="w-full max-h-56 object-cover rounded-2xl" />}
+            {event?.bannerUrl && <EventImage bannerUrl={event.bannerUrl} variant="banner" alt="" className="w-full max-h-56 object-cover rounded-2xl" />}
             <h2 className="text-xl font-bold">{event?.name || 'Đơn đặt chỗ của bạn'}</h2>
             {event && <p>{event.venue} · {dateTime(event.startsAt)}</p>}
             <p className="text-sm break-all">Mã đặt chỗ: <strong>{reservationId}</strong></p>

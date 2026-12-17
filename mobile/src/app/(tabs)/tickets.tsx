@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
 import { View } from "react-native";
-import QRCode from "react-native-qrcode-svg";
 import { FilterOptions } from "@/components/filter-options";
 import {
   Badge,
@@ -119,10 +118,12 @@ function TicketsContent() {
                       <Body>
                         Mã đặt vé: {(item as WaitlistEntry).reservationId}
                       </Body>
-                      <Body muted>
-                        Hạn nhận vé:{" "}
-                        {dateTime((item as WaitlistEntry).offerExpiresAt)}
-                      </Body>
+                      {!!(item as WaitlistEntry).offerExpiresAt && (
+                        <Body muted>
+                          Hạn nhận vé:{" "}
+                          {dateTime((item as WaitlistEntry).offerExpiresAt)}
+                        </Body>
+                      )}
                       {item.status === "OFFERED" && (
                         <Button
                           title="Thanh toán vé được mời"
@@ -188,20 +189,6 @@ function TicketsContent() {
 function TicketCard({ ticket }: { ticket: Ticket }) {
   return (
     <Card>
-      {ticket.status === "ISSUED" && ticket.qrPayload && (
-        <View
-          style={{
-            alignSelf: "flex-start",
-            padding: 7,
-            backgroundColor: "#fff",
-            borderRadius: 7,
-          }}
-          accessibilityRole="image"
-          accessibilityLabel="QR vé đã phát hành"
-        >
-          <QRCode value={ticket.qrPayload} size={64} />
-        </View>
-      )}
       <Badge>{ticket.status}</Badge>
       <Heading>{ticket.holderName}</Heading>
       <Body muted>{ticket.holderEmail}</Body>

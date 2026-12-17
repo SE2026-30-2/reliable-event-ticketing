@@ -336,6 +336,9 @@ test("all 18 reference screens render at phone width without overflow or runtime
   ).toBeVisible();
   await capture("18-thanh-toan-quan-tri");
   await page
+    .getByLabel("Lý do hoàn tiền (bắt buộc)")
+    .fill("Khách yêu cầu hoàn tiền");
+  await page
     .getByRole("button", { name: "Hoàn tiền toàn bộ", exact: true })
     .click();
   await capture("18b-xac-nhan-hoan-tien");

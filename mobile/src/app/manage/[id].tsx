@@ -692,15 +692,21 @@ function ManagementPanel({
               <Field
                 label="Lý do vô hiệu hóa vé"
                 value={reason}
+                maxLength={500}
                 onChangeText={setReason}
               />
-              {listOf(data as Page<Ticket>).map((ticket) => (
+              {listOf(data as Page<Ticket>).map((ticket) => {
+                const canVoid =
+                  typeof ticket.canVoid === "boolean"
+                    ? ticket.canVoid
+                    : ticket.status === "ISSUED";
+                return (
                 <Card key={ticket.ticketId}>
                   <Badge>{ticket.status}</Badge>
                   <Heading>{ticket.holderName}</Heading>
                   <Body>{ticket.holderEmail}</Body>
                   <Body muted>{ticket.ticketId}</Body>
-                  {ticket.status === "ISSUED" && (
+                  {canVoid && (
                     <ConfirmButton
                       title="Vô hiệu hóa vé"
                       disabled={busy || !reason.trim()}
@@ -718,7 +724,8 @@ function ManagementPanel({
                     />
                   )}
                 </Card>
-              ))}
+                );
+              })}
               <View style={styles.row}>
                 <Button
                   secondary

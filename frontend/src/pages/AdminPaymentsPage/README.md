@@ -4,7 +4,7 @@
 - Preview chỉ trong Vite DEV: `/admin/payments/preview`. Bấm Tra cứu với UUID mẫu đã điền; thao tác chỉ có hiệu lực trong phiên xem thử.
 - Tách page, CSS, utility/preview và service theo cấu trúc các màn 16–17. Dùng lại Dialog/Icon và CSS quản trị hiện có.
 - Gọi trực tiếp ticketing-platform (`VITE_TICKETING_SERVICE_URL`, mặc định port 8091), Bearer access token.
-- Tra cứu toàn hệ thống `GET /api/admin/payments/by-reservation/:id` hoặc `GET /api/admin/payments/:paymentId`; hoàn tiền `POST /api/payment/requests/:id/refund`, không gửi body. Kiểm tra UUID và mã trong phản hồi trước khi cho hoàn tiền.
+- Tra cứu toàn hệ thống `GET /api/admin/payments/by-reservation/:id` hoặc `GET /api/admin/payments/:paymentId`, danh sách `GET /api/admin/payments`, hàng đợi case tài chính `GET /api/admin/payments/financial-cases` (+ `acknowledge` / `dispositions`); hoàn tiền `POST /api/payment/requests/:id/refund` với body `{ "reason": "..." }` bắt buộc (1..500 ký tự). Kiểm tra UUID và mã trong phản hồi trước khi cho hoàn tiền.
 - Chỉ hoàn toàn bộ giao dịch `COMPLETED` của `VNPAY`, số tiền > 0. Modal xác nhận, khóa gửi trùng và đóng modal khi đang gửi. Chỉ cập nhật `REFUNDED` sau phản hồi xác nhận đúng giao dịch từ server. Nếu lỗi hoặc phản hồi không xác nhận, buộc tra cứu lại trước khi thử tiếp.
 - Đơn vị `amountCents` chia 100 để hiển thị VND, đúng architecture.md. Không gọi PATCH trạng thái vé để giả lập hoàn tiền: Backend gọi VNPay và phát `payment-refunded` qua outbox/Kafka; catalog cập nhật vé bất đồng bộ.
 
@@ -14,7 +14,7 @@ Backend hiện có `AdminPaymentController` và `GetAdminPaymentUseCase`, yêu c
 
 DTO chỉ trả paymentRequestId, reservationId, amountCents, provider, status, txnRef, createdAt, completedAt, paymentUrl, failureReason. Không có thông tin sự kiện, người mua, số vé, thời gian hoàn tiền. Giao diện không dựng các dữ liệu này; nút Xem mã đặt chỗ chỉ hiển thị các mã và số tiền đã có. Không hiển thị/link paymentUrl trong trang quản trị.
 
-Mẫu PNG có MoMo, hoàn một phần và lý do hoàn tiền; Backend chỉ hỗ trợ hoàn toàn phần VNPay và không nhận amount/reason, nên không triển khai các trường đó.
+Mẫu PNG có MoMo và hoàn một phần; Backend chỉ hỗ trợ hoàn toàn phần VNPay kèm lý do bắt buộc (`reason`, 1..500 ký tự) và không nhận `amount` từ client.
 
 ## Kiểm tra
 

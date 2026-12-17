@@ -5,6 +5,7 @@ import { ActionForm, Badge, Dialog, Field, Message, Panel, ResourceState, Stat, 
 import { useResource } from './useResource';
 import { MAX_PRICE_CENTS, dateRange, dateTime, downloadCsv, localDate, money, number, parseGuests, requiredText, toCents } from './eventManagementUtils';
 import { managementError } from '../../services/manageEventService';
+import OfflineAuthorityPanel from '../AdminDevicesPage/OfflineAuthorityPanel';
 
 function TypeSelect({ types, optional = false }) {
   return <Field label="Loại vé áp dụng"><select name="ticketTypeId" required={!optional} defaultValue=""><option value="">{optional ? 'Tất cả loại vé' : 'Chọn loại vé'}</option>{types.map((t) => <option key={t.ticketTypeId} value={t.ticketTypeId}>{t.name}</option>)}</select></Field>;
@@ -74,6 +75,8 @@ export function Guests({ api, event, changed, types }) {
 }
 
 export function Devices({ api, event, changed }) {
+  const { user } = useAuth();
+  const isAdmin = Boolean(user?.roles?.includes('ADMIN'));
   const [refresh, setRefresh] = useState(0), [secret, setSecret] = useState(null), [target, setTarget] = useState(null), [copyState, setCopyState] = useState('');
   const resource = useResource(api.devices, [event.eventId], refresh);
   async function register(form) {
@@ -92,11 +95,12 @@ export function Devices({ api, event, changed }) {
     try { await navigator.clipboard.writeText(secret); setCopyState('Đã sao chép API Key.'); }
     catch { setCopyState('Không thể sao chép tự động. Hãy chọn và sao chép khóa bên dưới.'); }
   }
-  return <div className="em-split"><Panel title="Thiết bị soát vé"><ResourceState resource={resource} retry={() => setRefresh((n) => n + 1)} />{resource.data && <Table headers={['Thiết bị', 'Trạng thái', 'Hoạt động lần cuối', 'Thao tác']} rows={resource.data.map((d) => ({ key: d.deviceId, cells: [<><strong>{d.label}</strong><small>{d.deviceId}</small></>, <Badge status={d.status} />, dateTime(d.lastSeenAt), d.status === 'ACTIVE' ? <button className="danger-text" onClick={() => setTarget(d)}>Thu hồi</button> : '—'] }))} empty="Chưa có thiết bị cho sự kiện này." />}</Panel>
+  return <><div className="em-split"><Panel title="Thiết bị soát vé"><ResourceState resource={resource} retry={() => setRefresh((n) => n + 1)} />{resource.data && <Table headers={['Thiết bị', 'Trạng thái', 'Hoạt động lần cuối', 'Thao tác']} rows={resource.data.map((d) => ({ key: d.deviceId, cells: [<><strong>{d.label}</strong><small>{d.deviceId}</small></>, <Badge status={d.status} />, dateTime(d.lastSeenAt), d.status === 'ACTIVE' ? <button className="danger-text" onClick={() => setTarget(d)}>Thu hồi</button> : '—'] }))} empty="Chưa có thiết bị cho sự kiện này." />}</Panel>
     <Panel title="Đăng ký thiết bị"><ActionForm submit={register} complete={(device) => { setSecret(device.apiKey); setCopyState(''); }} label="Tạo thiết bị"><Field label="Tên thiết bị" name="label" required maxLength={255} placeholder="VD: Cổng A · Máy 01" /><p className="em-muted">Thiết bị chỉ được soát vé cho sự kiện này. Khóa truy cập chỉ hiển thị một lần sau khi tạo.</p></ActionForm></Panel>
     {secret && <Dialog title="Lưu khóa thiết bị" close={() => setSecret(null)}><Message>API Key chỉ hiển thị trong lần này. Hãy lưu ở nơi an toàn trước khi đóng.</Message><code className="em-secret">{secret}</code><div className="em-form-actions"><button onClick={copy}>Copy API Key</button><button className="primary" onClick={() => setSecret(null)}>Đã lưu, đóng</button></div>{copyState && <Message>{copyState}</Message>}</Dialog>}
     {target && <Dialog title="Thu hồi thiết bị?" close={() => setTarget(null)}><ActionForm submit={revoke} complete={() => changed('Đã thu hồi thiết bị.')} cancel={() => setTarget(null)} label="Xác nhận thu hồi" danger><p>Thiết bị <strong>{target.label}</strong> sẽ không thể soát vé. Thao tác này không thể khôi phục.</p></ActionForm></Dialog>}
-  </div>;
+  </div>
+  {isAdmin && event.eventId !== 'preview' && <OfflineAuthorityPanel devices={(resource.data || []).map((d) => ({ ...d, eventId: d.eventId || event.eventId }))} fixedEventId={event.eventId} />}</>;
 }
 
 export function Tickets({ api, event, types }) {
@@ -104,10 +108,11 @@ export function Tickets({ api, event, types }) {
   const canManagePayments = user?.roles?.includes('ADMIN');
   const [page, setPage] = useState(0), [refresh, setRefresh] = useState(0), [target, setTarget] = useState(null), [notice, setNotice] = useState('');
   const resource = useResource(api.tickets, [event.eventId, page], refresh);
+  const canVoidTicket = (t) => (typeof t.canVoid === 'boolean' ? t.canVoid : t.status === 'ISSUED');
   return <Panel title="Danh sách vé" action={<span className="em-muted">{resource.data ? `${number(resource.data.totalElements)} vé` : ''}</span>}>
     {notice && <Message>{notice}</Message>}<ResourceState resource={resource} retry={() => setRefresh((n) => n + 1)} />
-    {resource.data && <><Table headers={['Mã vé', 'Người sở hữu / giữ vé', 'Loại vé', 'Trạng thái', 'Phát hành', 'Thao tác']} rows={resource.data.content.map((t) => ({ key: t.ticketId, cells: [<code>{t.ticketId}</code>, <><strong>{t.holderName || '—'}</strong><small>{t.holderEmail}</small><small>Chủ: {t.ownerEmail || 'Vé mời'}</small></>, types.find((type) => type.ticketTypeId === t.ticketTypeId)?.name || t.ticketTypeId, <Badge status={t.status} />, dateTime(t.issuedAt), t.status === 'ISSUED' ? <div className="em-row-actions"><button onClick={() => setTarget(t)}>Hủy vé</button>{canManagePayments && t.reservationId && <Link to={`/admin/payments?reservationId=${encodeURIComponent(t.reservationId)}`}>Hoàn tiền giao dịch</Link>}</div> : '—'] }))} empty="Chưa có vé nào trong sự kiện." /><div className="em-pagination"><button disabled={page === 0} onClick={() => setPage((n) => n - 1)}>← Trước</button><span>Trang {page + 1} / {Math.max(1, resource.data.totalPages)}</span><button disabled={page + 1 >= resource.data.totalPages} onClick={() => setPage((n) => n + 1)}>Sau →</button></div></>}
-    {target && <Dialog title="Hủy vé?" close={() => setTarget(null)}><ActionForm submit={(form) => api.updateTicketStatus(target.ticketId, { status: 'VOID', reason: requiredText(form.reason, 'lý do') })} complete={() => { setNotice('Đã cập nhật trạng thái vé.'); setTarget(null); setRefresh((n) => n + 1); }} cancel={() => setTarget(null)} label="Xác nhận" danger><p>Vé của <strong>{target.holderName}</strong> sẽ không còn hợp lệ để vào cổng.</p><Field label="Lý do"><textarea name="reason" rows={3} required maxLength={1000} /></Field></ActionForm></Dialog>}
+    {resource.data && <><Table headers={['Mã vé', 'Người sở hữu / giữ vé', 'Loại vé', 'Trạng thái', 'Phát hành', 'Thao tác']} rows={resource.data.content.map((t) => ({ key: t.ticketId, cells: [<code>{t.ticketId}</code>, <><strong>{t.holderName || '—'}</strong><small>{t.holderEmail}</small><small>Chủ: {t.ownerEmail || 'Vé mời'}</small></>, types.find((type) => type.ticketTypeId === t.ticketTypeId)?.name || t.ticketTypeId, <Badge status={t.status} />, dateTime(t.issuedAt), (canVoidTicket(t) || (canManagePayments && t.status === 'ISSUED' && t.reservationId)) ? <div className="em-row-actions">{canVoidTicket(t) && <button onClick={() => setTarget(t)}>Hủy vé</button>}{canManagePayments && t.reservationId && <Link to={`/admin/payments?reservationId=${encodeURIComponent(t.reservationId)}`}>Hoàn tiền giao dịch</Link>}</div> : '—'] }))} empty="Chưa có vé nào trong sự kiện." /><div className="em-pagination"><button disabled={page === 0} onClick={() => setPage((n) => n - 1)}>← Trước</button><span>Trang {page + 1} / {Math.max(1, resource.data.totalPages)}</span><button disabled={page + 1 >= resource.data.totalPages} onClick={() => setPage((n) => n + 1)}>Sau →</button></div></>}
+    {target && <Dialog title="Hủy vé?" close={() => setTarget(null)}><ActionForm submit={(form) => api.updateTicketStatus(target.ticketId, { status: 'VOID', reason: requiredText(form.reason, 'lý do') })} complete={() => { setNotice('Đã cập nhật trạng thái vé.'); setTarget(null); setRefresh((n) => n + 1); }} cancel={() => setTarget(null)} label="Xác nhận" danger><p>Vé của <strong>{target.holderName}</strong> sẽ không còn hợp lệ để vào cổng.</p><Field label="Lý do"><textarea name="reason" rows={3} required maxLength={500} /></Field></ActionForm></Dialog>}
   </Panel>;
 }
 

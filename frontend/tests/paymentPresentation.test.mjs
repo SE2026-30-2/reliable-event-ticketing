@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createServer } from 'vite';
 import { BUYER_DETAIL, blocksNewPayment, buyerDetail, buyerDetailKey, createPaymentMessage, MOCK_NOTICE, normalizeMethods } from '../src/utils/paymentPresentation.js';
 import { REASON_MAX, canRefund, reasonProblem } from '../src/pages/AdminPaymentsPage/paymentUtils.js';
 
@@ -51,4 +52,16 @@ test('MOCK checkout shows the mandatory simulated-payment notice and VNPay is om
   assert.equal(MOCK_NOTICE, 'Thanh toán thử nghiệm — Không phát sinh giao dịch tiền thật.');
   assert.deepEqual(normalizeMethods({ methods: [{ code: 'MOCK', purpose: 'CUSTOMER' }] }).map((m) => m.code), ['MOCK']);
   assert.deepEqual(normalizeMethods({ methods: [] }), []);
+});
+
+test('paymentError preserves local validation/mismatch errors while mapping network failures', async () => {
+  const server = await createServer({ cacheDir: 'tmp/payment-unit-vite-cache', server: { middlewareMode: true, ws: false }, appType: 'custom' });
+  try {
+    const { paymentError } = await server.ssrLoadModule('/src/services/adminPaymentService.js');
+    assert.equal(paymentError(new Error('Phản hồi tra cứu không khớp mã giao dịch.')), 'Phản hồi tra cứu không khớp mã giao dịch.');
+    assert.equal(paymentError(new Error('Cần nhập lý do hoàn tiền (tối đa 500 ký tự).')), 'Cần nhập lý do hoàn tiền (tối đa 500 ký tự).');
+    assert.match(paymentError(Object.assign(new Error('Network Error'), { isAxiosError: true, code: 'ERR_NETWORK' })), /Không nhận được phản hồi/);
+  } finally {
+    await server.close();
+  }
 });

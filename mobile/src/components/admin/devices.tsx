@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { patch, post, request } from "@/lib/api";
-import { managementEvents, normalizeSearch } from "@/lib/management";
+import { isUuid, managementEvents, normalizeSearch } from "@/lib/management";
 import { dateTime, messageOf, type Device } from "@/lib/types";
 import { useResource } from "@/hooks/use-resource";
 import {
@@ -12,6 +12,7 @@ import {
   Field,
   Heading,
   Loading,
+  Notice,
 } from "../ui-kit";
 import { FilterOptions } from "../filter-options";
 import { ConfirmButton } from "../confirm-button";
@@ -20,6 +21,249 @@ import { RecordActions } from "../record-actions";
 import { Icon } from "../eventhub-icons";
 import { BottomSheet } from "../bottom-sheet";
 import { FilterPanel } from "../filter-panel";
+
+interface OfflineDesignationState {
+  designationId: string;
+  eventId: string;
+  deviceId: string;
+  state: string;
+  authorityEpoch?: number;
+  snapshotVersion?: number;
+  leaseNotAfter?: string;
+}
+
+interface PinnedBundleKey {
+  kid: string;
+  sha256Fingerprint: string;
+  jwk: Record<string, unknown>;
+}
+
+function OfflineAuthoritySection() {
+  const [eventId, setEventId] = useState("");
+  const [deviceId, setDeviceId] = useState("");
+  const [designationId, setDesignationId] = useState("");
+  const [evidenceKind, setEvidenceKind] = useState("E1");
+  const [evidenceRef, setEvidenceRef] = useState("");
+  const [result, setResult] = useState<OfflineDesignationState | null>(null);
+  const [pinnedKeys, setPinnedKeys] = useState<PinnedBundleKey[]>([]);
+  const [reviewJson, setReviewJson] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  async function run(task: () => Promise<void>) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await task();
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <Body muted>
+        Quản lý vòng đời ủy quyền thiết bị soát vé ngoại tuyến (chỉ ADMIN).
+      </Body>
+      <Feedback message={error} />
+      {!!notice && <Notice success>{notice}</Notice>}
+      <Field
+        label="Mã sự kiện (UUID)"
+        value={eventId}
+        editable={!busy}
+        autoCapitalize="none"
+        onChangeText={setEventId}
+      />
+      <Field
+        label="Mã thiết bị (UUID)"
+        value={deviceId}
+        editable={!busy}
+        autoCapitalize="none"
+        onChangeText={setDeviceId}
+      />
+      <Button
+        title="Ủy quyền thiết bị ngoại tuyến"
+        busy={busy}
+        disabled={!isUuid(eventId) || !isUuid(deviceId)}
+        onPress={() =>
+          run(async () => {
+            const res = await post<OfflineDesignationState>(
+              "/api/checkin/offline/designations",
+              { eventId: eventId.trim(), deviceId: deviceId.trim() },
+            );
+            setResult(res);
+            setDesignationId(res.designationId);
+            setNotice(`Đã tạo ủy quyền ${res.designationId}.`);
+          })
+        }
+      />
+      <Field
+        label="Mã ủy quyền (Designation ID)"
+        value={designationId}
+        editable={!busy}
+        autoCapitalize="none"
+        onChangeText={setDesignationId}
+      />
+      <Button
+        secondary
+        title="Kích hoạt ủy quyền & lấy khóa ghim"
+        disabled={busy || !isUuid(designationId)}
+        onPress={() =>
+          run(async () => {
+            const res = await post<{
+              designation?: OfflineDesignationState;
+              pinnedBundleKeys?: PinnedBundleKey[];
+            }>(
+              `/api/checkin/offline/designations/${encodeURIComponent(designationId.trim())}/activate`,
+              {},
+            );
+            if (res.designation) setResult(res.designation);
+            if (Array.isArray(res.pinnedBundleKeys))
+              setPinnedKeys(res.pinnedBundleKeys);
+            setNotice("Đã kích hoạt ủy quyền ngoại tuyến.");
+          })
+        }
+      />
+      <Button
+        secondary
+        title="Làm mới snapshot"
+        disabled={busy || !isUuid(designationId)}
+        onPress={() =>
+          run(async () => {
+            await post(
+              `/api/checkin/offline/designations/${encodeURIComponent(designationId.trim())}/snapshot`,
+              {},
+            );
+            setNotice("Đã tạo snapshot mới cho thiết bị ngoại tuyến.");
+          })
+        }
+      />
+      <Button
+        secondary
+        title="Xem khóa bundle đang hoạt động"
+        disabled={busy}
+        onPress={() =>
+          run(async () => {
+            const res = await request<{ keys?: PinnedBundleKey[] } | PinnedBundleKey[]>(
+              "/api/checkin/offline/designations/bundle-keys",
+            );
+            const list = Array.isArray(res) ? res : res?.keys || [];
+            setPinnedKeys(list);
+            setNotice(`Tìm thấy ${list.length} khóa bundle.`);
+          })
+        }
+      />
+      <Button
+        secondary
+        title="Xem báo cáo đối soát (Review)"
+        disabled={busy || !isUuid(designationId)}
+        onPress={() =>
+          run(async () => {
+            const res = await request<unknown>(
+              `/api/checkin/offline/designations/${encodeURIComponent(designationId.trim())}/review`,
+            );
+            setReviewJson(JSON.stringify(res, null, 2));
+          })
+        }
+      />
+      <ConfirmButton
+        title="Thu hồi ủy quyền ngoại tuyến"
+        disabled={busy || !isUuid(designationId)}
+        description="Thu hồi ủy quyền ngoại tuyến của thiết bị này?"
+        onConfirm={() =>
+          run(async () => {
+            const res = await post<OfflineDesignationState>(
+              `/api/checkin/offline/designations/${encodeURIComponent(designationId.trim())}/revoke`,
+              {},
+            );
+            setResult(res);
+            setNotice("Đã thu hồi ủy quyền ngoại tuyến.");
+          })
+        }
+      />
+      <ConfirmButton
+        title="Hết hạn ủy quyền (Expire)"
+        disabled={busy || !isUuid(designationId)}
+        description="Đánh dấu hết hạn ủy quyền ngoại tuyến này?"
+        onConfirm={() =>
+          run(async () => {
+            const res = await post<OfflineDesignationState>(
+              `/api/checkin/offline/designations/${encodeURIComponent(designationId.trim())}/expire`,
+              {},
+            );
+            setResult(res);
+            setNotice("Đã đánh dấu hết hạn ủy quyền.");
+          })
+        }
+      />
+      <FilterOptions
+        label="Loại bằng chứng đóng ủy quyền"
+        value={evidenceKind}
+        disabled={busy}
+        options={[
+          ["E1", "E1 (Đồng bộ đầy đủ)"],
+          ["E2", "E2 (Bằng chứng ngoại lệ / khôi phục)"],
+        ]}
+        onChange={setEvidenceKind}
+      />
+      <Field
+        label="Mã tham chiếu bằng chứng đóng (evidenceRef)"
+        value={evidenceRef}
+        editable={!busy}
+        onChangeText={setEvidenceRef}
+      />
+      <ConfirmButton
+        title="Đóng ủy quyền ngoại tuyến"
+        disabled={busy || !isUuid(designationId) || !evidenceRef.trim()}
+        description={`Đóng ủy quyền ${designationId} với bằng chứng ${evidenceKind}?`}
+        onConfirm={() =>
+          run(async () => {
+            const res = await post<OfflineDesignationState>(
+              `/api/checkin/offline/designations/${encodeURIComponent(designationId.trim())}/close`,
+              { evidenceKind, evidenceRef: evidenceRef.trim() },
+            );
+            setResult(res);
+            setNotice("Đã đóng ủy quyền ngoại tuyến.");
+          })
+        }
+      />
+      {result && (
+        <Card>
+          <Badge>{result.state}</Badge>
+          <Body>Mã ủy quyền: {result.designationId}</Body>
+          {typeof result.authorityEpoch === "number" && (
+            <Body muted>Epoch: {result.authorityEpoch}</Body>
+          )}
+          {!!result.leaseNotAfter && (
+            <Body muted>Hạn lease: {dateTime(result.leaseNotAfter)}</Body>
+          )}
+        </Card>
+      )}
+      {pinnedKeys.map((k) => (
+        <Card key={k.kid}>
+          <Heading>Khóa bundle: {k.kid}</Heading>
+          <Body muted>SHA-256: {k.sha256Fingerprint}</Body>
+          <Body muted selectable>
+            {JSON.stringify(k.jwk)}
+          </Body>
+        </Card>
+      ))}
+      {!!reviewJson && (
+        <Card>
+          <Heading>Kết quả đối soát</Heading>
+          <Body muted selectable>
+            {reviewJson}
+          </Body>
+        </Card>
+      )}
+    </>
+  );
+}
 
 const loadDevices = (signal: AbortSignal) =>
   request<Device[]>("/api/checkin/devices", { signal });
@@ -305,6 +549,9 @@ export function AdminDevices() {
           </Card>
         </BottomSheet>
       )}
+      <FilterPanel title="Ủy quyền soát vé ngoại tuyến">
+        <OfflineAuthoritySection />
+      </FilterPanel>
       <Button
         secondary
         title="Tải lại thiết bị"

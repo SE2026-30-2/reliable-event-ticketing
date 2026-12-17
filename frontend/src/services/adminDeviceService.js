@@ -23,4 +23,12 @@ export const adminDeviceService = {
   events: (signal) => axiosClient.get('/api/manage/events', { signal, timeout: TIMEOUT }),
   create: (body) => axiosClient.post('/api/checkin/devices', body, { timeout: TIMEOUT }),
   revoke: (id) => axiosClient.patch(`/api/checkin/devices/${encodeURIComponent(id)}/revoke`, {}, { timeout: TIMEOUT }),
+  offlineBundleKeys: (signal) => axiosClient.get('/api/checkin/offline/designations/bundle-keys', { signal, timeout: TIMEOUT }),
+  designateOffline: (eventId, deviceId) => axiosClient.post('/api/checkin/offline/designations', { eventId, deviceId }, { timeout: TIMEOUT }),
+  activateOffline: (id) => axiosClient.post(`/api/checkin/offline/designations/${encodeURIComponent(id)}/activate`, {}, { timeout: TIMEOUT }),
+  refreshOfflineSnapshot: (id) => axiosClient.post(`/api/checkin/offline/designations/${encodeURIComponent(id)}/snapshot`, {}, { timeout: TIMEOUT }),
+  revokeOffline: (id) => axiosClient.post(`/api/checkin/offline/designations/${encodeURIComponent(id)}/revoke`, {}, { timeout: TIMEOUT }),
+  expireOffline: (id) => axiosClient.post(`/api/checkin/offline/designations/${encodeURIComponent(id)}/expire`, {}, { timeout: TIMEOUT }),
+  closeOffline: (id, evidenceKind, evidenceRef) => axiosClient.post(`/api/checkin/offline/designations/${encodeURIComponent(id)}/close`, { evidenceKind, evidenceRef }, { timeout: TIMEOUT }),
+  reviewOffline: (id, signal) => axiosClient.get(`/api/checkin/offline/designations/${encodeURIComponent(id)}/review`, { signal, timeout: TIMEOUT }),
 };
