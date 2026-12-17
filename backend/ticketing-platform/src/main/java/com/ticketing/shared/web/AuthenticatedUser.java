@@ -17,6 +17,26 @@ public final class AuthenticatedUser {
         return jwt.getSubject().trim().toLowerCase();
     }
 
+    /**
+     * Stable account id: the request-scoped Identity projection first (verified current authority), else the signed {@code uid}
+     * claim. Tokens issued before {@code uid} existed on a route without the projection yield empty - an id is never derived from
+     * the email.
+     */
+    public static java.util.Optional<java.util.UUID> userId(Jwt jwt, Authentication authentication) {
+        if (authentication != null && authentication.getDetails() instanceof CurrentAuthority authority && authority.userId() != null) {
+            return java.util.Optional.of(authority.userId());
+        }
+        String claim = jwt == null ? null : jwt.getClaimAsString("uid");
+        if (claim == null || claim.isBlank()) {
+            return java.util.Optional.empty();
+        }
+        try {
+            return java.util.Optional.of(java.util.UUID.fromString(claim.trim()));
+        } catch (IllegalArgumentException malformed) {
+            return java.util.Optional.empty();
+        }
+    }
+
     public static boolean isOrganizer(Authentication authentication) {
         return authentication != null && authentication.getAuthorities().stream()
                 .anyMatch(a -> "ROLE_ORGANIZER".equals(a.getAuthority()));

@@ -48,7 +48,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * The real {@link ManagementAccess} is used so the controller-side {@code assertCanManage} path is exercised.
  */
 @WebMvcTest(controllers = {EventController.class, TicketTypeController.class})
-@Import({com.ticketing.shared.config.ClockConfig.class, SecurityConfig.class, CorsConfig.class, GlobalExceptionHandler.class,
+@Import({com.ticketing.support.AuditWebTestConfig.class, com.ticketing.shared.config.ClockConfig.class, SecurityConfig.class, CorsConfig.class, GlobalExceptionHandler.class,
         com.ticketing.shared.web.ratelimit.InMemoryRateLimiter.class, ManagementAccess.class})
 class CatalogWriteStaleAuthorityTest {
 

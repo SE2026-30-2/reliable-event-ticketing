@@ -491,4 +491,74 @@ class Batch07AdmissionIT extends AdmissionITSupport {
         assertThat(devices.findByDeviceId(id).orElseThrow().getStatus()).isEqualTo(DeviceStatus.REVOKED);
         assertThatThrownBy(() -> revoke(UUID.randomUUID())).isInstanceOf(com.ticketing.checkin.domain.exception.DeviceNotFoundException.class);
     }
+
+    // ------------------------------------------------------------------------------------------ V20 revoked_by (OI: durable actor)
+
+    private String revokedBy(UUID id) {
+        return jdbc.queryForObject("SELECT revoked_by FROM checkin_devices WHERE device_id = ?", String.class, id);
+    }
+
+    @Test
+    void V20_firstRevocationStoresActorAndTimeAndALaterRevocationByAnotherActorChangesNeither() {
+        UUID id = device(null).device().getDeviceId();
+        assertThat(revokedBy(id)).as("an active device has no revocation actor").isNull();
+        revokeUseCase.revokeDevice(new RevokeDeviceCommand(id, "first@example.com"));
+        Instant firstAt = revokedAt(id);
+        revokeUseCase.revokeDevice(new RevokeDeviceCommand(id, "second@example.com"));
+        assertThat(revokedBy(id)).isEqualTo("first@example.com");
+        assertThat(revokedAt(id)).isEqualTo(firstAt);
+        assertThat(devices.findByDeviceId(id).orElseThrow().getRevokedBy()).isEqualTo("first@example.com");
+    }
+
+    @Test
+    void V20_legacyRevokedRowsStayUnknownAndTheCheckConstraintRejectsAnActorOnAnActiveDevice() {
+        UUID id = device(null).device().getDeviceId();
+        assertThatThrownBy(() -> jdbc.update("UPDATE checkin_devices SET revoked_by = 'x@example.com' WHERE device_id = ?", id))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        // a row revoked "before V20" (no actor recorded) is legal and reads back as unknown, not as a guessed value
+        jdbc.update("UPDATE checkin_devices SET status = 'REVOKED', revoked_at = now() WHERE device_id = ?", id);
+        assertThat(revokedBy(id)).isNull();
+        assertThat(devices.findByDeviceId(id).orElseThrow().getRevokedBy()).isNull();
+        revokeUseCase.revokeDevice(new RevokeDeviceCommand(id, "late@example.com"));
+        assertThat(revokedBy(id)).as("an already-revoked legacy row is not retro-attributed").isNull();
+    }
+
+    @Test
+    void V20_anOrganizerRevocationOfItsOwnDeviceIsRecordedWithTheOrganizerAsActor() {
+        UUID id = device(null).device().getDeviceId();
+        revokeUseCase.revokeDevice(new RevokeDeviceCommand(id, ORG));
+        assertThat(revokedBy(id)).isEqualTo(ORG);
+    }
+
+    // ------------------------------------------------------------------------------------------ V21 revoked_by_user_id
+
+    private UUID revokedByUserId(UUID id) {
+        return jdbc.queryForObject("SELECT revoked_by_user_id FROM checkin_devices WHERE device_id = ?", UUID.class, id);
+    }
+
+    @Test
+    void V21_theStableAccountIdOfTheFirstRevokerIsStoredAlongsideTheEmailAndKeptOnRepeats() {
+        UUID id = device(null).device().getDeviceId();
+        UUID first = UUID.randomUUID();
+        revokeUseCase.revokeDevice(new RevokeDeviceCommand(id, "first@example.com", first));
+        revokeUseCase.revokeDevice(new RevokeDeviceCommand(id, "second@example.com", UUID.randomUUID()));
+        assertThat(revokedByUserId(id)).isEqualTo(first);
+        assertThat(revokedBy(id)).isEqualTo("first@example.com");
+        assertThat(devices.findByDeviceId(id).orElseThrow().getRevokedByUserId()).isEqualTo(first);
+    }
+
+    @Test
+    void V21_aRevocationWithoutAVerifiedIdStoresNullAndNeverFabricatesOne() {
+        UUID id = device(null).device().getDeviceId();
+        revokeUseCase.revokeDevice(new RevokeDeviceCommand(id, "legacy-token@example.com"));
+        assertThat(revokedBy(id)).isEqualTo("legacy-token@example.com");
+        assertThat(revokedByUserId(id)).isNull();
+    }
+
+    @Test
+    void V21_theCheckConstraintRejectsAUserIdOnAnActiveDevice() {
+        UUID id = device(null).device().getDeviceId();
+        assertThatThrownBy(() -> jdbc.update("UPDATE checkin_devices SET revoked_by_user_id = ? WHERE device_id = ?", UUID.randomUUID(), id))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    }
 }

@@ -12,6 +12,9 @@ import com.ticketing.shared.application.port.RefundClaimGuardPort;
 import com.ticketing.shared.application.port.TicketUsagePort;
 import com.ticketing.catalog.domain.model.Ticket;
 import com.ticketing.catalog.domain.model.TicketStatus;
+import com.ticketing.shared.application.port.AuditPort;
+import com.ticketing.shared.domain.AuditFact;
+import com.ticketing.shared.domain.AuditIds;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -43,6 +46,8 @@ public class VoidTicketApplicationService implements VoidTicketUseCase {
     private final TicketUsagePort ticketUsagePort;
     private final RefundClaimGuardPort refundClaims;
     private final com.ticketing.catalog.application.port.ReservationPaymentGuardPort payments;
+    private final AuditPort audit;
+    private final com.ticketing.catalog.application.port.EventRepositoryPort eventRepositoryPort;
 
     @Override
     public Ticket voidTicket(VoidTicketCommand command) {
@@ -50,6 +55,8 @@ public class VoidTicketApplicationService implements VoidTicketUseCase {
             throw new TicketNotTransferableException(TicketNotTransferableException.MANUAL_REFUNDED_NOT_ALLOWED,
                     "REFUNDED cannot be set manually; it results only from a provider-confirmed refund");
         }
+        // D-B08-18: event admission gate (shared) + event FOR SHARE first, so an offline designation/snapshot serialises with this void.
+        ticketRepositoryPort.findEventIdByTicketId(command.ticketId()).ifPresent(eventRepositoryPort::lockShared);
         // Same L2 -> ticket order as transfer and refund; the reservation anchor is absent for guest tickets.
         ticketRepositoryPort.findReservationIdByTicketId(command.ticketId())
                 .ifPresent(ticketRepositoryPort::lockReservation);
@@ -76,6 +83,7 @@ public class VoidTicketApplicationService implements VoidTicketUseCase {
         }
 
         Instant changedAt = Instant.now();
+        TicketStatus previousStatus = ticket.getStatus();
         ticket.setStatus(command.status());
         // Raw reason + actor are for managers only (owners get a neutral reason in TicketResponse); the actor is the audit trail.
         ticket.setStatusReason(command.actor() == null ? command.reason() : command.reason() + " [by " + command.actor() + "]");
@@ -101,6 +109,11 @@ public class VoidTicketApplicationService implements VoidTicketUseCase {
                         changedAt,
                         ticket.getHolderName(),
                         ticket.getHolderEmail()));
+
+        // AE-TKT-002: same transaction, last statement. The free-text reason stays in tickets.status_reason and is not copied.
+        audit.recordOnce(AuditIds.transition("TICKET", ticket.getTicketId(), "VOID"),
+                AuditFact.success("TICKET_VOIDED", audit.currentActor(), "TICKET", ticket.getTicketId()).scope(ticket.getEventId()).reason("MANUAL_VOID")
+                        .before("status", previousStatus).after("status", command.status()).metadata("reservation_id", ticket.getReservationId()).build());
 
         log.info("Ticket {} transitioned to {} ({})", ticket.getTicketId(), command.status(), command.reason());
         return saved;

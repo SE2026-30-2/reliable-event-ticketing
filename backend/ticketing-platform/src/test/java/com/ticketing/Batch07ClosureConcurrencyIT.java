@@ -62,6 +62,7 @@ class Batch07ClosureConcurrencyIT extends AdmissionITSupport {
     @Autowired VoidTicketUseCase voidUseCase;
     @Autowired RevokeDeviceUseCase revokeUseCase;
     @Autowired TicketUsagePort usage;
+    @Autowired com.ticketing.shared.application.port.RefundClaimGuardPort refundGuard;
 
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
 
@@ -385,7 +386,7 @@ class Batch07ClosureConcurrencyIT extends AdmissionITSupport {
         Ticket legacyTicket = freshTicket(1);
         jdbc.update("INSERT INTO checkin_records(ticket_id,event_id,device_id,idempotency_key,client_checkin_at,server_received_at,outcome,created_at,entry_no) "
                         + "VALUES (?,?,?,?,?,now(),'ACCEPTED',now(),1)", legacyTicket.getTicketId(), legacyTicket.getEventId(),
-                c.device().getDeviceId(), legacyKey, java.sql.Timestamp.from(at));
+                c.device().getDeviceId(), legacyKey, java.sql.Timestamp.from(at.truncatedTo(java.time.temporal.ChronoUnit.MICROS)));
         CheckinRecord legacyReplay = submitCheckin.submitCheckin(new SubmitCheckinCommand(c.plaintextApiKey(), legacyTicket.getQrPayload(), legacyKey, at));
         assertThat(legacyReplay.getEntryNo()).as("legacy exact replay returns the stored result").isEqualTo(1);
         assertThatThrownBy(() -> submitCheckin.submitCheckin(new SubmitCheckinCommand(device(null).plaintextApiKey(), legacyTicket.getQrPayload(), legacyKey, at)))
@@ -444,6 +445,31 @@ class Batch07ClosureConcurrencyIT extends AdmissionITSupport {
         tx.executeWithoutResult(st -> usage.releaseRefundHold(t.getTicketId()));
         assertThat(scan(key, t.getQrPayload()).getOutcome()).isEqualTo(CheckinOutcome.ACCEPTED);
         assertThat(accepted(t.getTicketId())).isEqualTo(1);
+    }
+
+    /**
+     * A7-0056 (closes the PARTIAL): refund claim states CLAIMED and UNCONFIRMED. For each, the claim row is a real payment_requests row, the
+     * catalog's active-claim guard reports it active, and the hold the claim writes blocks the admission gate with no ACCEPTED row.
+     */
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"CLAIMED", "UNCONFIRMED"})
+    void anActiveRefundClaimInStateBlocksTheGate(String state) {
+        Ticket t = freshTicket(1);
+        UUID reservation = UUID.randomUUID();
+        jdbc.update("INSERT INTO payment_requests(reservation_id, amount_cents, status, completed_at, provider, provider_environment, txn_ref, provider_created_at, pay_expires_at) "
+                + "VALUES (?, 1000, 'COMPLETED', now(), 'VNPAY', 'VNPAY_SANDBOX', ?, '20261216120000', now() + interval '15 minutes')", reservation, "A7" + reservation.toString().replace("-", "").substring(0, 12));
+        jdbc.update("UPDATE payment_requests SET refund_request_id = ?, refund_state = ?, refund_kind = 'VOLUNTARY', refund_reason = 'A7-0056', "
+                + "refund_requested_by = 'admin@example.com', refund_requested_at = now() WHERE reservation_id = ?", UUID.randomUUID(), state, reservation);
+        assertThat(refundGuard.hasActiveRefundClaim(reservation)).as("guard sees " + state).isTrue();
+        tx.executeWithoutResult(st -> usage.voidTicket(t.getTicketId(), TicketUsagePort.REFUND_HOLD_REASON, Instant.now()));
+        String key = globalKey();
+        assertThat(scan(key, t.getQrPayload()).getOutcome()).isEqualTo(CheckinOutcome.TICKET_VOIDED);
+        assertThat(accepted(t.getTicketId())).isZero();
+        // only a rejected/confirmed outcome (not these two active states) lets the hold go; releasing restores admission
+        tx.executeWithoutResult(st -> usage.releaseRefundHold(t.getTicketId()));
+        jdbc.update("UPDATE payment_requests SET refund_state = 'REJECTED' WHERE reservation_id = ?", reservation);
+        assertThat(refundGuard.hasActiveRefundClaim(reservation)).isFalse();
+        assertThat(scan(key, t.getQrPayload()).getOutcome()).isEqualTo(CheckinOutcome.ACCEPTED);
     }
 
     /** A7-0072: a failure after the admission insert rolls everything back - no ACCEPTED row survives and the client may retry. */

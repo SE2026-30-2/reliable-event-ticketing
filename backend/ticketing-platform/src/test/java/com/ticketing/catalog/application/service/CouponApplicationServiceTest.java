@@ -44,7 +44,7 @@ class CouponApplicationServiceTest {
 
     private CouponApplicationService service() {
         publishedEvent();
-        return new CouponApplicationService(coupons, types, events, java.time.Clock.systemUTC());
+        return new CouponApplicationService(coupons, types, events, java.time.Clock.systemUTC(), new com.ticketing.support.RecordingAuditPort());
     }
 
     private CreateCouponCommand create(String code, CouponType type, long value, UUID ticketTypeId) {

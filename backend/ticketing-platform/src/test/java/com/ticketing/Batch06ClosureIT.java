@@ -390,8 +390,9 @@ class Batch06ClosureIT {
     }
 
     @Test
-    void TC_CONC_LO_01_voidAcquiresReservationTicketAdvisoryScanLockThenTheFinancialCaseLeaf() throws Exception {
-        probePath(new PathSpec("void", List.of("L2", "T", "L6", "C"), List.of("L2", "T", "L6", "C")),
+    void TC_CONC_LO_01_voidAcquiresGateEventReservationTicketAdvisoryScanLockThenTheFinancialCaseLeaf() throws Exception {
+        // BATCH-08 D-B08-18: the manual void now takes the event admission gate (shared) and the event row first.
+        probePath(new PathSpec("void", List.of("G", "L1", "L2", "T", "L6", "C"), List.of("G", "L1", "L2", "T", "L6", "C")),
                 () -> twoTicketOrder(true),
                 ctx -> () -> voidTicket.voidTicket(new VoidTicketCommand(ctx.ticketId(), TicketStatus.VOID, "lock-order probe", "admin@example.com")));
     }

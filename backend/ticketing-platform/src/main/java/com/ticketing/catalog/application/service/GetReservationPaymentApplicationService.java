@@ -82,6 +82,14 @@ public class GetReservationPaymentApplicationService implements GetReservationPa
         ticketRepositoryPort.lockReservation(reservationId);
     }
 
+    /** Same order as {@link #lockReservationForNewPayment}: G shared + L1 FOR SHARE, then L2 (BATCH-08 GAP-2 serialisation against offline designation/snapshot). */
+    @Override
+    @Transactional
+    public void lockReservationForUsageDecision(UUID reservationId) {
+        ticketRepositoryPort.findEventIdByReservationId(reservationId).ifPresent(eventRepositoryPort::lockShared);
+        ticketRepositoryPort.lockReservation(reservationId);
+    }
+
     @Override
     @Transactional
     public void lockReservation(UUID reservationId) {

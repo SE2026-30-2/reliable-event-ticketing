@@ -63,7 +63,7 @@ class SubmitCheckinApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new SubmitCheckinApplicationService(repo, devices, verifier, hasher, Clock.fixed(now, ZoneOffset.UTC));
+        service = new SubmitCheckinApplicationService(repo, devices, verifier, hasher, Clock.fixed(now, ZoneOffset.UTC), new com.ticketing.support.RecordingAuditPort());
         when(hasher.hash(deviceKey)).thenReturn(keyHash);
         when(repo.findAuthenticatedByIdempotencyKey(any())).thenReturn(Optional.empty());
         when(repo.insert(any())).thenReturn(true);

@@ -116,6 +116,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/checkin/events/*/stats").hasAnyRole("ADMIN", "ORGANIZER")
                         .requestMatchers(HttpMethod.GET, "/api/checkin/events/*/timeline").hasAnyRole("ADMIN", "ORGANIZER")
                         .requestMatchers(HttpMethod.GET, "/api/checkin/events/*/records").hasAnyRole("ADMIN", "ORGANIZER")
+                        // BATCH-08: offline authority lifecycle is back-office (ADMIN). The device-facing /api/checkin/offline/{sync,lease,bundle}
+                        // stay public here like /api/checkin: X-Device-Key is the authentication.
+                        .requestMatchers("/api/checkin/offline/designations/**").hasRole("ADMIN")
                         // Buyer endpoints: any logged-in user-service account. Ownership of the specific
                         // reservation/ticket is enforced in the use cases (not-yours looks like not-found).
                         .requestMatchers(HttpMethod.POST, "/api/ticket-types/*/reservations").authenticated()
@@ -153,9 +156,15 @@ public class SecurityConfig {
     }
 
     @Bean
-    public AccessDeniedHandler accessDeniedHandler(ObjectMapper objectMapper) {
-        return (request, response, accessDeniedException) ->
-                writeError(response, objectMapper, HttpStatus.FORBIDDEN, "You do not have permission to access this resource");
+    public AccessDeniedHandler accessDeniedHandler(ObjectMapper objectMapper,
+                                                   org.springframework.beans.factory.ObjectProvider<com.ticketing.shared.web.AccessDeniedAuditor> auditor) {
+        return (request, response, accessDeniedException) -> {
+            var a = auditor.getIfAvailable();
+            if (a != null) {
+                a.accessDenied(request); // observes the 403, never changes it
+            }
+            writeError(response, objectMapper, HttpStatus.FORBIDDEN, "You do not have permission to access this resource");
+        };
     }
 
     private static void writeError(HttpServletResponse response, ObjectMapper objectMapper,

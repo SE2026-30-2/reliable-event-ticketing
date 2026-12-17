@@ -11,6 +11,8 @@ import com.ticketing.catalog.domain.exception.InvalidEventInputException;
 import com.ticketing.catalog.domain.model.Event;
 import com.ticketing.catalog.domain.model.EventStatus;
 import com.ticketing.catalog.domain.model.TicketType;
+import com.ticketing.shared.application.port.AuditPort;
+import com.ticketing.shared.domain.AuditFact;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +35,7 @@ public class TicketTypeApplicationService implements CreateTicketTypeUseCase, Li
     private final TicketTypeRepositoryPort ticketTypeRepositoryPort;
     private final EventRepositoryPort eventRepositoryPort;
     private final Clock clock;
+    private final AuditPort audit;
 
     @Override
     public TicketType createTicketType(CreateTicketTypeCommand command) {
@@ -84,7 +87,12 @@ public class TicketTypeApplicationService implements CreateTicketTypeUseCase, Li
                 .maxEntries(command.maxEntries())
                 .bundleSize(command.bundleSize())
                 .build();
-        return ticketTypeRepositoryPort.save(ticketType);
+        TicketType saved = ticketTypeRepositoryPort.save(ticketType);
+        // AE-CAT-001: same transaction, last statement; the event lock was taken first.
+        audit.record(AuditFact.success("TICKET_TYPE_CREATED", audit.currentActor(), "TICKET_TYPE", saved.getTicketTypeId()).scope(saved.getEventId())
+                .after("name", saved.getName(), "price_cents", saved.getPriceCents(), "quota", saved.getQuota(),
+                        "max_entries", saved.getMaxEntries(), "bundle_size", saved.getBundleSize()).build());
+        return saved;
     }
 
     @Override

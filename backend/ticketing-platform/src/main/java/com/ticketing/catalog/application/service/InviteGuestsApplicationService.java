@@ -17,6 +17,9 @@ import com.ticketing.catalog.domain.model.TicketQrClaims;
 import com.ticketing.catalog.domain.model.TicketStatus;
 import com.ticketing.catalog.domain.model.TicketType;
 import com.ticketing.shared.application.port.OutboxEventPublisherPort;
+import com.ticketing.shared.application.port.AuditPort;
+import com.ticketing.shared.domain.AuditFact;
+import com.ticketing.shared.domain.AuditIds;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -45,6 +48,7 @@ public class InviteGuestsApplicationService implements InviteGuestsUseCase {
     private final QrPayloadSignerPort qrPayloadSignerPort;
     private final OutboxEventPublisherPort outboxEventPublisherPort;
     private final java.time.Clock clock;
+    private final AuditPort audit;
 
     @Override
     public List<Ticket> inviteGuests(InviteGuestsCommand command) {
@@ -108,6 +112,15 @@ public class InviteGuestsApplicationService implements InviteGuestsUseCase {
         }
         type.setIssuedCount(type.getIssuedCount() + n);
         ticketTypeRepositoryPort.save(type);
+        // AE-CAT-004 / AE-TKT-001, same transaction, last statements. Guest names and e-mail addresses are never copied into the events.
+        var actor = audit.currentActor();
+        audit.record(AuditFact.success("GUESTS_INVITED", actor, "EVENT", command.eventId()).scope(command.eventId())
+                .after("guest_count", n).metadata("ticket_type_id", type.getTicketTypeId()).build());
+        for (Ticket t : issued) {
+            audit.recordOnce(AuditIds.transition("TICKET", t.getTicketId(), "ISSUED"),
+                    AuditFact.success("TICKET_ISSUED", actor, "TICKET", t.getTicketId()).scope(t.getEventId())
+                            .after("status", TicketStatus.ISSUED, "source", t.getSource()).metadata("ticket_type_id", t.getTicketTypeId()).build());
+        }
         log.info("{} invited {} guest(s) to event {} ({})", command.invitedBy(), n, command.eventId(), type.getName());
         return issued;
     }

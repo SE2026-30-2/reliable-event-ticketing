@@ -19,6 +19,7 @@ import com.ticketing.payment.application.port.CreatePaymentRequestCommand;
 import com.ticketing.payment.application.port.CreatePaymentRequestUseCase;
 import com.ticketing.payment.application.port.OnlinePaymentUseCase;
 import com.ticketing.payment.domain.model.PaymentRequest;
+import com.ticketing.payment.domain.model.PaymentStatus;
 import com.ticketing.payment.infrastructure.vnpay.VnpaySigner;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
@@ -67,6 +68,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doAnswer;
@@ -146,6 +148,8 @@ class PaymentRecoveryIT {
     @Autowired TestRestTemplate http;
     @Autowired javax.sql.DataSource dataSource;
     @Autowired com.ticketing.catalog.application.port.VoidTicketUseCase voidTickets;
+    @Autowired com.ticketing.checkin.application.service.OfflineAuthorityService offline;
+    @Autowired com.ticketing.checkin.application.port.OfflineAuthorityPort offlinePort;
     @Autowired KafkaContainer kafka;
     @Autowired KafkaListenerEndpointRegistry listeners;
     @SpyBean TicketQrSigner qrSigner;
@@ -1019,9 +1023,9 @@ class PaymentRecoveryIT {
 
     // TC-CONC-LO-01 (refund claim path): the claim takes the reservation anchor, then the payment row, then the per-ticket advisory lock
     @Test
-    void theRefundClaimAcquiresReservationPaymentThenTheTicketAdvisoryLockInTheApprovedOrder() throws Exception {
+    void theRefundClaimAcquiresGateEventReservationPaymentThenTheTicketAdvisoryLockInTheApprovedOrder() throws Exception {
         var probe = new com.ticketing.support.LockOrderProbe(dataSource);
-        var sequence = List.of("L2", "L5", "L6");
+        var sequence = List.of("G", "L1", "L2", "L5", "L6"); // BATCH-08 D-B08-18: the claim takes the gate (shared) and the event row before the reservation anchor
         var results = new java.util.ArrayList<com.ticketing.support.LockOrderProbe.Result>();
         for (String level : sequence) {
             Order order = issuedOrder();
@@ -1038,6 +1042,84 @@ class PaymentRecoveryIT {
             assertThat(paymentStatus(order)).isEqualTo("REFUNDED");
         }
         probe.write(java.nio.file.Path.of("target", "lock-evidence", "refund-claim.json"), results);
+    }
+
+    // BATCH-08 D-B08-18 / GAP-2: the refund claim holds the event admission gate SHARED, offline activation/snapshot holds it EXCLUSIVE.
+    // Production services on PostgreSQL; the order is established by observing lock waits, never by sleeping.
+    private Order issuedOrderWithValidFrom(Instant validFrom) {
+        var event = events.createEvent(new CreateEventCommand("B08 fixture " + UUID.randomUUID(), "Isolated venue",
+                Instant.now().plus(Duration.ofDays(30)), Instant.now().plus(Duration.ofDays(31))));
+        db.update("UPDATE events SET status = 'PUBLISHED' WHERE event_id = ?", event.getEventId());
+        var type = types.createTicketType(new CreateTicketTypeCommand(event.getEventId(), "GA", 5_000_000, 10, validFrom, Instant.now().plus(Duration.ofDays(32))));
+        String buyer = "buyer-" + UUID.randomUUID().toString().substring(0, 8) + "@example.test";
+        var reservation = reserve.reserveTickets(new ReserveTicketCommand(buyer, type.getTicketTypeId(), 1, "Fixture", buyer));
+        var payment = createPayment.createPaymentRequest(new CreatePaymentRequestCommand(buyer, reservation.reservationId(), null, "127.0.0.1"));
+        Order order = new Order(payment, reservation.tickets().getFirst().getTicketId(), buyer);
+        sendSuccessfulIpn(order);
+        await().atMost(Duration.ofSeconds(40)).untilAsserted(() -> assertThat(ticketStatus(order)).isEqualTo(TicketStatus.ISSUED));
+        return order;
+    }
+
+    private boolean gateWaiter() {
+        return Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND classid = ? AND NOT granted)", Boolean.class, 0x0B03_0001));
+    }
+
+    @Test
+    void refundClaimInFlightAndOfflineActivationSerialiseInBothOrders() throws Exception {
+        var pool = Executors.newCachedThreadPool();
+        try {
+            // ---- claim FIRST: parked at the payment row (L5) after it took G shared, L1 and L2; activation must wait at G and then see the hold
+            Order a = issuedOrderWithValidFrom(Instant.now().plus(Duration.ofDays(5)));
+            UUID eventA = tickets.getTicket(a.ticketId()).getEventId();
+            UUID designationA = offline.designate(eventA, devices.registerDevice(new RegisterDeviceCommand("gate A", eventA, ADMIN)).device().getDeviceId(), ADMIN).designationId();
+            try (var hold = dataSource.getConnection()) {
+                hold.setAutoCommit(false);
+                try (var st = hold.prepareStatement("SELECT 1 FROM payment_requests WHERE payment_request_id = ? FOR UPDATE")) { st.setObject(1, a.payment().getPaymentRequestId()); st.execute(); }
+                var claim = pool.submit(() -> refundService.refund(a.payment().getPaymentRequestId(), ADMIN, "b08 order test"));
+                await().atMost(Duration.ofSeconds(30)).until(() -> Boolean.TRUE.equals(db.queryForObject(
+                        "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query ILIKE '%payment_requests%' AND pid <> pg_backend_pid())", Boolean.class)));
+                var activation = pool.submit(() -> offline.activate(designationA));
+                await().atMost(Duration.ofSeconds(30)).until(this::gateWaiter);
+                assertThat(activation.isDone()).as("activation waits for the in-flight claim").isFalse();
+                hold.commit();
+                assertThat(claim.get(60, java.util.concurrent.TimeUnit.SECONDS).getStatus()).isEqualTo(PaymentStatus.REFUNDED);
+                assertThat(activation.get(60, java.util.concurrent.TimeUnit.SECONDS).deniedTicketIds()).as("snapshot cut after the committed hold").contains(a.ticketId());
+            }
+            // ---- activation FIRST: it holds G exclusive; the claim waits, then succeeds (window still closed); v1 lacks it, a refresh has it
+            Order b = issuedOrderWithValidFrom(Instant.now().plus(Duration.ofDays(5)));
+            UUID eventB = tickets.getTicket(b.ticketId()).getEventId();
+            UUID designationB = offline.designate(eventB, devices.registerDevice(new RegisterDeviceCommand("gate B", eventB, ADMIN)).device().getDeviceId(), ADMIN).designationId();
+            var holding = new java.util.concurrent.CountDownLatch(1);
+            var release = new java.util.concurrent.CountDownLatch(1);
+            var activation = pool.submit(() -> new org.springframework.transaction.support.TransactionTemplate(txManager).executeWithoutResult(s -> {
+                offline.activate(designationB);
+                holding.countDown();
+                try { release.await(60, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            }));
+            assertThat(holding.await(60, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            var claim = pool.submit(() -> refundService.refund(b.payment().getPaymentRequestId(), ADMIN, "b08 order test"));
+            await().atMost(Duration.ofSeconds(30)).until(this::gateWaiter);
+            assertThat(claim.isDone()).as("the claim waits for the activation transaction").isFalse();
+            assertThat(refundState(b)).as("nothing claimed while the gate is held exclusively").isIn((Object) null, "NONE");
+            release.countDown();
+            activation.get(60, java.util.concurrent.TimeUnit.SECONDS);
+            assertThat(claim.get(60, java.util.concurrent.TimeUnit.SECONDS).getStatus()).isEqualTo(PaymentStatus.REFUNDED);
+            assertThat(offlinePort.latestSnapshot(designationB).orElseThrow().deniedTicketIds()).doesNotContain(b.ticketId());
+            assertThat(offline.refreshSnapshot(designationB).deniedTicketIds()).contains(b.ticketId());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void anOpenWindowTicketOfAnEventWithADeviceStillCannotBeRefundedVoluntarily() {
+        Order open = issuedOrderWithValidFrom(Instant.now().minusSeconds(60));
+        UUID event = tickets.getTicket(open.ticketId()).getEventId();
+        devices.registerDevice(new RegisterDeviceCommand("gate open", event, ADMIN));
+        assertThatThrownBy(() -> refundService.refund(open.payment().getPaymentRequestId(), ADMIN, "b08 D-15"))
+                .isInstanceOf(com.ticketing.payment.domain.exception.PaymentNotRefundableException.class).hasMessageContaining("Offline gate admission");
+        assertThat(ticketStatus(open)).isEqualTo(TicketStatus.ISSUED);
+        assertThat(cacheVoided(open)).isFalse();
     }
 
     // ---------------------------------------------------------------------------------------------------------------------------

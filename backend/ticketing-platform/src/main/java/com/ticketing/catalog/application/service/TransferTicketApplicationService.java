@@ -16,6 +16,9 @@ import com.ticketing.catalog.domain.model.EventStatus;
 import com.ticketing.catalog.domain.model.TicketStatus;
 import com.ticketing.shared.application.port.OutboxEventPublisherPort;
 import com.ticketing.shared.application.port.TicketUsagePort;
+import com.ticketing.shared.application.port.AuditPort;
+import com.ticketing.shared.domain.AuditFact;
+import com.ticketing.shared.domain.AuditIds;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -50,6 +53,7 @@ public class TransferTicketApplicationService implements TransferTicketUseCase {
     private final TicketUsagePort ticketUsagePort;
     private final com.ticketing.shared.application.port.RefundClaimGuardPort refundClaims;
     private final Clock clock;
+    private final AuditPort audit;
 
     /** A ticket may change hands this many times in total (BA PD-06 default 2; the database CHECK caps it at 2). 0 disables transfers. */
     @Value("${ticketing.transfer.max-per-ticket:2}")
@@ -66,7 +70,7 @@ public class TransferTicketApplicationService implements TransferTicketUseCase {
         // (exclusive) either commits before we validate - we then see CANCELLED - or waits until this transfer commits.
         // Scalar lookups only: no Ticket entity may enter the persistence context before the row lock below.
         var reservationId = ticketRepositoryPort.findReservationIdByTicketId(command.ticketId());
-        var lockedEvent = reservationId.flatMap(ticketRepositoryPort::findEventIdByReservationId).flatMap(eventRepositoryPort::lockShared);
+        var lockedEvent = ticketRepositoryPort.findEventIdByTicketId(command.ticketId()).flatMap(eventRepositoryPort::lockShared); // G shared + L1 for every ticket, guest tickets included (D-B08-18)
         reservationId.ifPresent(ticketRepositoryPort::lockReservation);
         Ticket old = ticketRepositoryPort.findByTicketIdForUpdate(command.ticketId())
                 .orElseThrow(() -> new TicketNotFoundException(command.ticketId()));
@@ -151,6 +155,16 @@ public class TransferTicketApplicationService implements TransferTicketUseCase {
                 new TicketIssuedEvent(UUID.randomUUID(), newId, created.getEventId(), created.getTicketTypeId(),
                         created.getHolderName(), created.getHolderEmail(), qr, created.getValidFrom(), created.getValidUntil(), now));
 
+        // AE-TKT-003 / AE-TKT-001: same transaction, last statements. The recipient's identity is never copied into the events.
+        var actor = audit.currentActor();
+        audit.recordOnce(AuditIds.transition("TICKET", old.getTicketId(), "TRANSFERRED"),
+                AuditFact.success("TICKET_TRANSFERRED", actor, "TICKET", old.getTicketId()).scope(old.getEventId())
+                        .before("status", TicketStatus.ISSUED).after("status", TicketStatus.TRANSFERRED)
+                        .metadata("new_ticket_id", newId, "transfer_count", created.getTransferCount()).build());
+        audit.recordOnce(AuditIds.transition("TICKET", newId, "ISSUED"),
+                AuditFact.success("TICKET_ISSUED", actor, "TICKET", newId).scope(created.getEventId())
+                        .after("status", TicketStatus.ISSUED, "source", created.getSource())
+                        .metadata("reservation_id", created.getReservationId(), "ticket_type_id", created.getTicketTypeId()).build());
         log.info("Ticket {} transferred -> new ticket {} (lineage root {}, transfer {})", old.getTicketId(), newId, created.getRootTicketId(), created.getTransferCount());
         return created;
     }

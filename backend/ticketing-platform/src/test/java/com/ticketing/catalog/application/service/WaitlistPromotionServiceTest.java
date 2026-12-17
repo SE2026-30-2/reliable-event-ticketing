@@ -46,7 +46,7 @@ class WaitlistPromotionServiceTest {
     @Mock private OutboxEventPublisherPort outbox;
 
     private WaitlistPromotionService service() {
-        return new WaitlistPromotionService(waitlist, tickets, types, events, reserve, outbox);
+        return new WaitlistPromotionService(waitlist, tickets, types, events, reserve, outbox, new com.ticketing.support.RecordingAuditPort());
     }
 
     private final UUID typeId = UUID.randomUUID();

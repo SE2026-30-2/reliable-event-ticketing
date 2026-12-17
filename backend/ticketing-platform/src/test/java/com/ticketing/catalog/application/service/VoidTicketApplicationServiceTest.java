@@ -47,7 +47,7 @@ class VoidTicketApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new VoidTicketApplicationService(ticketRepositoryPort, outboxEventPublisherPort, usage, refundClaims, payments);
+        service = new VoidTicketApplicationService(ticketRepositoryPort, outboxEventPublisherPort, usage, refundClaims, payments, new com.ticketing.support.RecordingAuditPort(), org.mockito.Mockito.mock(com.ticketing.catalog.application.port.EventRepositoryPort.class));
     }
 
     private Ticket issuedTicket() {

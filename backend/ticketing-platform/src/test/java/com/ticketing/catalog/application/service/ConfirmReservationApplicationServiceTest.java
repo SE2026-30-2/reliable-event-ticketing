@@ -56,7 +56,7 @@ class ConfirmReservationApplicationServiceTest {
         service = new ConfirmReservationApplicationService(
                 ticketRepositoryPort, ticketTypeRepositoryPort, qrPayloadSignerPort, outboxEventPublisherPort, paymentGuard,
                 org.mockito.Mockito.mock(com.ticketing.catalog.application.port.EventRepositoryPort.class),
-                org.mockito.Mockito.mock(com.ticketing.catalog.application.port.CancelReservationUseCase.class));
+                org.mockito.Mockito.mock(com.ticketing.catalog.application.port.CancelReservationUseCase.class), new com.ticketing.support.RecordingAuditPort());
     }
 
     private Ticket reservedTicket() {

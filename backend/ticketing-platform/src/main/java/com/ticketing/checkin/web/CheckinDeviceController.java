@@ -10,6 +10,7 @@ import com.ticketing.checkin.domain.exception.DeviceNotFoundException;
 import com.ticketing.checkin.web.dto.DeviceResponse;
 import com.ticketing.checkin.web.dto.RegisterDeviceRequest;
 import com.ticketing.checkin.web.dto.RegisterDeviceResponse;
+import com.ticketing.shared.web.AuditRefusals;
 import com.ticketing.shared.web.AuthenticatedUser;
 import com.ticketing.shared.web.ManagementAccess;
 import com.ticketing.shared.web.error.ManagementForbiddenException;
@@ -48,19 +49,22 @@ public class CheckinDeviceController {
     private final ListDevicesUseCase listDevicesUseCase;
     private final DeviceRepositoryPort deviceRepositoryPort;
     private final ManagementAccess access;
+    private final AuditRefusals refusals;
 
     @PostMapping
     public ResponseEntity<RegisterDeviceResponse> registerDevice(@Valid @RequestBody RegisterDeviceRequest request,
                                                                  @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
-        if (request.eventId() == null) {
-            if (!AuthenticatedUser.isAdmin(authentication)) {
-                throw new ManagementForbiddenException("A device must be bound to an event you manage");
+        var registered = refusals.around("DEVICE_REGISTERED", "EVENT", request.eventId(), request.eventId(), () -> {
+            if (request.eventId() == null) {
+                if (!AuthenticatedUser.isAdmin(authentication)) {
+                    throw new ManagementForbiddenException("A device must be bound to an event you manage");
+                }
+            } else {
+                access.assertCanManage(request.eventId(), jwt, authentication);
             }
-        } else {
-            access.assertCanManage(request.eventId(), jwt, authentication);
-        }
-        var registered = registerDeviceUseCase.registerDevice(
-                new RegisterDeviceCommand(request.label(), request.eventId(), AuthenticatedUser.email(jwt)));
+            return registerDeviceUseCase.registerDevice(
+                    new RegisterDeviceCommand(request.label(), request.eventId(), AuthenticatedUser.email(jwt)));
+        });
         return ResponseEntity.status(HttpStatus.CREATED).body(RegisterDeviceResponse.from(registered));
     }
 
@@ -80,14 +84,17 @@ public class CheckinDeviceController {
 
     @PatchMapping("/{deviceId}/revoke")
     public DeviceResponse revokeDevice(@PathVariable UUID deviceId, @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
-        var device = deviceRepositoryPort.findByDeviceId(deviceId).orElseThrow(() -> new DeviceNotFoundException(deviceId));
-        if (device.getEventId() == null) {
-            if (!AuthenticatedUser.isAdmin(authentication)) {
-                throw new DeviceNotFoundException(deviceId);
+        return refusals.around("DEVICE_REVOKED", "DEVICE", deviceId, null, () -> {
+            var device = deviceRepositoryPort.findByDeviceId(deviceId).orElseThrow(() -> new DeviceNotFoundException(deviceId));
+            if (device.getEventId() == null) {
+                if (!AuthenticatedUser.isAdmin(authentication)) {
+                    throw new DeviceNotFoundException(deviceId);
+                }
+            } else if (!access.canManage(device.getEventId(), jwt, authentication)) {
+                throw new DeviceNotFoundException(deviceId); // not yours looks like missing
             }
-        } else if (!access.canManage(device.getEventId(), jwt, authentication)) {
-            throw new DeviceNotFoundException(deviceId); // not yours looks like missing
-        }
-        return DeviceResponse.from(revokeDeviceUseCase.revokeDevice(new RevokeDeviceCommand(deviceId, AuthenticatedUser.email(jwt))));
+            return DeviceResponse.from(revokeDeviceUseCase.revokeDevice(new RevokeDeviceCommand(deviceId, AuthenticatedUser.email(jwt),
+                    AuthenticatedUser.userId(jwt, authentication).orElse(null))));
+        });
     }
 }

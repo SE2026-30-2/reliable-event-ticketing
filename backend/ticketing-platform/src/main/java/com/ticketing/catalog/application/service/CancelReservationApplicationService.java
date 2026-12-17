@@ -11,6 +11,9 @@ import com.ticketing.catalog.domain.exception.TicketTypeNotFoundException;
 import com.ticketing.catalog.domain.model.Ticket;
 import com.ticketing.catalog.domain.model.TicketStatus;
 import com.ticketing.catalog.domain.model.TicketType;
+import com.ticketing.shared.application.port.AuditPort;
+import com.ticketing.shared.domain.AuditFact;
+import com.ticketing.shared.domain.AuditIds;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -38,6 +41,7 @@ public class CancelReservationApplicationService implements CancelReservationUse
     private final TicketTypeRepositoryPort ticketTypeRepositoryPort;
     private final CouponRepositoryPort couponRepositoryPort;
     private final ReservationPaymentGuardPort paymentGuard;
+    private final AuditPort audit;
 
     @Override
     public CancelOutcome cancelReservation(CancelReservationCommand command) {
@@ -76,8 +80,27 @@ public class CancelReservationApplicationService implements CancelReservationUse
             });
         }
 
+        // AE-RSV-003 (every release path: buyer, expiry job, failed payment, refund, event cancellation, waitlist decline), same transaction,
+        // last statement. The free-text reason is mapped to a closed code and never copied.
+        audit.recordOnce(AuditIds.transition("RESERVATION", command.reservationId(), "CANCELLED"),
+                AuditFact.success("RESERVATION_EXPIRED_OR_CANCELLED", audit.currentActor(), "RESERVATION", command.reservationId())
+                        .scope(reservedTickets.get(0).getEventId()).reason(reasonCode(command.reason()))
+                        .before("status", TicketStatus.RESERVED).after("status", TicketStatus.CANCELLED).metadata("ticket_count", reservedTickets.size()).build());
+
         log.info("Cancelled reservation {} ({} ticket(s)): {}",
                 command.reservationId(), reservedTickets.size(), command.reason());
         return CancelOutcome.CANCELLED;
+    }
+
+    /** Closed vocabulary for the audit reason code; anything unrecognised is OTHER (the original text is never emitted). */
+    static String reasonCode(String reason) {
+        String r = reason == null ? "" : reason.toLowerCase(java.util.Locale.ROOT);
+        if (r.contains("expired")) return "RESERVATION_EXPIRED";
+        if (r.contains("event cancelled")) return "EVENT_CANCELLED";
+        if (r.contains("refunded")) return "PAYMENT_REFUNDED";
+        if (r.contains("waitlist")) return "WAITLIST_OFFER_DECLINED";
+        if (r.startsWith("payment failed")) return "PAYMENT_FAILED";
+        if (r.contains("by buyer")) return "BUYER_CANCELLED";
+        return "OTHER";
     }
 }

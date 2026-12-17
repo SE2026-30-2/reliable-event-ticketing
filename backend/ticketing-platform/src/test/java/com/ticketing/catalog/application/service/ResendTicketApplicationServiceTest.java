@@ -39,7 +39,7 @@ class ResendTicketApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ResendTicketApplicationService(getTicketUseCase, outboxEventPublisherPort, availability);
+        service = new ResendTicketApplicationService(getTicketUseCase, outboxEventPublisherPort, availability, new com.ticketing.support.RecordingAuditPort());
     }
 
     private Ticket ticket(TicketStatus status) {

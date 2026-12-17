@@ -9,6 +9,9 @@ import com.ticketing.catalog.domain.model.Ticket;
 import com.ticketing.catalog.domain.model.TicketStatus;
 import com.ticketing.shared.application.port.OutboxEventPublisherPort;
 import com.ticketing.shared.application.port.TicketUsagePort;
+import com.ticketing.shared.application.port.AuditPort;
+import com.ticketing.shared.domain.AuditFact;
+import com.ticketing.shared.domain.AuditIds;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -34,6 +37,7 @@ public class RefundReservationApplicationService implements RefundReservationUse
     private final OutboxEventPublisherPort outboxEventPublisherPort;
     private final CancelReservationUseCase cancelReservationUseCase;
     private final TicketUsagePort ticketUsage;
+    private final AuditPort audit;
 
     @Override
     public void refundReservation(UUID reservationId) {
@@ -52,6 +56,7 @@ public class RefundReservationApplicationService implements RefundReservationUse
             if (!ticket.getStatus().canTransitionTo(TicketStatus.REFUNDED)) {
                 continue;
             }
+            TicketStatus previousStatus = ticket.getStatus();
             ticket.setStatus(TicketStatus.REFUNDED);
             ticket.setStatusReason(reason);
             ticketUsage.voidTicket(ticket.getTicketId(), reason, changedAt);
@@ -61,6 +66,10 @@ public class RefundReservationApplicationService implements RefundReservationUse
                     new TicketVoidedEvent(UUID.randomUUID(), ticket.getTicketId(), ticket.getEventId(),
                             TicketStatus.REFUNDED.name(), reason, changedAt,
                             ticket.getHolderName(), ticket.getHolderEmail()));
+            // AE-TKT-004: same transaction as the status change; deterministic id (REFUNDED is terminal).
+            audit.recordOnce(AuditIds.transition("TICKET", ticket.getTicketId(), "REFUNDED"),
+                    AuditFact.success("TICKET_REFUNDED", audit.currentActor(), "TICKET", ticket.getTicketId()).scope(ticket.getEventId())
+                            .before("status", previousStatus).after("status", TicketStatus.REFUNDED).metadata("reservation_id", reservationId).build());
             refunded++;
         }
         log.info("Reservation {} refunded - {} ticket(s) marked REFUNDED", reservationId, refunded);

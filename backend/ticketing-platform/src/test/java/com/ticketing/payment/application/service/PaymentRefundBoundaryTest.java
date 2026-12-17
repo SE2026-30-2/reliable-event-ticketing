@@ -59,7 +59,7 @@ class PaymentRefundBoundaryTest {
     void setUp() {
         service = new PaymentRefundApplicationService(repository, provider, reservations, mock(RefundReservationUseCase.class),
                 mock(OutboxEventPublisherPort.class), TransactionOperations.withoutTransaction(), usage, cases, mock(ProviderEventPort.class),
-                Clock.fixed(NOW, ZoneOffset.UTC), false, true);
+                Clock.fixed(NOW, ZoneOffset.UTC), new com.ticketing.support.RecordingAuditPort(), false, true);
         payment = PaymentRequest.builder().paymentRequestId(UUID.randomUUID()).reservationId(UUID.randomUUID()).provider("VNPAY")
                 .providerEnvironment("VNPAY_SANDBOX").status(PaymentStatus.COMPLETED).amountCents(5_000_000L)
                 .providerTxnNo("14000001").providerPaidAt("20310301090000").build();

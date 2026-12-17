@@ -48,8 +48,11 @@ public class EventImageService {
     private final ObjectStoragePort storage;
     private final StorageProperties props;
     private final ImageNormalizer normalizer;
+    private final com.ticketing.shared.application.port.AuditPort audit;
 
-    public EventImageService(EventImageMetadataPort metadata, ObjectStoragePort storage, StorageProperties props) {
+    public EventImageService(EventImageMetadataPort metadata, ObjectStoragePort storage, StorageProperties props,
+                             com.ticketing.shared.application.port.AuditPort audit) {
+        this.audit = audit;
         this.metadata = metadata;
         this.storage = storage;
         this.props = props;
@@ -69,6 +72,7 @@ public class EventImageService {
             storage.put(bucket, bannerKey, images.banner().bytes(), "image/jpeg", bannerSha);
             storage.put(bucket, thumbKey, images.thumbnail().bytes(), "image/jpeg", thumbSha);
             metadata.markReady(id, images.banner().bytes().length, bannerSha, images.thumbnail().bytes().length, thumbSha);
+            auditUpload(id);
             return new Uploaded(id);
         } catch (RuntimeException failure) {
             compensate(id, bucket, bannerKey, thumbKey);
@@ -76,6 +80,20 @@ public class EventImageService {
                 throw new StorageUnavailableException(failure);
             }
             throw failure;
+        }
+    }
+
+    /**
+     * AE-CAT-005 (SUPPLEMENTARY). Upload is object-storage + metadata work with no single database transaction, so the event is written in its
+     * own short transaction after the image became READY; a failure here is counted and logged and never undoes a stored image. Neither the
+     * original file name nor any content is copied.
+     */
+    private void auditUpload(UUID id) {
+        try {
+            audit.recordDurably(com.ticketing.shared.domain.AuditFact.success("EVENT_IMAGE_UPLOADED", audit.currentActor(), "EVENT_IMAGE", id)
+                    .after("status", "READY").metadata("image_id", id).build());
+        } catch (RuntimeException e) {
+            log.error("Could not record the image upload audit event for {}: {}", id, e.getClass().getSimpleName());
         }
     }
 

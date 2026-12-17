@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,6 +23,7 @@ public class CheckinRecordRepositoryAdapter implements CheckinRecordRepositoryPo
 
     private final SpringDataCheckinRecordJpaRepository jpaRepository;
     private final JdbcTemplate jdbc;
+    private final com.ticketing.shared.application.port.AuditPort audit;
 
     /** Same namespace/key derivation as catalog's EventRepositoryAdapter event admission gate (must stay identical). */
     private static final int GATE_NAMESPACE = 0x0B03_0001;
@@ -40,9 +42,39 @@ public class CheckinRecordRepositoryAdapter implements CheckinRecordRepositoryPo
     @Override
     @Transactional
     public boolean insert(CheckinRecord record) {
-        return jdbc.update(INSERT_SQL, record.getTicketId(), record.getEventId(), record.getDeviceId(), record.getIdempotencyKey(),
-                ts(record.getClientCheckinAt()), ts(record.getServerReceivedAt()), record.getOutcome().name(), record.getDetail(),
-                ts(record.getCreatedAt()), record.getEntryNo(), record.getRequestFingerprint()) == 1;
+        List<Long> inserted = jdbc.queryForList(INSERT_SQL + " RETURNING id", Long.class, record.getTicketId(), record.getEventId(), record.getDeviceId(),
+                record.getIdempotencyKey(), ts(record.getClientCheckinAt()), ts(record.getServerReceivedAt()), record.getOutcome().name(), record.getDetail(),
+                ts(record.getCreatedAt()), record.getEntryNo(), record.getRequestFingerprint());
+        if (inserted.isEmpty()) {
+            return false; // ON CONFLICT DO NOTHING: a replay or lost race creates no record and therefore no audit event
+        }
+        auditAdmission(record, inserted.get(0));
+        return true;
+    }
+
+    /**
+     * AE-ADM-001/002/003/006: one audit event per NEW checkin_records row, in the same transaction as that row (and, for ACCEPTED, as the
+     * authoritative admission decision under its G/L1/L6/L7 locks: the audit insert takes no business lock and is the last statement).
+     * The event id derives from the record id, so it cannot be recorded twice. No QR payload, device key, holder name or e-mail is copied.
+     */
+    private void auditAdmission(CheckinRecord record, long recordId) {
+        CheckinOutcome outcome = record.getOutcome();
+        boolean unauthenticated = outcome == CheckinOutcome.DEVICE_NOT_FOUND || outcome == CheckinOutcome.DEVICE_REVOKED;
+        String action = outcome == CheckinOutcome.ACCEPTED ? "ADMISSION_ACCEPTED"
+                : unauthenticated ? "ADMISSION_REJECTED_UNAUTHENTICATED"
+                : outcome == CheckinOutcome.DUPLICATE ? "ADMISSION_DUPLICATE" : "ADMISSION_REJECTED";
+        var actor = unauthenticated || record.getDeviceId() == null
+                ? com.ticketing.shared.domain.AuditActor.unauthenticated() : com.ticketing.shared.domain.AuditActor.device(record.getDeviceId());
+        String prefix = record.getRequestFingerprint() == null ? null : record.getRequestFingerprint().substring(0, Math.min(16, record.getRequestFingerprint().length()));
+        var fact = com.ticketing.shared.domain.AuditFact.of(action, outcome == CheckinOutcome.ACCEPTED ? "SUCCESS" : "DENIED", actor, "ADMISSION", record.getTicketId())
+                .scope(record.getEventId()).reason(outcome == CheckinOutcome.ACCEPTED ? null : outcome.name());
+        switch (action) {
+            case "ADMISSION_ACCEPTED" -> fact.after("entry_no", record.getEntryNo(), "outcome", outcome)
+                    .metadata("record_id", recordId, "request_fingerprint_prefix", prefix, "ticket_id", record.getTicketId(), "legacy_source", "checkin_records", "legacy_id", recordId);
+            case "ADMISSION_REJECTED_UNAUTHENTICATED" -> fact.after("outcome", outcome).metadata("ticket_id", record.getTicketId(), "legacy_source", "checkin_records", "legacy_id", recordId);
+            default -> fact.after("outcome", outcome).metadata("record_id", recordId, "request_fingerprint_prefix", prefix, "ticket_id", record.getTicketId(), "legacy_source", "checkin_records", "legacy_id", recordId);
+        }
+        audit.recordOnce(com.ticketing.shared.domain.AuditIds.transition("CHECKIN_RECORD", recordId, "ADMISSION"), fact.build());
     }
 
     private static final String INSERT_SQL = """

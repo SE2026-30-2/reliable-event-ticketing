@@ -52,7 +52,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * from the validated JWT, never from anything the client sends.
  */
 @WebMvcTest(controllers = {TicketController.class, PaymentController.class})
-@Import({SecurityConfig.class, CorsConfig.class, GlobalExceptionHandler.class,
+@Import({com.ticketing.support.AuditWebTestConfig.class, SecurityConfig.class, CorsConfig.class, GlobalExceptionHandler.class,
         com.ticketing.shared.web.ManagementAccess.class,
         com.ticketing.shared.web.ratelimit.InMemoryRateLimiter.class,
         com.ticketing.shared.security.CurrentAuthorityTestConfiguration.class})

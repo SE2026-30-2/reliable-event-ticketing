@@ -54,6 +54,7 @@ public class SubmitCheckinApplicationService implements SubmitCheckinUseCase {
     private final TicketQrVerifier ticketQrVerifier;
     private final ApiKeyHasher apiKeyHasher;
     private final Clock clock;
+    private final com.ticketing.shared.application.port.AuditPort audit;
 
     @Override
     public CheckinRecord submitCheckin(SubmitCheckinCommand command) {
@@ -145,9 +146,27 @@ public class SubmitCheckinApplicationService implements SubmitCheckinUseCase {
         }
         if (!sameDevice || !samePayload) {
             log.warn("Check-in request identity conflict for key {}", command.idempotencyKey());
+            auditConflict(deviceId, fingerprint, ticketId, prior);
             throw new CheckinRequestConflictException(command.idempotencyKey());
         }
         return prior;
+    }
+
+    /**
+     * AE-ADM-005: a refused identity reuse creates no checkin_records row, so its only durable trace is this event. It is written in its own
+     * short transaction (this method runs outside any transaction) with an id derived from (key, device, payload fingerprint): repeating the
+     * identical conflicting request cannot create a second event. It never changes the 409 the caller receives.
+     */
+    private void auditConflict(UUID deviceId, String fingerprint, UUID ticketId, CheckinRecord prior) {
+        try {
+            UUID id = com.ticketing.shared.domain.AuditIds.transition("ADMISSION_CONFLICT", prior.getIdempotencyKey() + ":" + deviceId + ":" + fingerprint, "CONFLICT");
+            audit.recordOnceDurably(id, com.ticketing.shared.domain.AuditFact.of("ADMISSION_IDEMPOTENCY_CONFLICT", "DENIED",
+                            com.ticketing.shared.domain.AuditActor.device(deviceId), "ADMISSION", ticketId)
+                    .scope(prior.getEventId()).reason("IDEMPOTENCY_KEY_REUSED")
+                    .metadata("request_fingerprint_prefix", fingerprint.substring(0, 16), "ticket_id", ticketId).build());
+        } catch (RuntimeException e) {
+            log.error("Could not record the idempotency conflict audit event: {}", e.getClass().getSimpleName());
+        }
     }
 
     private CheckinDevice resolveDevice(String deviceApiKey, Instant now) {

@@ -302,6 +302,10 @@ class VnpaySyncLoadHarnessTest {
         }
 
         @Override
+        public void lockReservationForUsageDecision(UUID reservationId) {
+        }
+
+        @Override
         public void lockReservation(UUID reservationId) {
         }
     }

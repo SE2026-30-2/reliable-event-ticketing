@@ -55,16 +55,16 @@ public class CheckinDeviceRepositoryAdapter implements DeviceRepositoryPort {
 
     @Override
     @org.springframework.transaction.annotation.Transactional
-    public RevocationOutcome revoke(UUID deviceId, java.time.Instant at) {
-        int changed = jdbc.update("UPDATE checkin_devices SET status = 'REVOKED', revoked_at = ? WHERE device_id = ? AND status = 'ACTIVE'",
-                java.sql.Timestamp.from(at), deviceId);
+    public RevocationOutcome revoke(UUID deviceId, java.time.Instant at, String actor, UUID actorUserId) {
+        int changed = jdbc.update("UPDATE checkin_devices SET status = 'REVOKED', revoked_at = ?, revoked_by = ?, revoked_by_user_id = ? WHERE device_id = ? AND status = 'ACTIVE'",
+                java.sql.Timestamp.from(at), actor, actorUserId, deviceId);
         CheckinDevice device = jdbc.query("SELECT * FROM checkin_devices WHERE device_id = ?", (rs, i) -> CheckinDevice.builder()
                         .id(rs.getLong("id")).deviceId(rs.getObject("device_id", UUID.class)).label(rs.getString("label"))
                         .eventId(rs.getObject("event_id", UUID.class)).status(DeviceStatus.valueOf(rs.getString("status")))
                         .apiKeyHash(rs.getString("api_key_hash")).createdAt(rs.getTimestamp("created_at").toInstant())
                         .revokedAt(rs.getTimestamp("revoked_at") == null ? null : rs.getTimestamp("revoked_at").toInstant())
                         .lastSeenAt(rs.getTimestamp("last_seen_at") == null ? null : rs.getTimestamp("last_seen_at").toInstant())
-                        .createdBy(rs.getString("created_by")).build(), deviceId)
+                        .createdBy(rs.getString("created_by")).revokedBy(rs.getString("revoked_by")).revokedByUserId(rs.getObject("revoked_by_user_id", UUID.class)).build(), deviceId)
                 .stream().findFirst().orElseThrow(() -> new com.ticketing.checkin.domain.exception.DeviceNotFoundException(deviceId));
         return new RevocationOutcome(device, changed == 1);
     }
@@ -79,6 +79,8 @@ public class CheckinDeviceRepositoryAdapter implements DeviceRepositoryPort {
                 .apiKeyHash(device.getApiKeyHash())
                 .createdAt(device.getCreatedAt())
                 .revokedAt(device.getRevokedAt())
+                .revokedBy(device.getRevokedBy())
+                .revokedByUserId(device.getRevokedByUserId())
                 .lastSeenAt(device.getLastSeenAt())
                 .createdBy(device.getCreatedBy())
                 .build();
@@ -94,6 +96,8 @@ public class CheckinDeviceRepositoryAdapter implements DeviceRepositoryPort {
                 .apiKeyHash(entity.getApiKeyHash())
                 .createdAt(entity.getCreatedAt())
                 .revokedAt(entity.getRevokedAt())
+                .revokedBy(entity.getRevokedBy())
+                .revokedByUserId(entity.getRevokedByUserId())
                 .lastSeenAt(entity.getLastSeenAt())
                 .createdBy(entity.getCreatedBy())
                 .build();

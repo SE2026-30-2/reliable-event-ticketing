@@ -33,7 +33,7 @@ class DeviceApplicationServiceTest {
 
     @Test
     void registerDeviceHashesTheGeneratedKeyAndReturnsTheRawKeyOnlyOnce() {
-        RegisterDeviceApplicationService service = new RegisterDeviceApplicationService(deviceRepositoryPort, apiKeyHasher);
+        RegisterDeviceApplicationService service = new RegisterDeviceApplicationService(deviceRepositoryPort, apiKeyHasher, new com.ticketing.support.RecordingAuditPort());
         when(apiKeyHasher.generate()).thenReturn("raw-key");
         when(apiKeyHasher.hash("raw-key")).thenReturn("hashed-key");
         when(deviceRepositoryPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -53,10 +53,10 @@ class DeviceApplicationServiceTest {
 
     @Test
     void revokeDeviceDelegatesToTheAtomicTransitionAndReturnsTheRevokedDevice() {
-        RevokeDeviceApplicationService service = new RevokeDeviceApplicationService(deviceRepositoryPort, CLOCK);
+        RevokeDeviceApplicationService service = new RevokeDeviceApplicationService(deviceRepositoryPort, CLOCK, new com.ticketing.support.RecordingAuditPort());
         UUID deviceId = UUID.randomUUID();
         CheckinDevice revoked = CheckinDevice.builder().deviceId(deviceId).status(DeviceStatus.REVOKED).revokedAt(CLOCK.instant()).build();
-        when(deviceRepositoryPort.revoke(deviceId, CLOCK.instant())).thenReturn(new DeviceRepositoryPort.RevocationOutcome(revoked, true));
+        when(deviceRepositoryPort.revoke(deviceId, CLOCK.instant(), "admin@example.test", null)).thenReturn(new DeviceRepositoryPort.RevocationOutcome(revoked, true));
 
         CheckinDevice result = service.revokeDevice(new RevokeDeviceCommand(deviceId, "admin@example.test"));
 
@@ -67,20 +67,20 @@ class DeviceApplicationServiceTest {
 
     @Test
     void aRepeatedRevokeKeepsTheOriginalRevocationFacts() {
-        RevokeDeviceApplicationService service = new RevokeDeviceApplicationService(deviceRepositoryPort, CLOCK);
+        RevokeDeviceApplicationService service = new RevokeDeviceApplicationService(deviceRepositoryPort, CLOCK, new com.ticketing.support.RecordingAuditPort());
         UUID deviceId = UUID.randomUUID();
         java.time.Instant original = java.time.Instant.parse("2026-12-01T00:00:00Z");
         CheckinDevice revoked = CheckinDevice.builder().deviceId(deviceId).status(DeviceStatus.REVOKED).revokedAt(original).build();
-        when(deviceRepositoryPort.revoke(any(), any())).thenReturn(new DeviceRepositoryPort.RevocationOutcome(revoked, false));
+        when(deviceRepositoryPort.revoke(any(), any(), any(), any())).thenReturn(new DeviceRepositoryPort.RevocationOutcome(revoked, false));
 
         assertThat(service.revokeDevice(new RevokeDeviceCommand(deviceId, "admin@example.test")).getRevokedAt()).isEqualTo(original);
     }
 
     @Test
     void revokeDeviceThrowsWhenDeviceDoesNotExist() {
-        RevokeDeviceApplicationService service = new RevokeDeviceApplicationService(deviceRepositoryPort, CLOCK);
+        RevokeDeviceApplicationService service = new RevokeDeviceApplicationService(deviceRepositoryPort, CLOCK, new com.ticketing.support.RecordingAuditPort());
         UUID deviceId = UUID.randomUUID();
-        when(deviceRepositoryPort.revoke(any(), any())).thenThrow(new DeviceNotFoundException(deviceId));
+        when(deviceRepositoryPort.revoke(any(), any(), any(), any())).thenThrow(new DeviceNotFoundException(deviceId));
 
         assertThatThrownBy(() -> service.revokeDevice(new RevokeDeviceCommand(deviceId, "x")))
                 .isInstanceOf(DeviceNotFoundException.class);

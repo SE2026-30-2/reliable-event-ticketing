@@ -58,6 +58,7 @@ public class PaymentRefundApplicationService {
     private final FinancialCasePort cases;
     private final ProviderEventPort events;
     private final Clock clock;
+    private final com.ticketing.shared.application.port.AuditPort audit;
     private final boolean autoSubmitUnfulfilled;
     private final boolean refundSubmissionEnabled;
     private final IdBatchCursor lookupCursor = new IdBatchCursor(MAX_REFUND_LOOKUPS);
@@ -67,6 +68,7 @@ public class PaymentRefundApplicationService {
                                            ReservationPricingPort reservations, RefundReservationUseCase catalog,
                                            OutboxEventPublisherPort outbox, TransactionOperations transactions,
                                            TicketUsagePort ticketUsage, FinancialCasePort cases, ProviderEventPort events, Clock clock,
+                                           com.ticketing.shared.application.port.AuditPort audit,
                                            @Value("${ticketing.payment.refund.auto-submit-unfulfilled:false}") boolean autoSubmitUnfulfilled,
                                            @Value("${ticketing.payment.vnpay.refund-enabled:false}") boolean refundSubmissionEnabled) {
         this.repository = repository;
@@ -79,6 +81,7 @@ public class PaymentRefundApplicationService {
         this.cases = cases;
         this.events = events;
         this.clock = clock;
+        this.audit = audit;
         this.autoSubmitUnfulfilled = autoSubmitUnfulfilled;
         this.refundSubmissionEnabled = refundSubmissionEnabled;
         log.info("VNPay refund command submission enabled={} (autoSubmitUnfulfilled={})", refundSubmissionEnabled, autoSubmitUnfulfilled);
@@ -97,12 +100,20 @@ public class PaymentRefundApplicationService {
     }
 
     public PaymentRequest refund(UUID paymentRequestId, String requestedBy, String reason) {
-        String normalized = normalizeReason(reason);
-        if (!refundSubmissionEnabled) { // no provider refund command (manual, retried or recovered) unless explicitly enabled
-            throw new PaymentNotRefundableException("Provider refund submission is disabled in this environment");
+        RefundWork claimed;
+        PaymentRequest payment;
+        try {
+            String normalized = normalizeReason(reason);
+            if (!refundSubmissionEnabled) { // no provider refund command (manual, retried or recovered) unless explicitly enabled
+                throw new PaymentNotRefundableException("Provider refund submission is disabled in this environment");
+            }
+            payment = find(paymentRequestId);
+            PaymentRequest toClaim = payment;
+            claimed = transactions.execute(status -> claim(toClaim, requestedBy, normalized));
+        } catch (PaymentNotRefundableException | com.ticketing.payment.domain.exception.InvalidPaymentInputException refused) {
+            auditRefundRefusal(paymentRequestId, refused);
+            throw refused;
         }
-        PaymentRequest payment = find(paymentRequestId);
-        RefundWork claimed = transactions.execute(status -> claim(payment, requestedBy, normalized));
         // The claim is committed before anything else happens; SUBMITTING is a second small transaction and the exactly-once gate.
         RefundWork work = claimed.fresh() ? new RefundWork(claimed.payment(), submitGate(claimed.payment()), true) : claimed;
         PaymentRequest current = work.submit()
@@ -114,6 +125,18 @@ public class PaymentRefundApplicationService {
         }
         throw new PaymentNotRefundableException(current.isRefundRejected()
                 ? "VNPay refused the refund" : "VNPay refund is awaiting confirmation");
+    }
+
+    /** AE-PAY-002 DENIED: the refund was refused before any claim existed. Runs here because refund() has no transaction; never hides the refusal. */
+    private void auditRefundRefusal(UUID paymentRequestId, RuntimeException refused) {
+        try {
+            String code = refused instanceof PaymentNotRefundableException && !refundSubmissionEnabled ? "REFUND_SUBMISSION_DISABLED"
+                    : refused instanceof PaymentNotRefundableException ? "REFUND_NOT_ELIGIBLE" : "INVALID_REFUND_INPUT";
+            audit.recordDurably(com.ticketing.shared.domain.AuditFact.of("PAYMENT_REFUND_REQUESTED", "DENIED", audit.currentActor(), "PAYMENT", paymentRequestId)
+                    .reason(code).build());
+        } catch (RuntimeException auditFailure) {
+            log.error("Could not record the refund refusal audit event for payment {}: {}", paymentRequestId, auditFailure.getClass().getSimpleName());
+        }
     }
 
     public void reconcile() {
@@ -152,7 +175,7 @@ public class PaymentRefundApplicationService {
 
     /** tx1: eligibility and the durable claim, L2 -> L5 -> L6 (per ticket, id order). Returns null when the payment is not refundable at all. */
     private RefundWork claim(PaymentRequest payment, String requestedBy, String reason) {
-        reservations.lockReservation(payment.getReservationId());                          // L2
+        reservations.lockReservationForUsageDecision(payment.getReservationId());          // G shared + L1 shared, then L2 (D-B08-18)
         PaymentRequest current = findForUpdate(payment.getPaymentRequestId());             // L5
         if (current.getRefundRequestId() != null && !current.isRefundRejected()) {
             return new RefundWork(current, false, false);                                   // idempotent: an active or confirmed claim exists
@@ -189,6 +212,10 @@ public class PaymentRefundApplicationService {
                     .forEach(c -> cases.disposition(c.caseId(), "AUTHORIZE_REFUND_RESUBMISSION", "ACTION_RECORDED", null, requestedBy,
                             reason, "ADMIN_REQUEST", saved.getRefundRequestId().toString()));
         }
+        // AE-PAY-002: same transaction as the durable claim, last statement (after L2 -> L5 -> L6). The free-text reason is not copied.
+        audit.record(com.ticketing.shared.domain.AuditFact.success("PAYMENT_REFUND_REQUESTED", audit.currentActor(), "PAYMENT", saved.getPaymentRequestId())
+                .after("refund_state", "CLAIMED", "refund_kind", kind)
+                .metadata("reservation_id", saved.getReservationId(), "refund_request_id", saved.getRefundRequestId()).build());
         return new RefundWork(saved, false, true);
     }
 

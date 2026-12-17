@@ -16,6 +16,7 @@ import com.ticketing.catalog.web.dto.TicketResponse;
 import com.ticketing.catalog.web.dto.TransferTicketRequest;
 import com.ticketing.catalog.web.dto.TransferTicketResponse;
 import com.ticketing.catalog.web.dto.VoidTicketRequest;
+import com.ticketing.shared.web.AuditRefusals;
 import com.ticketing.shared.web.AuthenticatedUser;
 import com.ticketing.shared.web.ManagementAccess;
 import jakarta.validation.Valid;
@@ -57,6 +58,7 @@ public class TicketController {
     private final TransferTicketUseCase transferTicketUseCase;
     private final com.ticketing.catalog.application.port.GetReservationUseCase getReservationUseCase;
     private final com.ticketing.catalog.application.port.BuyerCancelReservationUseCase buyerCancelReservationUseCase;
+    private final AuditRefusals refusals;
 
     /** Off for local demos (no SMTP to verify with); on by default so a real deployment cannot be farmed with throwaway emails. */
     @Value("${ticketing.require-verified-email:true}")
@@ -71,9 +73,12 @@ public class TicketController {
                                                                @Valid @RequestBody ReserveTicketRequest request,
                                                                @AuthenticationPrincipal Jwt jwt,
                                                                Authentication authentication) {
-        AuthenticatedUser.requireVerifiedEmail(jwt, authentication, requireVerifiedEmail);
-        var result = reserveTicketUseCase.reserveTickets(new ReserveTicketCommand(
-                AuthenticatedUser.email(jwt), ticketTypeId, request.quantity(), request.holderName(), request.holderEmail(), request.couponCode()));
+        // Refusals (unverified email, sold out, reservation limit, event not open) are audited as RESERVATION_CREATED DENIED outside any transaction.
+        var result = refusals.around("RESERVATION_CREATED", "RESERVATION", null, null, () -> {
+            AuthenticatedUser.requireVerifiedEmail(jwt, authentication, requireVerifiedEmail);
+            return reserveTicketUseCase.reserveTickets(new ReserveTicketCommand(
+                    AuthenticatedUser.email(jwt), ticketTypeId, request.quantity(), request.holderName(), request.holderEmail(), request.couponCode()));
+        });
         return ResponseEntity.status(HttpStatus.CREATED).body(ReservationResponse.from(result));
     }
 
@@ -121,21 +126,23 @@ public class TicketController {
     @PostMapping("/api/ticket/{ticketId}/transfer")
     public TransferTicketResponse transferTicket(@PathVariable UUID ticketId, @Valid @RequestBody TransferTicketRequest request,
                                                  @AuthenticationPrincipal Jwt jwt) {
-        var created = transferTicketUseCase.transferTicket(new TransferTicketCommand(
-                ticketId, AuthenticatedUser.email(jwt), request.toEmail(), request.holderName()));
+        var created = refusals.around("TICKET_TRANSFERRED", "TICKET", ticketId, null, () -> transferTicketUseCase.transferTicket(new TransferTicketCommand(
+                ticketId, AuthenticatedUser.email(jwt), request.toEmail(), request.holderName())));
         return new TransferTicketResponse(ticketId, created.getTicketId(), created.getOwnerEmail());
     }
 
     @PatchMapping("/api/ticket/{ticketId}/status")
     public TicketResponse voidTicket(@PathVariable UUID ticketId, @Valid @RequestBody VoidTicketRequest request,
                                      @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
-        // An organizer may only void tickets of their own events; anything else looks like a missing ticket.
-        UUID eventId = ticketRepositoryPort.findEventIdByTicketId(ticketId)
-                .orElseThrow(() -> new com.ticketing.catalog.domain.exception.TicketNotFoundException(ticketId));
-        if (!access.canManage(eventId, jwt, authentication)) {
-            throw new com.ticketing.catalog.domain.exception.TicketNotFoundException(ticketId);
-        }
-        var ticket = voidTicketUseCase.voidTicket(new VoidTicketCommand(ticketId, request.status(), request.reason(), AuthenticatedUser.email(jwt)));
+        var ticket = refusals.around("TICKET_VOIDED", "TICKET", ticketId, null, () -> {
+            // An organizer may only void tickets of their own events; anything else looks like a missing ticket.
+            UUID eventId = ticketRepositoryPort.findEventIdByTicketId(ticketId)
+                    .orElseThrow(() -> new com.ticketing.catalog.domain.exception.TicketNotFoundException(ticketId));
+            if (!access.canManage(eventId, jwt, authentication)) {
+                throw new com.ticketing.catalog.domain.exception.TicketNotFoundException(ticketId);
+            }
+            return voidTicketUseCase.voidTicket(new VoidTicketCommand(ticketId, request.status(), request.reason(), AuthenticatedUser.email(jwt)));
+        });
         return TicketResponse.forManager(ticket, availabilityUseCase.availabilityOf(ticket));
     }
 

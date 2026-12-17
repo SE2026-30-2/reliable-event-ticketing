@@ -24,6 +24,9 @@ public interface ReservationPricingPort {
     /** Event (FOR SHARE) then reservation; only for initiating a payment. */
     void lockReservationForNewPayment(UUID reservationId);
 
+    /** Event admission gate (shared) + event FOR SHARE, then reservation; the entry of a refund claim (BATCH-08 D-B08-18). */
+    void lockReservationForUsageDecision(UUID reservationId);
+
     /** Event timing/status and ticket states for refund eligibility; call after {@link #lockReservation}. */
     com.ticketing.catalog.application.port.RefundFacts refundFacts(UUID reservationId);
 }

@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AdminPaymentController.class)
-@Import({SecurityConfig.class, CorsConfig.class, GlobalExceptionHandler.class,
+@Import({com.ticketing.support.AuditWebTestConfig.class, SecurityConfig.class, CorsConfig.class, GlobalExceptionHandler.class,
         com.ticketing.shared.web.ratelimit.InMemoryRateLimiter.class})
 class CurrentAuthoritySecurityTest {
 

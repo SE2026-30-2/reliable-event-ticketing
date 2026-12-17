@@ -44,6 +44,7 @@ public class CurrentAuthorityFilter extends OncePerRequestFilter {
             path("GET", "/api/checkin/events/*/stats"),
             path("GET", "/api/checkin/events/*/timeline"),
             path("GET", "/api/checkin/events/*/records"),
+            path("/api/checkin/offline/designations/**"), // BATCH-08: offline authority lifecycle is ADMIN-only; the role is re-read from the identity authority
             path("POST", "/api/ticket-types/*/reservations"),
             path("POST", "/api/payment/requests"),
             path("GET", "/api/payment/requests/by-reservation/*"),

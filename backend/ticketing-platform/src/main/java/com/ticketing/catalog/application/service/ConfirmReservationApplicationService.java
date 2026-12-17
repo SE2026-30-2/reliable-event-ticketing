@@ -17,6 +17,9 @@ import com.ticketing.catalog.domain.model.TicketQrClaims;
 import com.ticketing.catalog.domain.model.TicketStatus;
 import com.ticketing.catalog.domain.model.TicketType;
 import com.ticketing.shared.application.port.OutboxEventPublisherPort;
+import com.ticketing.shared.application.port.AuditPort;
+import com.ticketing.shared.domain.AuditFact;
+import com.ticketing.shared.domain.AuditIds;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -50,6 +53,7 @@ public class ConfirmReservationApplicationService implements ConfirmReservationU
     private final ReservationPaymentGuardPort paymentGuard;
     private final EventRepositoryPort eventRepositoryPort;
     private final CancelReservationUseCase cancelReservationUseCase;
+    private final AuditPort audit;
 
     @Override
     public void confirmReservation(ConfirmReservationCommand command) {
@@ -88,6 +92,20 @@ public class ConfirmReservationApplicationService implements ConfirmReservationU
         ticketType.setReservedCount(ticketType.getReservedCount() - reservedTickets.size());
         ticketType.setIssuedCount(ticketType.getIssuedCount() + reservedTickets.size());
         ticketTypeRepositoryPort.save(ticketType);
+
+        // AE-RSV-002 / AE-TKT-001: same transaction, last statements (after every lock). Deterministic ids: a redelivered payment event
+        // finds nothing RESERVED any more and returns earlier, and a second path could not create a second record anyway.
+        var actor = audit.currentActor();
+        UUID eventScope = reservedTickets.get(0).getEventId();
+        audit.recordOnce(AuditIds.transition("RESERVATION", command.reservationId(), "CONFIRMED"),
+                AuditFact.success("RESERVATION_CONFIRMED", actor, "RESERVATION", command.reservationId()).scope(eventScope)
+                        .before("status", TicketStatus.RESERVED).after("status", TicketStatus.ISSUED).metadata("ticket_count", reservedTickets.size()).build());
+        for (Ticket t : reservedTickets) {
+            audit.recordOnce(AuditIds.transition("TICKET", t.getTicketId(), "ISSUED"),
+                    AuditFact.success("TICKET_ISSUED", actor, "TICKET", t.getTicketId()).scope(t.getEventId())
+                            .after("status", TicketStatus.ISSUED, "source", t.getSource())
+                            .metadata("reservation_id", command.reservationId(), "ticket_type_id", t.getTicketTypeId()).build());
+        }
 
         log.info("Confirmed reservation {} - issued {} ticket(s)", command.reservationId(), reservedTickets.size());
     }

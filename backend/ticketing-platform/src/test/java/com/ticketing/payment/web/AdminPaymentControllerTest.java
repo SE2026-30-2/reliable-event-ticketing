@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(AdminPaymentController.class)
-@Import({SecurityConfig.class, CorsConfig.class, GlobalExceptionHandler.class, InMemoryRateLimiter.class,
+@Import({com.ticketing.support.AuditWebTestConfig.class, SecurityConfig.class, CorsConfig.class, GlobalExceptionHandler.class, InMemoryRateLimiter.class,
         com.ticketing.shared.security.CurrentAuthorityTestConfiguration.class})
 class AdminPaymentControllerTest {
     @Autowired MockMvc mvc;

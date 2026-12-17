@@ -18,7 +18,9 @@ import com.ticketing.payment.domain.exception.PaymentMethodConflictException;
 import com.ticketing.payment.domain.exception.PaymentMethodForbiddenException;
 import com.ticketing.payment.domain.exception.PaymentMethodUnavailableException;
 import com.ticketing.payment.domain.model.PaymentStatus;
+import com.ticketing.shared.application.port.AuditPort;
 import com.ticketing.shared.application.port.OutboxEventPublisherPort;
+import com.ticketing.shared.domain.AuditFact;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -48,13 +50,16 @@ public class CreatePaymentRequestApplicationService implements CreatePaymentRequ
     /** Present only when VNPay is enabled by configuration (see {@link PaymentCapabilities}); MOCK needs no bean. */
     private final ObjectProvider<OnlinePaymentPort> onlinePaymentProvider;
     private final PaymentCapabilities capabilities;
+    private final AuditPort audit;
 
     public CreatePaymentRequestApplicationService(PaymentRequestRepositoryPort paymentRequestRepositoryPort,
                                                   PaymentGatewayPort paymentGatewayPort,
                                                   OutboxEventPublisherPort outboxEventPublisherPort,
                                                   ReservationPricingPort reservationPricingPort,
                                                   ObjectProvider<OnlinePaymentPort> onlinePaymentProvider,
-                                                  PaymentCapabilities capabilities) {
+                                                  PaymentCapabilities capabilities,
+                                                  AuditPort audit) {
+        this.audit = audit;
         this.paymentRequestRepositoryPort = paymentRequestRepositoryPort;
         this.paymentGatewayPort = paymentGatewayPort;
         this.outboxEventPublisherPort = outboxEventPublisherPort;
@@ -225,6 +230,12 @@ public class CreatePaymentRequestApplicationService implements CreatePaymentRequ
                     new PaymentFailedEvent(UUID.randomUUID(), paymentRequestId, command.reservationId(), "declined"));
         }
 
+        // AE-PAY-001 (MOCK): same transaction as the payment row and its outbox event, last statement. A declined mock charge is a committed
+        // business fact (a FAILED payment row), so its FAILURE event is written in the same transaction too. Provider payloads do not exist here.
+        audit.record(AuditFact.of("PAYMENT_CAPTURED_OR_CONFIRMED", success ? "SUCCESS" : "FAILURE", audit.currentActor(), "PAYMENT", paymentRequestId)
+                .reason(success ? null : "MOCK_DECLINED")
+                .after("status", saved.getStatus(), "provider", "MOCK", "amount_cents", amountCents)
+                .metadata("reservation_id", command.reservationId()).build());
         log.info("Payment request {} for reservation {} -> {}", paymentRequestId, command.reservationId(), saved.getStatus());
         return saved;
     }
@@ -245,6 +256,8 @@ public class CreatePaymentRequestApplicationService implements CreatePaymentRequ
                 .build());
         outboxEventPublisherPort.publish(paymentRequestId.toString(), "payment-completed", "payment-completed",
                 new PaymentCompletedEvent(UUID.randomUUID(), paymentRequestId, reservationId));
+        audit.record(AuditFact.success("PAYMENT_CAPTURED_OR_CONFIRMED", audit.currentActor(), "PAYMENT", paymentRequestId)
+                .after("status", PaymentStatus.COMPLETED, "provider", "FREE", "amount_cents", 0L).metadata("reservation_id", reservationId).build());
         log.info("Free order for reservation {} completed without a provider", reservationId);
         return saved;
     }

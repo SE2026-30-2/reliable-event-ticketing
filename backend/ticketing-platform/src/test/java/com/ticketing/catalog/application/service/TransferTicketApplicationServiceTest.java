@@ -57,7 +57,7 @@ class TransferTicketApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new TransferTicketApplicationService(tickets, events, signer, outbox, usage, refundClaims, clock);
+        service = new TransferTicketApplicationService(tickets, events, signer, outbox, usage, refundClaims, clock, new com.ticketing.support.RecordingAuditPort());
         ReflectionTestUtils.setField(service, "maxTransfers", 2);
         ReflectionTestUtils.setField(service, "cutoffMinutes", 60L);
         Instant now = NOW;

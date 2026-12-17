@@ -37,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Payment initiation gate (GAP-PAY-002): current authority decides; the use case receives the CURRENT verification state. */
 @WebMvcTest(value = PaymentController.class, properties = "ticketing.require-verified-email=true")
-@Import({SecurityConfig.class, CorsConfig.class, GlobalExceptionHandler.class,
+@Import({com.ticketing.support.AuditWebTestConfig.class, SecurityConfig.class, CorsConfig.class, GlobalExceptionHandler.class,
         com.ticketing.shared.web.ratelimit.InMemoryRateLimiter.class})
 class PaymentInitiationVerificationTest {
 
