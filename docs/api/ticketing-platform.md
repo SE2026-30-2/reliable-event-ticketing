@@ -4,7 +4,7 @@ Base URL `http://localhost:8091`. Swagger UI: `/swagger-ui.html`, OpenAPI: `/api
 
 **Xác thực**: 🔓 công khai · 👤 `Authorization: Bearer <JWT>` của **bất kỳ tài khoản** `identity-service` (người mua) · 🔑 JWT có `ROLE_ADMIN` **hoặc** `ROLE_ORGANIZER` (ký hiệu 🔑 trong tài liệu này; ORGANIZER chỉ với **sự kiện của mình**, sự kiện khác trả `404`) · 🛡 chỉ `ROLE_ADMIN` (dùng ở hoàn tiền) · 📟 header `X-Device-Key`. Với 👤, JWT chỉ cho biết *ai* gọi; việc *có sở hữu* đặt chỗ/vé đó hay không do server kiểm tra, và "không phải của bạn" luôn trả `404` (không phải `403`) để không dò được id.
 
-**Lỗi** (mọi endpoint): `{ "timestamp", "status", "error", "message" }`.
+**Lỗi** (mọi endpoint): `{ "timestamp", "status", "error", "message", "code"? }` (`shared/web/error/ErrorResponse.java:11-17`); `code` là mã ổn định khi có (null nếu không), client phân nhánh theo `code`, không theo `message`. Các `code` HTTP ổn định gồm `COUPON_INVALID`, `RATE_LIMITED`, `CHECKIN_REQUEST_CONFLICT`, các mã `OFFLINE_*`/sync (mục Check-in offline) và mã chuyển nhượng/void ở mục vé. Các chuỗi như `ACTIVE_RESERVATION_LIMIT`, `SOLD_OUT`, `EMAIL_NOT_VERIFIED`, `ALREADY_EXISTS` chỉ là lý do trong audit (`AuditRefusals.java`), **không** phải `code` HTTP — đừng phân nhánh theo chúng.
 
 | Status | Khi nào |
 |---|---|
@@ -13,7 +13,7 @@ Base URL `http://localhost:8091`. Swagger UI: `/swagger-ui.html`, OpenAPI: `/api
 | 403 | không đủ role; email chưa xác minh khi đặt chỗ; organizer đòi thiết bị toàn cục |
 | 404 | không tồn tại **hoặc không thuộc quyền của bạn** (sự kiện của organizer khác, vé của người khác, sự kiện nháp) |
 | 409 | hết vé, sự kiện chưa/không mở bán, chuyển trạng thái vé không hợp lệ, vé không chuyển nhượng được, đã ở danh sách chờ, coupon trùng mã, reservation không còn thanh toán được (đã xử lý/hết hạn) |
-| 429 | vượt rate limit theo IP (có `Retry-After`) hoặc tài khoản đang giữ quá nhiều vé `RESERVED` |
+| 429 | vượt rate limit theo IP (có header `Retry-After`; body `code: "RATE_LIMITED"`, `RateLimitFilter.java:105-110`) hoặc tài khoản đang giữ quá nhiều vé `RESERVED` (không có `code`) |
 
 Mọi response có header `X-Correlation-Id` (gửi header này lên để dùng id của bạn; ≤64 ký tự `A-Za-z0-9._-`). Header cũng được expose cho CORS cùng `Retry-After`.
 
@@ -38,6 +38,8 @@ Mọi response có header `X-Correlation-Id` (gửi header này lên để dùng
 Response không có `organizerId`/email chủ và không có người hủy. Banner cũ không an toàn (http:, javascript:…) được trả `bannerUrl = null`; giá trị trong DB không bị sửa.
 
 `GET /api/event` chỉ trả sự kiện `PUBLISHED` có `endsAt > now`, sớm nhất trước (`startsAt ASC, id ASC`). Không có `page`/`size`: mảng cũ (tối đa 100). Có `page` (từ 0) và/hoặc `size` (mặc định 20, kẹp tối đa 100): `{ content, page, size, totalElements, totalPages, first, last }`; `page < 0`, `size < 1` hoặc không phải số → `400`; trang vượt cuối → `content=[]` với `totalElements` đúng. `q` (cắt khoảng trắng, không phân biệt hoa thường, khớp tên hoặc địa điểm; `%` `_` `\` là ký tự thường), `category` (đúng tên enum viết hoa, sai → `400`). Điều kiện lọc dùng chung cho dữ liệu và tổng số.
+
+**`minPriceCents` (BATCH-13 WP-BE-08, thêm, nullable `long`):** có trong mỗi phần tử của `GET /api/event` (cả dạng mảng và dạng trang) và trong `GET /api/event/{id}`: giá thấp nhất (`price_cents`) trong các loại vé **còn chỗ** (`issued + reserved < quota`) của sự kiện; `null` khi sự kiện chưa có loại vé hoặc mọi loại đã hết chỗ. Tính bằng **một truy vấn nhóm** cho cả trang (không N+1), chỉ cho các sự kiện đã được phép hiển thị. Các response khác dùng `EventResponse` (tạo/sửa/`/api/manage/events`) trả `null`. Client cũ bỏ qua trường này.
 
 `GET /api/manage/events`: ORGANIZER chỉ thấy sự kiện của mình (so khớp email không phân biệt hoa thường), ADMIN thấy tất cả, mọi trạng thái; sắp xếp `startsAt DESC, id DESC`; `status` và `q` lọc trước khi phân trang. Không tham số: mảng cũ. USER `403`, chưa đăng nhập `401`; Identity lỗi → `503` (đóng an toàn).
 
@@ -66,7 +68,7 @@ Body: `{ "name" (≤120 code point), "priceCents": **bắt buộc**, số nguyê
 
 ### `GET /api/ticket-types/{ticketTypeId}/quote?quantity=1..10&coupon=CODE` 🔓
 
-Báo giá chỉ đọc (không giữ chỗ): `{ unitPriceCents, ticketCount, grossCents, discountCents, totalCents, couponCode }`. Mã sai/hết hạn/hết lượt/không áp dụng → `400` kèm lý do. Sự kiện không `PUBLISHED` hoặc đã kết thúc → `404` (không lộ giá/mã của nháp, sự kiện đã hủy hay đã diễn ra). Dùng cùng `PriceCalculator` với đặt chỗ nên số hiển thị đúng bằng số bị tính.
+Báo giá chỉ đọc (không giữ chỗ): `{ unitPriceCents, ticketCount, grossCents, discountCents, totalCents, couponCode }`. Mã sai/hết hạn/hết lượt/không áp dụng → `400` kèm lý do **và `code: "COUPON_INVALID"`** (BATCH-13: client phân nhánh theo `code`, không theo `message`; `message` vẫn là `Coupon cannot be used: <lý do>`; cùng mã cho `POST …/reservations`). Sự kiện không `PUBLISHED` hoặc đã kết thúc → `404` (không lộ giá/mã của nháp, sự kiện đã hủy hay đã diễn ra). Dùng cùng `PriceCalculator` với đặt chỗ nên số hiển thị đúng bằng số bị tính.
 
 ## Đặt chỗ và vé
 
@@ -110,6 +112,8 @@ Body `{ "toEmail": email, "holderName"?: string }`. Chủ vé chuyển cho tài 
 
 Vé của chính bạn, **mới nhất trước** (sắp xếp cố định phía server). Phân trang Spring: `?page=0&size=20`, trả `Page<Ticket>`.
 
+**`event` (BATCH-13, thêm, nullable):** mỗi vé có thể kèm `event: { eventId, name, venue, startsAt, endsAt, status, bannerUrl, cancelledAt }` — có cho **mọi trạng thái sự kiện** (đang bán, đã kết thúc, đã hủy), khác `GET /api/event/{id}` (404 khi đã kết thúc/hủy). Chỉ gồm sự kiện của chính các vé của bạn, nạp bằng **một truy vấn cho cả trang**; không có email organizer hay lý do hủy. `bannerUrl` đã lọc URL không an toàn (có thể `null`). Trường `event` vắng/`null` nếu sự kiện không còn tồn tại. Cũng có ở `GET /api/ticket/{ticketId}` (chủ vé hoặc ADMIN). Client cũ bỏ qua trường này. Kích thước trang tối đa do Spring Data Web mặc định (2000) — chưa cấu hình riêng.
+
 ### `POST /api/ticket/{ticketId}/resend` 👤
 
 Gửi lại email vé (kèm ảnh QR) tới `holderEmail`. Chỉ chủ vé hoặc ADMIN (người khác `404`); vé không ở `ISSUED`, sự kiện đã hủy hoặc đang hoàn tiền → `409` (kèm `code`). Trả `202` (email được gửi bất đồng bộ qua Kafka, topic `ticket-resend-requested`). Giới hạn 5 request/phút/IP.
@@ -126,8 +130,8 @@ Phân trang Spring (`?page=0&size=20`), trả `Page<Ticket>` **với `qrPayload 
 
 | | Endpoint | Auth |
 |---|---|---|
-| Vào hàng đợi | `POST /api/ticket-types/{id}/waitlist` `{quantity 1..10, holderName, holderEmail}` | 👤 (email đã xác minh) |
-| Của tôi | `GET /api/my/waitlist` | 👤 |
+| Vào hàng đợi | `POST /api/ticket-types/{id}/waitlist` `{quantity 1..10, holderName, holderEmail}` | 👤 (email đã xác minh) — `403` nếu chưa xác minh; `400` nếu `quantity × bundleSize` > 10 vé vật lý (BATCH-09, AC-WLT-01-03); `409` nếu đã có entry sống cùng loại vé, đã đủ 5 entry sống, hoặc đang còn vé |
+| Của tôi | `GET /api/my/waitlist` | 👤 — tối đa 50 entry mới nhất trước; mỗi phần tử có `entryId, ticketTypeId, quantity, status, reservationId, failureReason, offeredAt, createdAt` và (BATCH-09, additive) `eventName` (tên sự kiện của loại vé) cùng `offerExpiresAt` (hạn giữ chỗ thật của offer; chỉ có giá trị khi `status=OFFERED` và hold còn `RESERVED`, ngược lại `null`). Không có `position`. Phản hồi của `POST`/`DELETE` waitlist vẫn trả `eventName`/`offerExpiresAt` = `null`. Chỉ thấy entry của chính mình; chưa đăng nhập → `401`. Đọc bằng một câu truy vấn (không N+1). |
 | Rời / từ chối lời mời | `DELETE /api/waitlist/{entryId}` | 👤 |
 
 Từ chối lời mời mà đơn đang được thanh toán bảo vệ → `409` và mục vẫn `OFFERED` (không bị huỷ âm thầm). Một tài khoản đang chạm trần giữ chỗ **không bị loại khỏi hàng đợi**: lượt phát lời mời được thử lại ở chu kỳ sau.
@@ -141,11 +145,15 @@ Entry: `{ entryId, ticketTypeId, quantity, status: WAITING|OFFERED|CONVERTED|EXP
 | Tạo / liệt kê coupon | `POST|GET …/coupons` |
 | Bật/tắt coupon | `PATCH …/coupons/{couponId}` `{active}` |
 | Khách mời | `POST …/guests` |
+| Trạng thái gửi email | `GET …/notifications` |
 | Báo cáo | `GET …/report`, `GET …/attendees.csv`, `GET …/payments.csv` |
 
-- **Coupon** body: `{ code (3-40 ký tự A-Z0-9_-), type: PERCENT|FIXED, value (PERCENT 1..100; FIXED = cents/đơn vị vé), ticketTypeId?, maxRedemptions?, validFrom?, validUntil? }`. `409` nếu trùng mã trong sự kiện. Lượt dùng tính **mỗi reservation** và trả lại khi reservation bị hủy.
-- **Khách mời** body: `{ ticketTypeId, guests: [{ name, email }] (1..200) }` → `201` danh sách vé (**không kèm QR**). Tất cả hoặc không (quota không đủ → `409`). Cho cả sự kiện nháp, không cho sự kiện đã hủy/kết thúc.
-- **Báo cáo** `…/report`: `{ eventId, name, generatedAt, ticketTypes: [{ ticketTypeId, name, priceCents, quota, issued, reserved, remaining, refunded, voided, guests, checkedIn, revenueCents }], totals: { ticketsIssued, guestTickets, refunded, voided, checkedIn, noShow, collectedCents, refundedCents, netRevenueCents, couponDiscountCents } }`. CSV: `text/csv; charset=UTF-8`, có BOM, ô bắt đầu bằng `= + - @` được thêm `'`.
+- **Coupon** response `CouponResponse` (`CouponRequests.java:34-35`): `couponId, eventId, code, type, value, ticketTypeId, maxRedemptions, redeemedCount, validFrom, validUntil, active`. Body tạo: `{ code (3-40 ký tự A-Z0-9_-), type: PERCENT|FIXED, value (PERCENT 1..100; FIXED = cents/đơn vị vé), ticketTypeId?, maxRedemptions?, validFrom?, validUntil? }`. `409` nếu trùng mã trong sự kiện. Lượt dùng tính **mỗi reservation** và trả lại khi reservation bị hủy. Cửa sổ hiệu lực là nửa mở **`[validFrom, validUntil)`** (BATCH-09): đúng tại `validUntil` mã đã hết hạn (`400 "this coupon has expired"` ở báo giá/đặt chỗ). Lượt dùng không được trả lại khi vé đã `ISSUED` rồi mới hoàn tiền (AC-CPN-03-05). Sự kiện audit: `RESERVATION_CREATED` (`coupon_applied`, `discount_cents`) và `RESERVATION_EXPIRED_OR_CANCELLED`; mã coupon thô không bao giờ được ghi vào audit. Từ BATCH-09 cả hai sự kiện mang thêm `metadata.coupon_id` (UUID của coupon, không phải mã) khi reservation dùng coupon; reservation không coupon và các sự kiện đã lưu trước đó không có khóa này (tương thích ngược).
+- **Khách mời** (header tuỳ chọn `Idempotency-Key`: 1–64 ký tự `A-Za-z0-9_.:-`, sai định dạng → `400`; cùng key + cùng nội dung → `201` trả lại đúng các vé đã phát, không tốn quota, không ghi audit lần hai; cùng key + nội dung khác → `409`; yêu cầu bị từ chối nhả key để thử lại được) body: `{ ticketTypeId, guests: [{ name, email }] (1..200) }` → `201` danh sách vé (**không kèm QR**). Tất cả hoặc không (quota không đủ → `409`). Cho cả sự kiện nháp, không cho sự kiện đã hủy/kết thúc.
+- **Trạng thái gửi email** `GET …/notifications?status=PENDING|SENT|FAILED|UNKNOWN|SKIPPED&type=TICKET_ISSUED|TICKET_RESEND|TICKET_VOIDED|WAITLIST_OFFERED|EVENT_CANCELLED&page=0&size=20 (≤100)` — ADMIN hoặc ORGANIZER đúng chủ sự kiện (khác → `403/404`, chưa đăng nhập `401`, tham số sai `400`). `200 { items: [{ deliveryId, type, recipient (đã che: "n***@g***.com"), status, attempts, nextAttemptAt (chỉ khi PENDING), lastErrorCode, ticketId, createdAt, sentAt }], page, size, total }`. **`SENT` = nhà cung cấp mail đã nhận yêu cầu gửi, không đảm bảo đã vào hộp thư.** `UNKNOWN` = không xác định được kết quả sau khi hết lần thử. `SKIPPED` = không còn phù hợp lúc gửi (vé không còn `ISSUED`, sự kiện đã hủy, token hết hạn, người nhận không được phép). Không trả nội dung email, payload, QR hay lỗi chi tiết.
+- **Báo cáo** `…/report` (BATCH-11, chỉ thêm trường — trường cũ giữ nguyên nghĩa; định nghĩa đầy đủ ở [docs/design/batch-11/02-Metric-Dictionary.md](../design/batch-11/02-Metric-Dictionary.md)): `{ eventId, name, generatedAt (as-of), currency: "VND", ticketTypes: [{ ticketTypeId, name, priceCents, quota, issued, reserved, remaining, refunded, voided, guests, checkedIn, revenueCents }], totals: { ticketsIssued, guestTickets, refunded, voided, checkedIn, noShow, collectedCents, refundedCents, netRevenueCents, couponDiscountCents, eligibleNow, attendedEligible, grossSalesCents, refundRequiredCents, refundRequiredCount }, payments: [{ provider, environment, revenueClass: REAL|SIMULATED|NO_MONEY|UNKNOWN, status, count, amountCents, grossCents, discountCents }], revenue: { realNetCents, simulatedNetCents, unknownNetCents } }`. `collectedCents` = payment COMPLETED + REFUND_REQUIRED + REFUNDED (lịch sử thu, không bị viết lại khi hoàn); `refundedCents` = chỉ REFUNDED (provider đã xác nhận); `refundRequiredCents` = nghĩa vụ hoàn chưa xác nhận (không tính là đã hoàn); `netRevenueCents` = collected − refunded; `grossSales − couponDiscount = collected`. `revenue` tách tiền thật/mô phỏng (D-05 b): MOCK và VNPAY_SANDBOX là `SIMULATED`, không bao giờ cộng vào `realNetCents`. `noShow` = `eligibleNow − attendedEligible` (chỉ vé hiện `ISSUED`); `checkedIn` đếm vé từng được vào dù sau đó bị void/hoàn. CSV: `text/csv; charset=UTF-8`, có BOM, ô bắt đầu (sau khoảng trắng đầu) bằng `= + - @` được thêm `'`.
+- **Analytics theo ngày** `GET /api/manage/events/{eventId}/analytics?days=7|30|90&timezone=Asia/Ho_Chi_Minh&compare=false` — ADMIN hoặc ORGANIZER đúng chủ sự kiện (khác → `403/404`, `days` ngoài 7/30/90 hoặc timezone sai → `400`): `{ views (tổng), timezone, currency, asOf, from, until, daily: [{ date, views, ticketsSold (vé trả tiền), freeTickets, revenueCents (thu theo ngày xác nhận), refundedCents (theo ngày hoàn xác nhận), netCents }], totals: { views, ticketsSold, freeTickets, collectedCents, refundedCents, netCents }, previousTotals (chỉ khi compare=true: cửa sổ liền trước cùng độ dài) }`. Ngày theo múi giờ người xem, đủ `days` ngày, ngày trống = 0, tăng dần. `views` theo ngày chỉ gồm lượt có `viewId` (từ V29).
+- **Ghi lượt xem** `POST /api/event/{eventId}/views` (công khai, `204`) body tuỳ chọn `{ "viewId": "uuid" }`: cùng `viewId` gọi lại không tính thêm; reload dùng viewId mới. Thiếu body/viewId (client cũ) vẫn tính 1 lượt vào tổng nhưng không khử trùng được. Sự kiện không tồn tại / chưa công bố / đã kết thúc → `404` (trước BATCH-11 là `204` im lặng, không tăng); `eventId` hoặc `viewId` không phải UUID → `400`.
 - `GET /api/manage/events` liệt kê sự kiện bạn quản lý (ở mục Events).
 
 ## Thanh toán (module payment: mock hoặc VNPay)
@@ -167,7 +175,7 @@ Body: `{ "reservationId": uuid, "forceOutcome"?: "COMPLETED" | "FAILED" }`. **Kh
 - Rate limit 20 request/phút/IP.
 
 ### `GET /api/payment/capabilities` 👤
-Phương thức thanh toán **dành cho người gọi hiện tại**: `{ "methods": [{ "code": "VNPAY"|"MOCK", "environment": "VNPAY_SANDBOX"|"VNPAY_PRODUCTION"|"MOCK_SIMULATED", "purpose": "CUSTOMER"|"TEST" }] }`, VNPAY luôn đứng trước. MOCK chỉ xuất hiện khi MOCK bật và (checkout khách hàng mở hoặc email người gọi nằm trong `authorized-accounts`). FREE không bao giờ do client chọn.
+Phương thức thanh toán **dành cho người gọi hiện tại**: `{ "methods": [{ "code": "VNPAY"|"MOCK", "environment": "VNPAY_SANDBOX"|"VNPAY_PRODUCTION"|"MOCK_SIMULATED", "purpose": "CUSTOMER"|"TEST" }] }`, VNPAY luôn đứng trước. MOCK chỉ xuất hiện khi MOCK bật và (checkout khách hàng mở hoặc email người gọi nằm trong `authorized-accounts`). FREE không bao giờ do client chọn. Response còn có `freeOrdersSupported` (boolean, `PaymentCapabilitiesResponse.java:7`) cho luồng đơn 0 đồng.
 
 `POST /api/payment/requests` nhận thêm trường tùy chọn `method` (`VNPAY` | `MOCK`; giá trị khác → `400`). Mặc định VNPAY, nếu không khả dụng thì MOCK khi người gọi được phép. MOCK không được phép → `403`; VNPay chưa bật khởi tạo hoặc số tiền ngoài giới hạn giao thức VNPay → `409`; gọi lại với `method` khác payment đã tồn tại → `409` (payment cũ không bị đổi nhà cung cấp); tổng bằng 0 → tự động FREE với mọi `method`. `forceOutcome` bị `400` khi không được bật; môi trường production tắt MOCK và `forceOutcome`.
 
@@ -178,7 +186,7 @@ Phương thức thanh toán **dành cho người gọi hiện tại**: `{ "metho
 `POST …/refund` nhận body `{ "reason": "…" }`, bắt buộc, sau trim 1..500 ký tự, nếu không `400`. Refund tự nguyện bị `409` khi không xác lập được việc sử dụng vé (D-15): có thiết bị được chỉ định cho sự kiện (BRule-012) khi cửa soát vé đã mở nên quét offline có thể chưa về server; thu hồi thiết bị, hết cửa sổ hay thời gian trôi qua không chứng minh đã đồng bộ. Không dùng ngưỡng thời gian im lặng. Refund còn bị `409` ("disabled") khi `ticketing.payment.vnpay.refund-enabled=false` (mặc định). Trạng thái refund: `NONE|CLAIMED|SUBMITTING|UNCONFIRMED|CONFIRMED|REJECTED`.
 
 ### API quản trị tài chính 🛡
-`GET /api/admin/payments` (lọc `status, provider, environment, reconciliationState, refundState, q`; `page`, `size` ≤ 100), `GET /api/admin/payments/{id}/provider-events` (sự kiện đã làm sạch), `GET /api/admin/payments/{id}/financial-cases`, `GET /api/admin/payments/financial-cases` (lọc `state, type, severity, overdue`), `GET …/financial-cases/{caseId}` (case + lịch sử + payment), `POST …/financial-cases/{caseId}/acknowledge` (`{reason?}`), `POST …/financial-cases/{caseId}/dispositions` (`{action, reason, evidenceType?, evidenceReference?}`; `action` ∈ `RECORD_ACTION | RECHECK_PROVIDER | NON_FINANCIAL_CLOSE | EXTERNAL_REFUND_RECORDED`). Lịch sử xử lý chỉ ghi thêm; không có endpoint ép payment sang `FAILED`; `EXTERNAL_REFUND_RECORDED` cần bằng chứng và không ghi `REFUNDED`.
+`GET /api/admin/payments` (lọc `status, provider, environment, reconciliationState, refundState, q`; `page`, `size` ≤ 100), `GET /api/admin/payments/{id}/provider-events` (sự kiện đã làm sạch), `GET /api/admin/payments/{id}/financial-cases`, `GET /api/admin/payments/financial-cases` (lọc `state, type, severity, overdue`), `GET …/financial-cases/{caseId}` (case + lịch sử + payment), `POST …/financial-cases/{caseId}/acknowledge` (`{reason?}`), `POST …/financial-cases/{caseId}/dispositions` (`{action, reason, evidenceType?, evidenceReference?}`; `action` ∈ `RECORD_ACTION | RECHECK_PROVIDER | NON_FINANCIAL_CLOSE | EXTERNAL_REFUND_RECORDED`). `AdminPaymentResponse` (`AdminPaymentResponse.java:9-14`): `paymentRequestId, reservationId, amountCents, status, statusDetail, createdAt, completedAt, provider, providerEnvironment, txnRef, providerTxnNo, failureReason, reconciliationState, nextQueryAt, lastQueryAt, unresolvedSince, queryAttempts, lastQueryOutcome, refundState, refundKind, refundReason, refundRequestedBy, refundRequestedAt, refundedAt`. `GET …/financial-cases/{caseId}` trả `CaseDetail { financialCase, dispositions, payment }` (`AdminPaymentController.java:51-52`). Lịch sử xử lý chỉ ghi thêm; không có endpoint ép payment sang `FAILED`; `EXTERNAL_REFUND_RECORDED` cần bằng chứng và không ghi `REFUNDED`.
 
 ### `GET /api/payment/requests/by-reservation/{reservationId}` 👤
 Trạng thái payment của một reservation (chỉ chủ reservation; người khác `404`). Chỉ khi bật VNPay, ngược lại `404`.
@@ -222,22 +230,25 @@ Thu hồi vĩnh viễn. Trả `{ deviceId, label, eventId, status, createdAt, re
 
 ## Check-in
 
-Xác thực bằng 📟 `X-Device-Key`. Endpoint **luôn trả 200 với outcome có cấu trúc** cho mọi kết quả nghiệp vụ (kể cả key sai/bị thu hồi) — không dùng 401/409 cho các trường hợp này.
+Xác thực bằng 📟 `X-Device-Key`. Endpoint trả **200 với outcome có cấu trúc** cho mọi kết quả nghiệp vụ (kể cả key sai/bị thu hồi) — không dùng 401 cho các trường hợp này. Ngoại lệ duy nhất: cùng `idempotencyKey` nhưng khác thiết bị hoặc khác nội dung → **`409` `code: "CHECKIN_REQUEST_CONFLICT"`** (`GlobalExceptionHandler.java:66-72`; thông báo không nêu vé/outcome của bản ghi trước). Trong `/batch` lỗi này không làm hỏng cả lô mà trả `error` theo từng phần tử (xem dưới). Các route `device/session`, `device/records` và nhóm offline có quy ước lỗi riêng (xem mục Check-in offline).
 
 ### `POST /api/checkin`
 
 Body: `{ "qrPayload": string, "idempotencyKey": uuid, "clientCheckinAt": instant }` (cả ba bắt buộc). Phản hồi:
 
 ```json
-{ "ticketId": "uuid|null", "outcome": "ACCEPTED", "detail": "First accepted scan", "serverReceivedAt": "…", "entryNo": 1 }
+{ "ticketId": "uuid|null", "outcome": "ACCEPTED", "detail": "First accepted scan", "serverReceivedAt": "…", "entryNo": 1,
+  "idempotencyKey": "uuid", "eventName": "Rock Night", "holderName": "…", "ticketTypeName": "GA", "firstCheckinAt": "…", "error": null }
 ```
+
+`CheckinResultResponse` có 11 trường (`CheckinResultResponse.java:8-9`). Ngoài 5 trường đầu: `idempotencyKey` (echo), `eventName`, `holderName`, `ticketTypeName`, `firstCheckinAt` (lần `ACCEPTED` đầu của vé) và `error`. Bốn trường mô tả vé chỉ được điền khi khóa thiết bị còn ACTIVE, vé có và đúng phạm vi sự kiện của thiết bị; với `DEVICE_NOT_FOUND`, `DEVICE_REVOKED`, `WRONG_EVENT`, `INVALID_SIGNATURE` hoặc không có `ticketId` chúng là `null` (`CheckinResponseMapper.java:20-24`, `26-38`). `firstCheckinAt` cũng `null` nếu vé chưa từng `ACCEPTED`. `error` luôn `null` ở `POST /api/checkin`; chỉ có giá trị ở phần tử lỗi của `/batch`.
 
 - `idempotencyKey` do client sinh cho **mỗi lần quét**; gửi lại cùng key trả lại đúng bản ghi cũ.
 - `ticketId` lấy từ claims đã xác minh chữ ký (không nhận ticketId do client gửi); `null` khi payload không hợp lệ.
 
 ### `POST /api/checkin/batch`
 
-Body: mảng `SubmitCheckinRequest` (1..500 phần tử). Trả mảng kết quả **cùng thứ tự**, mỗi phần tử độc lập (một phần tử lỗi nghiệp vụ không ảnh hưởng phần tử khác). Dùng để xả hàng đợi offline.
+Body: mảng `SubmitCheckinRequest` (1..500 phần tử). Trả mảng kết quả **cùng thứ tự**, mỗi phần tử độc lập (một phần tử lỗi nghiệp vụ không ảnh hưởng phần tử khác). Phần tử lỗi giao thức có dạng `{ idempotencyKey, error }` với các trường còn lại `null`; `error` ∈ `CHECKIN_REQUEST_CONFLICT` (409 ở endpoint đơn) | `TEMPORARY_FAILURE` (lỗi DB tạm thời, gửi lại được) (`SubmitCheckinApplicationService.java:122-134`). Dùng để xả hàng đợi offline kiểu cũ; quy trình offline có chỉ định thiết bị dùng `/api/checkin/offline/sync` bên dưới.
 
 ### Outcome
 
@@ -251,8 +262,66 @@ Body: mảng `SubmitCheckinRequest` (1..500 phần tử). Trả mảng kết qu�
 | `TICKET_VOIDED` | vé bị void/refund/**chuyển nhượng** (kể cả bị void ngay giữa lúc kiểm tra và ghi) |
 | `DEVICE_NOT_FOUND` | thiếu/không khớp `X-Device-Key` |
 | `DEVICE_REVOKED` | thiết bị đã bị thu hồi |
+| `EVENT_CANCELLED` | chữ ký hợp lệ nhưng sự kiện đã `CANCELLED` (`CheckinOutcome.java:19-20`) |
+| `EVENT_NOT_ACTIVE` | sự kiện không `PUBLISHED` (nháp hoặc `COMPLETED`) nên chưa/không mở soát vé (`CheckinOutcome.java:21-22`) |
+
+`detail` của `TICKET_VOIDED` cũng bao gồm vé chưa phát hành, đã hủy hoặc đang bị giữ hoàn tiền (`SubmitCheckinApplicationService.java:105`). Client scanner phải xử lý đủ 10 outcome; không coi outcome lạ là `ACCEPTED`.
 
 Thứ tự ưu tiên kiểm tra: xem [architecture.md](../architecture.md#check-in-chống-dùng-lại-vé-offline).
+
+### Phiên thiết bị và lịch sử quét
+
+Hai route cho cổng soát vé, xác thực bằng 📟 `X-Device-Key` (`CheckinHistoryController.java`). Khác quy ước 200+outcome ở trên: key thiếu/lạ/đã thu hồi trả **`401`** với body `{ "status": 401, "code": "DEVICE_NOT_AUTHORIZED", "message": "…" }` (không có `timestamp`/`error`).
+
+- `GET /api/checkin/device/session` → `DeviceSession { deviceId, label, status, eventId, eventName, eventStatus, lastSeenAt }` (`ListCheckinRecordsUseCase.java:24`). Không bao giờ trả key.
+- `GET /api/checkin/device/records?limit=20` → mảng `Row` các lần quét gần nhất **của chính thiết bị**, mới nhất trước.
+- `GET /api/checkin/events/{eventId}/records?outcome=&deviceId=&from=&to=&page=0&size=20` 🔑 (ADMIN hoặc ORGANIZER đúng chủ sự kiện; khác → `404`) → `{ items: Row[], page, size, total }`.
+- `Row { id, ticketId, eventId, deviceId, deviceLabel, outcome, entryNo, serverReceivedAt, detail }` (`ListCheckinRecordsUseCase.java:10-15`); không có QR, tên người giữ vé hay email.
+
+### Check-in offline (BATCH-08)
+
+Hợp đồng đóng băng: `docs/qa/batch-08/sync-contract-v2-frozen.json`. Thiết bị chỉ được quét offline khi ADMIN **chỉ định** (designation) thiết bị cho đúng một sự kiện và kích hoạt. Mỗi designation có `epoch` tăng dần theo sự kiện; trạng thái `GRANTED → ACTIVE → REVOKED | EXPIRED → CLOSED` (`OfflineAuthorityState.java:9-19`; `GRANTED` cũng có thể sang `REVOKED`/`EXPIRED`). Thu hồi/hết hạn/đóng **không** chứng minh vé chưa dùng.
+
+**Route thiết bị** (📟 `X-Device-Key`; public ở tầng Spring Security, `SecurityConfig.java:120-122`; `OfflineSyncController.java:36-69`). `AuthorityRef { designationId, authorityEpoch (≥1) }`.
+
+| Endpoint | Body | Response |
+|---|---|---|
+| `POST /api/checkin/offline/authority` | (không) | `{ "authority": { designationId, eventId, epoch, state } }` hoặc `{ "authority": null }` — designation chưa `CLOSED` của thiết bị |
+| `POST /api/checkin/offline/lease` | `AuthorityRef` | `Lease { state, epoch, leaseNotAfter, serverTime, leaseGranted, reason }`. Chỉ gia hạn khi `ACTIVE` **và** sự kiện `PUBLISHED`; khác → `leaseGranted=false`, `leaseNotAfter=null`, `reason` = `AUTHORITY_<state>` hoặc `EVENT_<status>`. TTL lease: `ticketing.checkin.offline.lease-seconds` (mặc định 900) |
+| `POST /api/checkin/offline/bundle` | `AuthorityRef` | `{ bundle, snapshotVersion, notAfter }`; `bundle` là JWS RS256 (claims: `designationId, eventId, deviceId, authorityEpoch, notBefore, notAfter, snapshotVersion, denyDigest, deniedTicketIds[], qrKeys[]`), ký bằng khóa **riêng** của bundle (không phải khóa QR); TTL `bundle-ttl-seconds` (mặc định 21600). Thiết bị ghim khóa xác minh lấy từ kênh ADMIN (`bundle-keys`), không tin khóa trong bundle (`TrustBundleService.java`) |
+| `POST /api/checkin/offline/sync` | `SyncRequest { batchId, designationId, authorityEpoch, closing, items[1..500] }`; `SyncItem { idempotencyKey, seq (≥1), kind (ADMISSION\|OBSERVATION), localDecision (PROVISIONAL_ADMIT\|PROVISIONAL_DENY\|NO_DECISION), localReason? (≤40), qrPayload (1..4096), clientCheckinAt }` | `Result { batchId, serverReceivedAt, items[], watermark, gaps[], authority { state, epoch, leaseNotAfter }, closeCandidate }` (`OfflineSyncService.java:64-70`) |
+
+`ItemResult { idempotencyKey, seq, status, outcome, error }` với `status` ∈ `ACKED` (đã ghi; `outcome` là outcome do server quyết định, hoặc `RECORDED` cho quan sát không đi qua engine, hoặc `NOT_AUTHORIZED` khi admit sau khi authority không còn `ACTIVE`) | `REJECTED` (`error` ∈ `INVALID_ITEM`, `NOT_ELIGIBLE`, `OFFLINE_SEQ_CONFLICT`, `CHECKIN_REQUEST_CONFLICT`) | `RETRY` (`error` ∈ `TEMPORARY_FAILURE`, `DEVICE_REVOKED_DURING_BATCH`; thiết bị phải giữ lại và gửi lại). `watermark` = `seq` liên tục lớn nhất đã nhận; `gaps` = các `seq` thiếu (≤500). Đồng bộ **không bao giờ** gia hạn lease hay đổi trạng thái authority. `closeCandidate=true` khi `closing`, mọi item `ACKED`, không có gap, authority không còn `ACTIVE` và không có `NOT_AUTHORIZED`. Gửi lại cùng `batchId` + cùng nội dung là no-op; cùng `batchId` khác nội dung → `409 BATCH_CONFLICT`.
+
+**Route back-office** (🛡 ADMIN, `/api/checkin/offline/designations`; `OfflineAuthorityController.java`):
+
+| Endpoint | Body | Response |
+|---|---|---|
+| `POST /` | `{ eventId, deviceId }` | `201` `Designation { designationId, eventId, deviceId, epoch, state, resolution, grantedAt, activatedAt, stateChangedAt }` |
+| `GET /` | query `eventId?`, `status?` (`GRANTED\|ACTIVE\|REVOKED\|EXPIRED\|CLOSED`, không phân biệt hoa thường; sai → `400 OFFLINE_INVALID_REQUEST`), `page` (mặc định 0), `size` (mặc định 20, tối đa 100); `page<0` hoặc `size<1` → `400` | `{ content: Designation[], page, size, totalElements, totalPages, first, last }`, mới nhất trước (`grantedAt DESC, designationId DESC`); cùng hình `Designation` như trên, không có khóa/bí mật (BATCH-13 WP-BE-07a, thêm) |
+| `POST /{id}/activate` | — | `{ snapshot { snapshotId, version, deniedCount, denyDigest }, pinnedBundleKeys }`; `pinnedBundleKeys` = `null` khi chưa cấu hình khóa bundle |
+| `GET /bundle-keys` | — | `PinnedKey[] { kid, jwk, fingerprint (RFC 7638 SHA-256, hex), current }`; khóa hiện hành trước, khóa đang rút sau. Người vận hành đối chiếu `fingerprint` ngoài băng tần trước khi nhập vào thiết bị |
+| `POST /{id}/snapshot` | — | `SnapshotResponse` (cắt lại danh sách từ chối, `version` tăng) |
+| `POST /{id}/revoke`, `POST /{id}/expire` | — | `Designation` |
+| `POST /{id}/close` | `{ evidenceKind (E1\|E2), evidenceRef (≤200) }` | `Designation` với `resolution` = `RECONCILED` (E1: cần đồng bộ `closing` đã ACK đủ, không dùng cho thiết bị đã thu hồi) hoặc `CESSATION` (E2: người vận hành chấm dứt) (`OfflineAuthorityService.java:87-104`) |
+| `POST /{id}/recovery-import` | `{ items[1..500] }` (cùng dạng `SyncItem`) | `Result` như sync. Chỉ cho thiết bị `REVOKED`, authority chưa `CLOSED`; lưu để xem xét (`RECOVERED_FOR_REVIEW`), **không** là nhận vào |
+| `GET /{id}/review` | — | `ReviewRow[] { idempotencyKey, seq, kind, localDecision, outcome, reconciliationStatus, clientCheckinAt }` — quan sát cần người quyết định |
+
+**Mã lỗi offline** (body ticketing chuẩn, có `code`; `GlobalExceptionHandler.java:74-101`):
+
+| HTTP | `code` | Ghi chú |
+|---|---|---|
+| 503 | `OFFLINE_GATE_DISABLED` | cổng khóa sự kiện tắt (mode `off`); không thao tác offline nào được phép |
+| 503 | `OFFLINE_BUNDLE_NOT_CONFIGURED` | chưa cấu hình khóa ký bundle (fail-closed) |
+| 404 | `OFFLINE_DESIGNATION_NOT_FOUND` | |
+| 400 | `OFFLINE_EVIDENCE_REQUIRED` | `close` thiếu/sai bằng chứng |
+| 400 | `OFFLINE_BAD_REQUEST` | batch sai kích thước/thiếu trường; mọi lỗi sync còn lại |
+| 422 | `OFFLINE_EVENT_NOT_ELIGIBLE`, `OFFLINE_DEVICE_NOT_ELIGIBLE` | khi chỉ định |
+| 409 | `OFFLINE_AUTHORITY_EXISTS`, `OFFLINE_FORBIDDEN_TRANSITION`, `BATCH_CONFLICT` | |
+| 401 | `DEVICE_NOT_FOUND` | key thiếu/lạ ở route sync/lease/bundle/authority |
+| 403 | `DEVICE_REVOKED`, `AUTHORITY_NOT_ACTIVE` | thiết bị phải giữ mọi quan sát chưa ACK |
+
+Lưu ý: route offline dùng HTTP lỗi cho lỗi cấp batch/xác thực (khác `/api/checkin`, nơi mọi thứ là 200+outcome); lỗi từng phần tử nằm trong `items[].status/error` của `Result`.
 
 ### `GET /api/checkin/events/{eventId}/stats` 🔑
 
@@ -261,11 +330,28 @@ Thứ tự ưu tiên kiểm tra: xem [architecture.md](../architecture.md#check-
   "deviceRejectedCount": 0, "invalidCount": 0 }
 ```
 
-`totalIssued` = số vé hiện còn hợp lệ (`ISSUED`); `acceptedCount` = số **lượt** vào được chấp nhận (vé nhiều lượt vào đóng góp nhiều lần). `deviceRejectedCount` = `DEVICE_NOT_FOUND + DEVICE_REVOKED`; `invalidCount` = `INVALID_SIGNATURE + WRONG_EVENT + EXPIRED_WINDOW + TICKET_VOIDED`. Chỉ tính các bản ghi có `event_id` (lần quét giải mã được QR). Chỉ đúng chủ sự kiện/ADMIN (`404` nếu không).
+`totalIssued` = số vé hiện còn hợp lệ (`ISSUED`); `acceptedCount` = số **lượt** vào được chấp nhận (vé nhiều lượt vào đóng góp nhiều lần). `deviceRejectedCount` = `DEVICE_NOT_FOUND + DEVICE_REVOKED`; `invalidCount` = `INVALID_SIGNATURE + WRONG_EVENT + EXPIRED_WINDOW + TICKET_VOIDED`. **Known deviation (OBS-06c, chưa quyết định):** `EVENT_CANCELLED` và `EVENT_NOT_ACTIVE` không được cộng vào bất kỳ trường nào của `stats` (`GetCheckinStatsApplicationService.java:33-40`), nên tổng các trường `stats` có thể nhỏ hơn số lần quét thực; dùng `…/analytics` (`rejectedAttempts` phủ mọi outcome) khi cần tổng đầy đủ. Chỉ tính các bản ghi có `event_id` (lần quét giải mã được QR). Chỉ đúng chủ sự kiện/ADMIN (`404` nếu không).
+
+### `GET /api/checkin/events/{eventId}/analytics` 🔑
+
+BATCH-11, Check-in Operations (ADMIN hoặc ORGANIZER đúng chủ sự kiện; khác → `403/404`). Chỉ phản ánh những gì server đã quyết định (`checkin_records`); quan sát offline chưa đồng bộ thì server không biết — `deviceBacklogObservable` luôn `false`, không có số ước lượng.
+
+```json
+{ "eventId": "uuid", "asOf": "…", "scanAttempts": 8, "attemptsByOutcome": { "ACCEPTED": 4, "DUPLICATE": 1 },
+  "acceptedEntries": 4, "uniqueAcceptedTickets": 4, "acceptedOnline": 3, "acceptedOffline": 1,
+  "duplicateAttempts": 1, "rejectedAttempts": 3,
+  "eligibleTickets": 6, "attendedEligibleTickets": 3, "attendanceRate": 0.5000,
+  "devices": [{ "deviceId": "uuid", "label": "…", "status": "ACTIVE", "lastSeenAt": "…", "scanAttempts": 5, "accepted": 3, "acceptedOffline": 0, "duplicate": 0, "rejected": 2 }],
+  "offlineSync": { "observationsSynced": 3, "admissionsProvisionallyAdmitted": 2, "confirmedAccepted": 1, "conflicts": 1, "afterAuthority": 0, "recoveredForReview": 0,
+                   "negativeLatencyCount": 1, "latencyAvgSeconds": 1400.0, "latencyP50Seconds": 600.0, "latencyP95Seconds": 3300.0, "latencyMaxSeconds": 3600.0 },
+  "deviceBacklogObservable": false }
+```
+
+`acceptedEntries + duplicateAttempts + rejectedAttempts = scanAttempts` (mọi outcome vào đúng một nhóm). `acceptedOffline` = lượt ACCEPTED mà server quyết định khi đồng bộ một quan sát offline; "provisional admit" mà server trả outcome khác là `conflicts`, **không** phải check-in. `attendanceRate` = `attendedEligibleTickets / eligibleTickets` (vé hiện `ISSUED`), `null` khi không có vé hợp lệ. Lượt quét không xác minh được sự kiện (`event_id` NULL) không thuộc sự kiện nào.
 
 ### `GET /api/checkin/events/{eventId}/timeline?bucketMinutes=15` 🔑
 
-`[{ bucketStart, accepted, duplicate, rejected }]` theo thời gian, cũ trước, bỏ qua khung không có lần quét; `bucketMinutes` 1..1440. Tính theo lúc quét tại cổng (giờ thiết bị, bị chặn không muộn hơn lúc server nhận) — xem [business-flows.md](../business-flows.md#5-dashboard-và-timeline).
+`[{ bucketStart, accepted, duplicate, rejected }]` theo thời gian, cũ trước, bỏ qua khung không có lần quét; `bucketMinutes` 1..1440 (ngoài khoảng → `400`, trước BATCH-11 bị kẹp im lặng). Tính theo lúc quét tại cổng (giờ thiết bị, bị chặn không muộn hơn lúc server nhận) — xem [business-flows.md](../business-flows.md#5-dashboard-và-timeline).
 
 ## Khóa công khai
 
@@ -286,6 +372,11 @@ Xem bảng topic trong [architecture.md](../architecture.md#giao-tiếp-giữa-c
 | `payment-completed` | `eventId, paymentRequestId, reservationId` |
 | `payment-failed` | `eventId, paymentRequestId, reservationId, reason` |
 | `payment-refunded` | `eventId, paymentRequestId, reservationId` (consumer: catalog, vé `ISSUED → REFUNDED`) |
-| `waitlist-offered` | `eventId, entryId, holderName, holderEmail, reservationId, eventName, ticketCount, expiresAt` (consumer: notification, email link thanh toán) |
+| `waitlist-offered` | `eventId, entryId, holderName, holderEmail, reservationId, eventName, ticketCount, expiresAt` (consumer: notification, email link thanh toán; giao at-least-once nên khử trùng theo `entryId` + `reservationId`) |
+| `email-verification-requested`, `password-reset-requested` (identity) | `eventId, email, fullName, tokenCiphertext` — token được niêm bằng AES-256-GCM (`v1.<keyId>.<iv>.<ct>`, AAD = mục đích\|eventId\|email) trước khi vào outbox/Kafka; trường `token` (plaintext) chỉ còn để đọc sự kiện cũ còn trôi, producer mới luôn để `null`. Khoá `NOTIFICATION_TOKEN_KEY` bắt buộc ở cả hai service. |
 
 (`eventId` ở đây là id của *message* outbox, còn `eventIdFk` là id của sự kiện (event) mà vé thuộc về.)
+
+## Email thông báo (BATCH-10)
+
+Mọi email đi theo một đường: Business tx → Outbox → Kafka (topic nghiệp vụ hiện có) → Notification consumer → bảng `notification_deliveries` (bền vững, khử trùng theo `dedup_key`) → Worker → SMTP. Hủy sự kiện ghi thẳng `notification_deliveries` trong cùng transaction hủy (không qua topic, nên không có đường gửi thứ hai). Retry: lần đầu + 3 lần sau 1/5/15 phút; lỗi vĩnh viễn dừng ngay; hết retry sau timeout → `UNKNOWN`. Không hứa exactly-once: crash giữa lúc SMTP nhận và lúc ghi `SENT` có thể gửi trùng (header `Resend-Idempotency-Key` chỉ thu hẹp cửa sổ trong 24 giờ của nhà cung cấp). Chế độ mail mặc định `CAPTURE`; xem `.env.example` (`MAIL_MODE`, `NOTIFICATION_TOKEN_KEY`).

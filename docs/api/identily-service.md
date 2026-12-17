@@ -19,7 +19,7 @@ Base URL `http://localhost:8087` (container nghe trực tiếp ở 8087). Swagge
 | `POST /api/user/email/verify/resend` | 🔐 (rate limit) | gửi lại email xác minh; `204` |
 | `POST /api/user/password/forgot` | 🔓 (rate limit) | `{ email }`; luôn `204`, kể cả khi email không tồn tại (không lộ email nào đã đăng ký) |
 | `POST /api/user/password/reset` | 🔓 | `{ token, newPassword }`; `204` |
-| `GET /api/user/admin/users` | 🔑 | danh sách phân trang (`?page&size`), `Page<AdminUserResponse>` |
+| `GET /api/user/admin/users` | 🔑 | danh sách phân trang (`?page&size`), `Page<AdminUserResponse>`. `page < 0` hoặc `size < 1` → `400`; `size` bị chặn ở 100; thứ tự cố định theo `email` tăng dần, không nhận tham số `sort` (`AdminUserController.java:44-51`). Bộ lọc tùy chọn (WP-BE-07b, thêm): `q` (≤100 ký tự, chuỗi con không phân biệt hoa thường trên `email`/`fullName`; `%` `_` `\` là ký tự thường), `role` (`USER\|ORGANIZER\|ADMIN`), `status` (`ACTIVE\|LOCKED`); giá trị `role`/`status` sai hoặc `q` quá dài → `400`; không có bộ lọc thì hành vi cũ giữ nguyên |
 | `GET /api/user/admin/users/{id}` | 🔑 | chi tiết |
 | `PATCH /api/user/admin/users/{id}/status` | 🔑 | `{ "status": "ACTIVE" \| "LOCKED" }` |
 | `PATCH /api/user/admin/users/{id}/roles` | 🔑 | `{ "roles": ["USER","ORGANIZER"] }` — không rỗng, mỗi phần tử phải là `USER`, `ADMIN` hoặc `ORGANIZER` (khác → `400`). Có hiệu lực từ lần cấp token kế tiếp của người đó |
@@ -49,7 +49,7 @@ Base URL `http://localhost:8087` (container nghe trực tiếp ở 8087). Swagge
 | 423 | tài khoản `LOCKED` |
 | 429 | vượt rate limit (`register`, `password/forgot`, `email/verify/resend`) |
 
-Body lỗi dạng `{ "message": "...", "details": [...] }`.
+Body lỗi dạng `{ "message": "...", "details": [...] }` (`web/error/ErrorResponse.java`). **Khác** ticketing-platform (`{timestamp,status,error,message,code?}`): identity không có trường `code`/`status`; client phân nhánh theo HTTP status, hiển thị `message`/`details`.
 
 ## JWT
 
@@ -71,10 +71,10 @@ Qua outbox (`outbox_events`, relay `@Scheduled`, at-least-once):
 
 | Topic | Khi nào | Payload |
 |---|---|---|
-| `email-verification-requested` | đăng ký, hoặc resend | `{ eventId, email, fullName, token }` |
-| `password-reset-requested` | forgot password (email tồn tại) | `{ eventId, email, fullName, token }` |
+| `email-verification-requested` | đăng ký, hoặc resend | `{ eventId, email, fullName, token, tokenCiphertext }` |
+| `password-reset-requested` | forgot password (email tồn tại) | `{ eventId, email, fullName, token, tokenCiphertext }` |
 
-`token` là token **thô** dùng một lần (DB chỉ lưu hash); event là nơi duy nhất nó xuất hiện. Người tiêu thụ: module `notification` của `ticketing-platform` (xem [architecture.md](../architecture.md)). Tên topic là hợp đồng — không đổi nếu chưa phối hợp.
+`tokenCiphertext` là token một lần được niêm bằng AES-256-GCM (`TokenSealerPort`) trước khi vào outbox/Kafka; `token` (plaintext) **luôn `null`** trên sự kiện do phiên bản này phát, chỉ còn trong record để đọc sự kiện cũ còn trôi (`EmailVerificationRequestedEvent.java`, `PasswordResetRequestedEvent.java`). DB chỉ lưu hash của token. Khóa `NOTIFICATION_TOKEN_KEY` phải giống nhau ở identity-service và ticketing-platform; xem mô tả định dạng ở [ticketing-platform.md](ticketing-platform.md#kafka-nội-bộ). Người tiêu thụ: module `notification` của `ticketing-platform` (xem [architecture.md](../architecture.md#giao-tiếp-giữa-các-module-kafka--outbox)). Tên topic là hợp đồng — không đổi nếu chưa phối hợp.
 
 ## CORS
 

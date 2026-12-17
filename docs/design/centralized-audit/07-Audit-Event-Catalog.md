@@ -76,3 +76,6 @@ Full machine-readable list: `docs/qa/centralized-audit/audit-event-catalog.csv` 
 
 ## Per-action allowlists (before/after/metadata keys)
 Defined per catalog row at BATCH-12; examples: `ROLE_CHANGED`: before.roles, after.roles; `DEVICE_REVOKED`: before.status, after.status; `ADMISSION_*`: after.outcome, after.entry_no, metadata.record_id, metadata.request_fingerprint_prefix (first 8 hex only), never the QR payload or API key.
+
+## Delta BATCH-09 (TL-approved, 2026-12-17) — payload allowlist, không thêm action
+`RESERVATION_CREATED` và `RESERVATION_EXPIRED_OR_CANCELLED` có thêm khóa metadata tùy chọn `coupon_id` (UUID coupon; không bao giờ là mã). Catalog (46+ action, outcome, mức bắt buộc) không đổi; sự kiện cũ thiếu khóa vẫn hợp lệ. Nguồn: `backend/audit-contract/src/main/resources/contract/payload-allowlist.json`; test: `ReservationCouponIdContractTest`.

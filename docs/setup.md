@@ -209,6 +209,8 @@ curl -s localhost:8091/api/checkin/events/$EVENT/stats -H "$A"
 | `PaymentReconciliationJob` | 60 giây (`TICKETING_PAYMENT_RECONCILE_MS`), chỉ khi `vnpay` | hỏi VNPay cho payment `PENDING` quá 90 giây hoặc quá hạn; hoàn tiền các khoản `REFUND_REQUIRED` |
 | `OutboxCleanupJob`         | 1 giờ                                                       | xóa dòng outbox đã relay quá `TICKETING_OUTBOX_RETENTION_DAYS` ngày                             |
 
+Cờ tùy chọn cho chạy Hybrid/local cô lập (mặc định giữ nguyên hành vi; chưa được `docker-compose.yml` chuyển tiếp): `TICKETING_OUTBOX_RELAY_ENABLED`, `TICKETING_RESERVATION_EXPIRY_ENABLED` (chỉ tắt vòng quét hết hạn, không tắt đối soát thanh toán), `TICKETING_WAITLIST_ENABLED` (đều `true`); group id consumer `KAFKA_CONSUMER_GROUP_CATALOG` / `_CHECKIN` / `_NOTIFICATION` (mặc định `ticketing-platform-catalog` / `-checkin` / `-notification`).
+
 ### Khóa ký QR (quan trọng nhất)
 
 - Mất hoặc sinh lại khóa ⇒ **mọi QR đã phát thành `INVALID_SIGNATURE`**, không có cách phát lại ngầm. Khóa nằm ở volume `ticketing-platform-keys` (`/app/keys/ticket_signing_key.pem`).
