@@ -1,10 +1,10 @@
 # 22 - Virtual Scanner Lab (Dev/QA tool)
 
-`tools/scanner-lab/scanner-lab.mjs` (Node >= 20, no dependency). It sends real authenticated HTTP requests - ORGANIZER/ADMIN/holder logins against Identity, device registration and `POST /api/checkin` with **separately registered devices**. There is **no simulation endpoint** in the product and none was added.
+`scripts/scanner-lab/scanner-lab.mjs` (Node >= 20, no dependency). It sends real authenticated HTTP requests - ORGANIZER/ADMIN/holder logins against Identity, device registration and `POST /api/checkin` with **separately registered devices**. There is **no simulation endpoint** in the product and none was added.
 
 ```
-node tools/scanner-lab/scanner-lab.mjs                 # dry run: prints the bounded plan, sends nothing
-node tools/scanner-lab/scanner-lab.mjs --apply [--devices 10] [--tickets 40] [--concurrency 20] [--scenarios all|single,replay,...] [--out file]
+node scripts/scanner-lab/scanner-lab.mjs                 # dry run: prints the bounded plan, sends nothing
+node scripts/scanner-lab/scanner-lab.mjs --apply [--devices 10] [--tickets 40] [--concurrency 20] [--scenarios all|single,replay,...] [--out file]
 ```
 Bounds: devices 2..50, tickets 4..200, concurrency 1..50. Fixtures are dedicated events named `LAB-B07-<timestamp> main|other|cancelled` (guest tickets held by seeded verified USER accounts; a QR is only ever shown to its holder, so the lab fetches each QR as that holder). Passwords come from the ignored `.env`; keys/tokens/QR payloads are never printed or written.
 

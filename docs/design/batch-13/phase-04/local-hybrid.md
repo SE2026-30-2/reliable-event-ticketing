@@ -10,7 +10,7 @@ The Owner sees the NEW React UI (Vite from `frontend/` source) against a backend
 browser -> Vite :58273 --/api/user--> identity-service  :58287 --> DB identity_service_lh   \
                        --/api------> ticketing-platform :58291 --> DB ticketing_platform_lh  } inside the EXISTING postgres container (5436)
                                          |  Kafka SASL localhost:9092 (EXISTING broker): topics lh.*, groups ticketing-platform-lh-*
-                       mail sink 127.0.0.1:58625 (MAIL_MODE=CAPTURE, .eml files in output/dev-mail)
+                       mail sink 127.0.0.1:58625 (MAIL_MODE=CAPTURE, .eml files in .local/dev-mail)
 Reused as-is: postgres container, broker container, RustFS object storage (Dev app key).  Not used: audit-service, nginx frontend, VNPay.
 ```
 
@@ -35,7 +35,7 @@ Prerequisites: Dev stack is up (containers `postgres` and `broker` running), rep
 1. `.\scripts\local-hybrid\start.ps1 -DryRun` - prints the plan; shows `BLOCKED` until section 5 is filled.
 2. `.\scripts\local-hybrid\start.ps1 -Build` (first time; later runs reuse `target/*.jar`; `-Build` runs `mvnw -pl ticketing-platform,identity-service -am package -DskipTests`). Creates DBs/roles, topics/ACLs, starts mail sink, identity, ticketing, Vite.
 3. `.\scripts\local-hybrid\seed.ps1 -Mode apply` then `-Mode validate`.
-4. Open `http://localhost:58273`. Accounts: `admin@ticketing.local` (dev-seed admin of the isolated DB), `organizer.lh@example.test` (ORGANIZER), `user.lh@example.test` (USER). Passwords: `SEED_*_PASSWORD` from `.env` (ADMIN: the public dev-seed value unless `SEED_ADMIN_PASSWORD` is set). Verification / reset mails land as `.eml` in `output/dev-mail`.
+4. Open `http://localhost:58273`. Accounts: `admin@ticketing.local` (dev-seed admin of the isolated DB), `organizer.lh@example.test` (ORGANIZER), `user.lh@example.test` (USER). Passwords: `SEED_*_PASSWORD` from `.env` (ADMIN: the public dev-seed value unless `SEED_ADMIN_PASSWORD` is set). Verification / reset mails land as `.eml` in `.local/dev-mail`.
 5. Daily: `stop.ps1` / `start.ps1` (data and topics persist). `status.ps1` any time.
 6. Finished: `.\scripts\local-hybrid\stop.ps1 -Teardown -DryRun`, review, then `stop.ps1 -Teardown`.
 
@@ -85,7 +85,7 @@ Also verify (read-only) once WP-BE-A lands that every `@KafkaListener` takes its
 
 ## 7. Teardown (removes only what was created)
 
-`stop.ps1 -Teardown`: stop PIDs; drop the two `_lh` databases and two roles; delete `lh.*` topics, `ticketing-platform-lh-*` groups and the prefixed ACLs; delete `%TEMP%\local-hybrid`. Not removed by design: `.eml` files in `output/dev-mail` (git-ignored). Dev data, volumes and images are never touched; no `docker ... prune`.
+`stop.ps1 -Teardown`: stop PIDs; drop the two `_lh` databases and two roles; delete `lh.*` topics, `ticketing-platform-lh-*` groups and the prefixed ACLs; delete `%TEMP%\local-hybrid`. Not removed by design: `.eml` files in `.local/dev-mail` (git-ignored). Dev data, volumes and images are never touched; no `docker ... prune`.
 
 ## 8. Risks and open points
 

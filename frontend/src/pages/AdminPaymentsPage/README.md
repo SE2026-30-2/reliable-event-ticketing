@@ -6,7 +6,7 @@
 - Gọi trực tiếp ticketing-platform (`VITE_TICKETING_SERVICE_URL`, mặc định port 8091), Bearer access token.
 - Tra cứu toàn hệ thống `GET /api/admin/payments/by-reservation/:id` hoặc `GET /api/admin/payments/:paymentId`; hoàn tiền `POST /api/payment/requests/:id/refund`, không gửi body. Kiểm tra UUID và mã trong phản hồi trước khi cho hoàn tiền.
 - Chỉ hoàn toàn bộ giao dịch `COMPLETED` của `VNPAY`, số tiền > 0. Modal xác nhận, khóa gửi trùng và đóng modal khi đang gửi. Chỉ cập nhật `REFUNDED` sau phản hồi xác nhận đúng giao dịch từ server. Nếu lỗi hoặc phản hồi không xác nhận, buộc tra cứu lại trước khi thử tiếp.
-- Đơn vị `amountCents` chia 100 để hiển thị VND, đúng architecture.md. Không gọi PATCH trạng thái vé để giả lập hoàn tiền: Backend gọi VNPay và phát `payment-refunded` qua outbox/Kafka; catalog cập nhật vé bất đồng bộ.
+- Đơn vị `amountCents` chia 100 để hiển thị VND, đúng system/overview.md. Không gọi PATCH trạng thái vé để giả lập hoàn tiền: Backend gọi VNPay và phát `payment-refunded` qua outbox/Kafka; catalog cập nhật vé bất đồng bộ.
 
 ## Giới hạn hợp đồng Backend hiện có
 

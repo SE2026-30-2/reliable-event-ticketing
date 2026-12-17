@@ -2,9 +2,9 @@
 
 > Bản này thay thế README cũ (liệt kê `/api/auth/*`, `/api/events*`, `/api/tickets/*` — **không tồn tại**). Danh sách dưới đây được đối chiếu với các `@*Mapping` của controller (BATCH-13 CP-02, 2026-12-17). Chi tiết request/response:
 > - Ticketing: [ticketing-platform.md](ticketing-platform.md)
-> - Identity: [identily-service.md](identily-service.md) (tên tệp giữ nguyên để không phá liên kết)
+> - Identity: [identity-service.md](identity-service.md)
 >
-> Trạng thái triển khai: một số route thuộc BATCH-09/10/11 có trong mã nhưng **chưa có trên Development** cho tới khi Development Upgrade V27–V29 hoàn tất. Xem `docs/design/batch-13/coordination/backend-capability-matrix.md`.
+> Audit API có trang riêng: [audit-service.md](audit-service.md). Frontend web soát vé offline qua `/api/checkin/offline/*`; `/api/checkin/batch` dành cho app mobile.
 
 Ký hiệu: 🔓 công khai · 👤 đăng nhập · ✉ email đã xác minh · 🧑‍💼 ORGANIZER của sự kiện hoặc ADMIN · 🛡 ADMIN · 📟 `X-Device-Key`.
 
@@ -15,7 +15,7 @@ Nội bộ (không dùng từ client): `POST /internal/v1/authority/check`, `/in
 ## Ticketing Platform (cổng 8091)
 - **Sự kiện:** 🔓 `GET /api/event`, `GET /api/event/{id}` · 🧑‍💼 `POST /api/event`, `PATCH /api/event/{id}`, `GET /api/manage/events` · ảnh: 🔓 `GET /api/event-images/{id}`, 🧑‍💼 `POST /api/manage/event-images`.
 - **Loại vé & giá:** 🔓 `GET /api/event/{id}/ticket-types`, 🧑‍💼 `POST /api/event/{id}/ticket-types`, 🔓 `GET /api/ticket-types/{id}/quote`.
-- **Coupon:** 🧑‍💼 `POST|GET /api/manage/events/{id}/coupons`, `PATCH …/{couponId}`.
+- **Coupon:** 🧑‍💼 `POST|GET /api/manage/events/{id}/coupons`, `PATCH /api/manage/events/{id}/coupons/{couponId}`.
 - **Đặt chỗ & vé:** ✉ `POST /api/ticket-types/{id}/reservations` · 👤 `GET /api/reservations/{id}`, `POST /api/reservations/{id}/cancel`, `GET /api/my/tickets`, `GET /api/ticket/{id}`, `POST /api/ticket/{id}/resend|transfer` · 🧑‍💼 `PATCH /api/ticket/{id}/status`, `GET /api/event/{id}/tickets`, `POST /api/manage/events/{id}/guests`.
 - **Waitlist:** ✉ `POST /api/ticket-types/{id}/waitlist` · 👤 `GET /api/my/waitlist`, `DELETE /api/waitlist/{entryId}`.
 - **Thanh toán:** 👤 `GET /api/payment/capabilities`, `GET /api/payment/requests/by-reservation/{id}`, `POST /api/payment/vnpay/sync/{txnRef}` · ✉ `POST /api/payment/requests` · 🔓 `GET /api/payment/vnpay/ipn` (nhà cung cấp) · 🛡 `POST /api/payment/requests/{id}/refund`.

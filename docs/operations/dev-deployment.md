@@ -12,7 +12,7 @@ Docker Engine + Docker Compose v2.24+ (cần `!override`/`!reset` cho cấu hìn
 4. Máy đã có dữ liệu (volume sẵn có): sao `docker/dev/compose.local.example.yml` thành `docker/dev/compose.local.yml` (git-ignored) và điền tên volume/tag image hiện có. Bản cài mới **không** cần file này.
 
 ## 3. Build (từ snapshot đóng băng, không từ cây làm việc đang thay đổi)
-`scripts/audit-cutover/dev-build.sh <thư-mục-snapshot> <tag>` tạo `identity-service:<tag>`, `ticketing-platform:<tag>`, `audit-service:<tag>`, frontend `:<tag>` (không bao giờ ghi đè `:local`). Cây thay đổi (BATCH-08) **không** được dùng để build image Dev. Cài mới nhanh nhất: `docker compose up -d --build` ở thư mục snapshot đã chấp nhận.
+`scripts/audit-cutover/dev-build.sh <thư-mục-snapshot> <tag>` tạo `identity-service:<tag>`, `ticketing-platform:<tag>`, `audit-service:<tag>`, frontend `:<tag>` (không bao giờ ghi đè `:local`). Cài mới nhanh nhất: `docker compose up -d --build` ở thư mục snapshot đã chấp nhận.
 
 ## 4. Khởi động — một quy trình duy nhất
 ```
@@ -47,5 +47,8 @@ Importer lịch sử (đã hoàn tất AUTH-5): `scripts/audit-cutover/auth4-dry
 ## 9. Dọn dẹp triển khai cũ
 Chỉ sau khi Owner cho phép từng nhóm. Phân loại đầy đủ: `docs/design/centralized-audit/phase13-infra-cleanup-report-vi.md` §6. Không xoá khi chưa có phê duyệt: container PostgreSQL cũ, volume PG cũ, image `*:pre-auth3`, backup.
 
-## 10. Điều kiện tiên quyết triển khai BATCH-08 (chưa áp dụng cho Dev)
-Chỉ khi có ủy quyền: backup ticketing → build image từ snapshot BATCH-08 đã chấp nhận (`dev-build.sh`) → khoá ký bundle RS256 riêng, ngoài git, mount read-only (`TICKETING_CHECKIN_OFFLINE_BUNDLE_SIGNING_KEY_PATH`, `TICKETING_CHECKIN_OFFLINE_BUNDLE_KEY_ID`, tuỳ chọn `…_RETIRING_KEYS`, `…_TTL_SECONDS`) → bật `TICKETING_CHECKIN_OFFLINE_AUDIT_ENABLED` → Flyway ticketing áp dụng V24–V26 khi khởi động. Chi tiết: `docs/design/batch-08/41-Deployment-Preparation-V24-V26.md`; delta cấu hình: báo cáo INFRA-CLEANUP §8. Dùng `docker/qa/compose.b08.yml` cho kiểm thử cô lập.
+## 10. Soát vé offline và nâng phiên bản
+
+- Offline cần khóa ký bundle RS256 riêng, nằm ngoài git, mount chỉ đọc: `TICKETING_CHECKIN_OFFLINE_BUNDLE_SIGNING_KEY_PATH`, `TICKETING_CHECKIN_OFFLINE_BUNDLE_KEY_ID` (tùy chọn `…_RETIRING_KEYS`, `…_TTL_SECONDS`). Cách tạo khóa: `docs/setup.md` mục "Soát vé offline".
+- Trước khi nâng phiên bản: backup cả ba database và kiểm tra khôi phục được; Flyway áp dụng migration mới khi service khởi động và không có đường lùi ngoài khôi phục backup.
+- Dùng `docker/qa/compose.b08.yml`, `compose.b09.yml` cho kiểm thử cô lập.

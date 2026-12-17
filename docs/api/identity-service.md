@@ -74,7 +74,7 @@ Qua outbox (`outbox_events`, relay `@Scheduled`, at-least-once):
 | `email-verification-requested` | đăng ký, hoặc resend | `{ eventId, email, fullName, token, tokenCiphertext }` |
 | `password-reset-requested` | forgot password (email tồn tại) | `{ eventId, email, fullName, token, tokenCiphertext }` |
 
-`tokenCiphertext` là token một lần được niêm bằng AES-256-GCM (`TokenSealerPort`) trước khi vào outbox/Kafka; `token` (plaintext) **luôn `null`** trên sự kiện do phiên bản này phát, chỉ còn trong record để đọc sự kiện cũ còn trôi (`EmailVerificationRequestedEvent.java`, `PasswordResetRequestedEvent.java`). DB chỉ lưu hash của token. Khóa `NOTIFICATION_TOKEN_KEY` phải giống nhau ở identity-service và ticketing-platform; xem mô tả định dạng ở [ticketing-platform.md](ticketing-platform.md#kafka-nội-bộ). Người tiêu thụ: module `notification` của `ticketing-platform` (xem [architecture.md](../architecture.md#giao-tiếp-giữa-các-module-kafka--outbox)). Tên topic là hợp đồng — không đổi nếu chưa phối hợp.
+`tokenCiphertext` là token một lần được niêm bằng AES-256-GCM (`TokenSealerPort`) trước khi vào outbox/Kafka; `token` (plaintext) **luôn `null`** trên sự kiện do phiên bản này phát, chỉ còn trong record để đọc sự kiện cũ còn trôi (`EmailVerificationRequestedEvent.java`, `PasswordResetRequestedEvent.java`). DB chỉ lưu hash của token. Khóa `NOTIFICATION_TOKEN_KEY` phải giống nhau ở identity-service và ticketing-platform; xem mô tả định dạng ở [ticketing-platform.md](ticketing-platform.md#kafka-nội-bộ). Người tiêu thụ: module `notification` của `ticketing-platform` (xem [architecture.md](../system/overview.md#giao-tiếp-giữa-các-module-kafka--outbox)). Tên topic là hợp đồng — không đổi nếu chưa phối hợp.
 
 ## CORS
 

@@ -1,6 +1,6 @@
 # Reliable Event Ticketing - Chạy local và vận hành
 
-> **Triển khai Development chính thức (đa dịch vụ, Kafka SASL/SCRAM, 3 database):** xem `docs/dev-deployment.md` — dùng `scripts/audit-cutover/dev-compose.sh`. Tài liệu này là hướng dẫn chạy nhanh trên máy cá nhân; đừng dùng `docker compose down -v` trên môi trường đã có dữ liệu.
+> **Triển khai Development chính thức (đa dịch vụ, Kafka SASL/SCRAM, 3 database):** xem `docs/operations/dev-deployment.md` — dùng `scripts/audit-cutover/dev-compose.sh`. Tài liệu này là hướng dẫn chạy nhanh trên máy cá nhân; đừng dùng `docker compose down -v` trên môi trường đã có dữ liệu.
 
 
 ## Docker PostgreSQL migration
@@ -20,9 +20,21 @@ Cần file `.env` (không nằm trong git): Compose từ chối chạy nếu thi
 
 ```bash
 cp .env.example .env     # rồi sửa mật khẩu; bản mẫu đã bật chế độ demo (xem bảng dưới)
+openssl rand -base64 32  # dán kết quả vào NOTIFICATION_TOKEN_KEY trong .env (bắt buộc)
 
 docker compose up -d --build
 docker compose ps        # đợi tất cả (healthy), app mất ~40s
+```
+
+`.env` đã có từ trước thì so lại với `.env.example` và bổ sung biến mới. Muốn tải ảnh sự kiện lên, chạy một lần `./scripts/object-storage/provision.ps1` (PowerShell).
+
+### Nâng cấp từ bản cũ (lỗi Flyway phiên bản 27)
+
+`V27` trên bản cũ là `account_email_deliveries`, nay là `notification_deliveries`. Database đã chạy bản cũ sẽ khiến `ticketing-platform` báo lệch checksum và không khởi động. Gỡ dòng lịch sử cũ (dữ liệu sự kiện, vé, thanh toán không bị đụng tới; bảng gỡ chỉ chứa mã sự kiện đã gửi email):
+
+```bash
+docker compose exec postgres psql -U postgres -d ticketing_platform -c "DELETE FROM flyway_schema_history WHERE version = '27' AND script = 'V27__account_email_deliveries.sql'; DROP TABLE IF EXISTS account_email_deliveries;"
+docker compose up -d --build ticketing-platform
 ```
 
 Frontend cũng có thể chạy riêng để phát triển:
@@ -38,16 +50,16 @@ Dừng: `docker compose down` (thêm `-v` sẽ xóa volume DB và khóa ký). Đ
 
 ## Bảng port
 
-| Thành phần                      | Host port                                | Ghi chú                                                                          |
-| ------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------- |
-| Frontend (Vite dev)             | 5173                                     |                                                                                  |
-| `ticketing-platform`            | 8091                                     | container nghe 8080 (`SERVER_PORT`), map `8091:8080`; Swagger `/swagger-ui.html` |
-| `identity-service`              | 8087                                     | Swagger `/swagger-ui.html`                                                       |
-| Kafka UI                        | 8086                                     | chỉ bind loopback                                                                |
-| Kafka broker                    | 9092 (host) / 29092 (trong mạng compose) | loopback                                                                         |
-| Zookeeper                       | 2181                                     | loopback                                                                         |
-| PostgreSQL `ticketing_platform` | 5436                                     | loopback, user `ticketing_app`                                                   |
-| PostgreSQL `identity_service`   | 5436                                     | loopback, user `identity_app`                                                    |
+| Thành phần | Host port | Ghi chú |
+|---|---|---|
+| Frontend (NGINX; hoặc Vite dev) | 5173 | proxy `/api/*` tới ba service |
+| `ticketing-platform` | 8091 | container nghe 8080; Swagger `/swagger-ui.html` |
+| `identity-service` | 8087 | Swagger `/swagger-ui.html` |
+| Kafka UI | 8086 | chỉ 127.0.0.1 |
+| Kafka broker | 9092 (host), 29092 (trong compose) | chỉ 127.0.0.1, cần SASL |
+| PostgreSQL (3 database) | 5436 | chỉ 127.0.0.1 |
+| Object storage | 9000, 9001 | chỉ 127.0.0.1 |
+| `audit-service`, ZooKeeper, cổng quản lý | không publish | |
 
 ## Biến môi trường
 
@@ -63,7 +75,7 @@ Compose đã đặt sẵn giá trị đúng cho mạng nội bộ; dưới đây
 | `TICKETING_QR_REQUIRE_EXISTING_KEY`                                                | `false`                                                                 | `true` = không tự sinh khóa mới khi thiếu file (bật sau lần khởi động đầu, vì đổi khóa vô hiệu mọi QR đã phát)                                                                                                                            |
 | `TICKETING_RESERVATION_EXPIRY_MINUTES`                                             | `10`                                                                    | thời gian giữ chỗ chưa thanh toán                                                                                                                                                                                                         |
 | `TICKETING_PAYMENT_SUCCESS_RATE`                                                   | `0.9`                                                                   | tỉ lệ thành công của mock gateway khi không `forceOutcome`                                                                                                                                                                                |
-| `TICKETING_REQUIRE_VERIFIED_EMAIL`                                                 | `true`                                                                  | đặt chỗ/danh sách chờ cần email đã xác minh (claim `email_verified`). `.env.example` đặt `false` để demo không cần SMTP; **để `true` ở môi trường thật**                                                                                  |
+| `TICKETING_REQUIRE_VERIFIED_EMAIL`                                                 | `true`                                                                  | đặt chỗ/danh sách chờ cần email đã xác minh (claim `email_verified`). `.env.example` đặt `true`; chỉ tắt trên máy cá nhân                                                                                  |
 | `TICKETING_TRANSFER_MAX` / `TICKETING_TRANSFER_CUTOFF_MINUTES`                     | `2` / `60`                                                              | số lần một vé được chuyển nhượng (0 = tắt) / đóng chuyển nhượng trước giờ bắt đầu                                                                                                                                                         |
 | `TICKETING_WAITLIST_INTERVAL_MS`                                                   | `30000`                                                                 | chu kỳ job cấp quota cho danh sách chờ                                                                                                                                                                                                    |
 | `TICKETING_PAYMENT_PROVIDER` (đã bỏ khỏi `.env`) | `mock` | Không cần đặt nữa; chỉ còn là giá trị dự phòng tương thích nếu ai đó vẫn đặt. Thứ tự ưu tiên: biến `TICKETING_PAYMENT_*` tường minh > biến này > mặc định (MOCK bật, VNPay tắt) |
@@ -74,7 +86,7 @@ Compose đã đặt sẵn giá trị đúng cho mạng nội bộ; dưới đây
 | `VNPAY_RETURN_URL`                                                                 | rỗng                                                                    | trang frontend người mua được đưa về, vd `http://localhost:5173/payment/result`                                                                                                                                                           |
 | `VNPAY_PAY_URL`, `VNPAY_API_URL`                                                   | URL sandbox                                                             | đổi sang URL production khi chạy thật                                                                                                                                                                                                     |
 | `TICKETING_PAYMENT_RECONCILE_MS`                                                   | `60000`                                                                 | chu kỳ job đối soát thanh toán VNPay                                                                                                                                                                                                      |
-| `TICKETING_PAYMENT_ALLOW_FORCE_OUTCOME`                                            | `false`                                                                 | cho phép client ép kết quả thanh toán (chỉ để demo; `.env.example` bật `true`). Khi `false`, gửi `forceOutcome` bị `400`                                                                                                                  |
+| `TICKETING_PAYMENT_ALLOW_FORCE_OUTCOME`                                            | `false`                                                                 | cho phép client ép kết quả thanh toán (chỉ để demo). Khi `false`, gửi `forceOutcome` bị `400`                                                                                                                  |
 | `TICKETING_RESERVATION_MAX_ACTIVE_PER_EMAIL`                                       | `10`                                                                    | số vé tối đa một **tài khoản** được giữ `RESERVED` cùng lúc (vượt → `429`)                                                                                                                                                                |
 | `TICKETING_RATE_LIMIT_RESERVATIONS` / `_PAYMENTS` / `_RESENDS` / `_WINDOW_SECONDS` | `10` / `20` / `5` / `60`                                                | giới hạn theo IP cho `POST …/reservations`, `POST /api/payment/requests`, `POST /api/ticket/{id}/resend`. Chuyển nhượng (5) và danh sách chờ (10) chỉnh bằng property `ticketing.rate-limit.transfers-per-window` / `waitlist-per-window` |
 | `TICKETING_RATE_LIMIT_TRUST_FORWARDED_FOR`                                         | `false`                                                                 | `true` **chỉ** khi sau reverse proxy luôn ghi đè `X-Forwarded-For`; ngược lại client tự bịa IP để né giới hạn                                                                                                                             |
@@ -93,7 +105,7 @@ Frontend (`frontend/.env`): `VITE_USER_SERVICE_URL` (mặc định `http://local
 
 1. Đăng ký merchant sandbox tại `sandbox.vnpayment.vn/devreg` — VNPay gửi email chứa `TmnCode` và `HashSecret` (đây là thông tin của riêng bạn; hệ thống **không** kèm sẵn).
 2. `.env`: `TICKETING_PAYMENT_VNPAY_ENABLED=true`, `TICKETING_PAYMENT_VNPAY_INITIATION_ENABLED=true`, `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_RETURN_URL=http://localhost:5173/payment/result`. Khởi động lại `ticketing-platform`.
-2b. **Truststore JVM (nếu `querydr` báo `PKIX path building failed`)**: JDK cũ thiếu root Sectigo R46 mà `sandbox.vnpayment.vn` (ZeroSSL) dùng. Chạy `scripts/create-ticketing-truststore.ps1` (có kiểm tra fingerprint; tái lập được, không commit file kết quả) để tạo `output/local-runtime/ticketing-truststore.jks` = bản sao `cacerts` của JDK + root công khai `Sectigo Public Server Authentication Root R46` (SHA-256 `7BB647A6…F25A06`, xuất từ kho chứng chỉ Windows, kiểm tra fingerprint). `scripts/start-local.ps1` tự thêm `-Djavax.net.ssl.trustStore` khi file tồn tại (file nằm trong thư mục git-ignored, chỉ chứa chứng chỉ công khai). Không bao giờ tắt kiểm tra TLS; cách khác là nâng JDK.
+2b. **Truststore JVM (nếu `querydr` báo `PKIX path building failed`)**: JDK cũ thiếu root Sectigo R46 mà `sandbox.vnpayment.vn` (ZeroSSL) dùng. Chạy `scripts/create-ticketing-truststore.ps1` (có kiểm tra fingerprint; tái lập được, không commit file kết quả) để tạo `.local/runtime/ticketing-truststore.jks` = bản sao `cacerts` của JDK + root công khai `Sectigo Public Server Authentication Root R46` (SHA-256 `7BB647A6…F25A06`, xuất từ kho chứng chỉ Windows, kiểm tra fingerprint). `scripts/start-local.ps1` tự thêm `-Djavax.net.ssl.trustStore` khi file tồn tại (file nằm trong thư mục git-ignored, chỉ chứa chứng chỉ công khai). Không bao giờ tắt kiểm tra TLS; cách khác là nâng JDK.
 3. **IPN cần URL công khai**: VNPay không gọi được `localhost`. Chạy `ngrok http 8091` rồi đăng ký `https://<id>.ngrok-free.app/api/payment/vnpay/ipn` trong cổng merchant (mục cấu hình IPN). Không có IPN vẫn chạy được: khi người mua quay về `/payment/result` và job đối soát (60s) sẽ hỏi lại VNPay bằng `querydr`.
 4. Thẻ test của sandbox: ngân hàng **NCB**, số thẻ `9704198526191432198`, tên `NGUYEN VAN A`, ngày phát hành `07/15`, OTP `123456` (theo tài liệu VNPay; có thể thay đổi, xem trang demo của họ).
 5. Giá vé nhập theo **1/100 đồng** (vé 50.000 ₫ → `priceCents: 5000000`); sandbox giới hạn mỗi giao dịch tối thiểu 5.000 ₫ và dưới 1 tỉ ₫.
@@ -102,16 +114,9 @@ Mã hóa chữ ký (HMAC-SHA512) được kiểm thử bằng giá trị tính �
 
 ## Chạy app ngoài Docker (hot reload)
 
-Giữ hạ tầng trong compose, chạy app bằng Maven. Mật khẩu DB không còn mặc định trong code nên phải nạp từ `.env`:
+Kafka yêu cầu SASL và database tách role, nên đừng tự ghép lệnh. Dùng bộ script cho Windows trong `scripts/local-hybrid/`: `start.ps1` (hạ tầng trong Docker, app chạy từ mã nguồn), `status.ps1`, `seed.ps1`, `stop.ps1`.
 
-```bash
-docker compose up -d postgres zookeeper broker
-set -a; source .env; set +a
-(cd backend/identity-service && SPRING_DATASOURCE_PASSWORD=$IDENTITY_DB_PASSWORD SPRING_FLYWAY_LOCATIONS=$IDENTITY_SERVICE_FLYWAY_LOCATIONS ./mvnw spring-boot:run)   # :8087
-(cd backend/ticketing-platform && SPRING_DATASOURCE_PASSWORD=$TICKETING_DB_PASSWORD TICKETING_PAYMENT_ALLOW_FORCE_OUTCOME=$TICKETING_PAYMENT_ALLOW_FORCE_OUTCOME ./mvnw spring-boot:run)   # :8091
-```
-
-Lần đầu `ticketing-platform` tự sinh khóa ký tại `./keys/ticket_signing_key.pem` (thư mục này bị `.gitignore`).
+Riêng frontend: `cd frontend && npm ci && npm run dev`, đặt `VITE_USER_SERVICE_URL` và `VITE_TICKETING_SERVICE_URL` cho đúng backend.
 
 ## Tài khoản mặc định
 
@@ -139,26 +144,38 @@ Tài khoản ORGANIZER chỉ thấy và quản lý sự kiện **do chính mình
    ```
 3. Đăng nhập lại để JWT mới mang role `ADMIN`. Các ADMIN sau đó cấp bằng `PATCH /api/user/admin/users/{id}/roles`.
 
-## Cấu hình email (SMTP)
+## Soát vé offline
 
-Email dùng cho: xác minh tài khoản và đặt lại mật khẩu (identity-service), vé kèm QR, thông báo vé bị hủy/hoàn/chuyển nhượng, và lời mời từ danh sách chờ (ticketing-platform). Điền vào `.env` rồi chạy `docker compose up -d identity-service ticketing-platform`:
+Màn soát vé web chỉ chạy được khi mất mạng nếu máy chủ có khóa ký gói offline (RSA ≥ 2048, khác khóa QR). Tạo một lần sau khi stack đã chạy:
 
-```text
-MAIL_HOST=smtp.example.com
-MAIL_PORT=587
-MAIL_USERNAME=...
-MAIL_PASSWORD=...
-MAIL_FROM=no-reply@ten-mien-cua-ban.vn   # phải là sender/domain đã xác minh với nhà cung cấp
+```bash
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out bundle-key.pem
+docker cp bundle-key.pem ticketing-platform:/app/keys/bundle-key.pem
+rm bundle-key.pem      # khóa nằm trong volume ticketing-platform-keys, không để lại trong repo
 ```
 
-- Để thử: Mailtrap sandbox (thư không tới hộp thư thật, xem trong web của họ). Để gửi thật: Gmail (dùng App Password, cần bật xác thực hai bước), SendGrid, Brevo, SES…
-- Gửi lỗi **không làm hỏng luồng nghiệp vụ**: app chỉ ghi log (`docker compose logs ticketing-platform | grep -i email`) và không thử lại.
-- Link trong email dùng `FRONTEND_BASE_URL` — đổi sang domain thật khi triển khai.
-- Khi SMTP đã chạy, đặt `TICKETING_REQUIRE_VERIFIED_EMAIL=true` để bắt buộc xác minh email trước khi mua.
+Thêm vào `.env`, rồi `docker compose up -d ticketing-platform`:
+
+```text
+TICKETING_CHECKIN_OFFLINE_BUNDLE_SIGNING_KEY_PATH=/app/keys/bundle-key.pem
+TICKETING_CHECKIN_OFFLINE_BUNDLE_KEY_ID=local-bundle-1
+```
+
+Sau đó ADMIN tạo và kích hoạt quyền offline cho thiết bị ở trang *Quyền offline*.
+
+## Cấu hình email
+
+Chỉ `ticketing-platform` gửi email, qua hàng đợi bền vững có thử lại. Mặc định `MAIL_MODE=CAPTURE`: app chỉ chấp nhận máy chủ thử (localhost, Mailpit, Mailhog, Mailtrap sandbox) và từ chối khởi động nếu khác.
+
+- Hộp thư giả trên máy: `node backend/ticketing-platform/scripts/dev-mail-capture.mjs`.
+- Gửi thật cần `MAIL_MODE=SMTP`, danh sách `MAIL_RECIPIENT_ALLOWLIST` và được chủ dự án cho phép. Các biến và hạn mức ghi trong `.env.example`.
+- Link trong email dùng `FRONTEND_BASE_URL`.
+
+Chưa đọc được email xác minh thì đặt `TICKETING_REQUIRE_VERIFIED_EMAIL=false` trong `.env` máy mình (mẫu để `true`).
 
 ## Kiểm tra nhanh luồng đầy đủ bằng curl
 
-Kịch bản dưới đây dùng người mua mới đăng ký, nên cần `TICKETING_REQUIRE_VERIFIED_EMAIL=false` (mặc định của `.env.example`); nếu để `true` thì đặt chỗ trả `403` cho tới khi email được xác minh.
+Kịch bản dưới đây dùng người mua mới đăng ký: cần đặt `TICKETING_REQUIRE_VERIFIED_EMAIL=false` và `TICKETING_PAYMENT_ALLOW_FORCE_OUTCOME=true` trong `.env` (mẫu để ngược lại), nếu không sẽ gặp `403`/`400`. Chỉ làm trên máy cá nhân.
 
 ```bash
 TOKEN=$(curl -s -X POST localhost:8087/api/user/login -H 'Content-Type: application/json' \
@@ -184,7 +201,7 @@ RID=$(echo "$RES" | python3 -c 'import sys,json;print(json.load(sys.stdin)["rese
 TID=$(echo "$RES" | python3 -c 'import sys,json;print(json.load(sys.stdin)["tickets"][0]["ticketId"])')
 
 curl -s -X POST localhost:8091/api/payment/requests -H "$B" -H "$J" \
-  -d "{\"reservationId\":\"$RID\",\"forceOutcome\":\"COMPLETED\"}"   # forceOutcome cần TICKETING_PAYMENT_ALLOW_FORCE_OUTCOME=true (đã bật trong .env.example)
+  -d "{\"reservationId\":\"$RID\",\"forceOutcome\":\"COMPLETED\"}"   # forceOutcome cần TICKETING_PAYMENT_ALLOW_FORCE_OUTCOME=true 
 sleep 2
 QR=$(curl -s localhost:8091/api/ticket/$TID -H "$B" | python3 -c 'import sys,json;print(json.load(sys.stdin)["qrPayload"])')   # status ISSUED
 
@@ -246,26 +263,13 @@ Cờ tùy chọn cho chạy Hybrid/local cô lập (mặc định giữ nguyên 
 
 ## Kiểm thử
 
-```bash
-cd backend/ticketing-platform
-./mvnw test -Dtest='!*IT'                       # unit + context smoke (H2, không cần Docker)
-./mvnw test -Dtest='*IT'                        # Docker, Postgres + Kafka thật: CheckinRecordConcurrencyIT, ReservationPaymentFlowIT, VnpayPaymentFlowIT, LifecycleIT
-cd ../identity-service && ./mvnw test
-cd ../../frontend && npm ci
-npm run lint
-npm run test:unit                               # Node.js test runner
-npm run build                                   # Vite production build
-```
-
-Test `*IT` cố ý không nằm trong luồng Maven mặc định/CI (cần Docker đáng tin cậy); chạy theo yêu cầu bằng `-Dtest=`.
-GitHub Actions chạy unit/smoke tests cho cả hai backend, lint/unit/build cho frontend, đồng thời dựng toàn bộ Compose stack và kiểm tra health/API cơ bản.
+Xem [qa/testing.md](qa/testing.md).
 
 ## Troubleshooting
 
 | Triệu chứng                                                                  | Nguyên nhân / cách xử lý                                                                                                                               |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
 | `release version 21 not supported` khi build                                 | chỉ có JRE; cài/đặt `JAVA_HOME` tới JDK 21                                                                                                             |
-| `docker compose up --build` báo không thấy jar                               | chưa chạy `./mvnw package` cho app đó                                                                                                                  |
 | `ticketing-platform` mãi không healthy                                       | cần `identity-service`, Postgres và broker healthy trước; xem `docker compose logs ticketing-platform`                                                 |
 | Vé kẹt ở `RESERVED` sau khi thanh toán                                       | listener Kafka chưa nhận: kiểm tra broker, topic `payment-completed` trong Kafka UI (:8086) và DLT `*.DLT`                                             |
 | `docker compose up` báo thiếu `TICKETING_DB_PASSWORD`/`IDENTITY_DB_PASSWORD` | chưa có `.env`: `cp .env.example .env`                                                                                                                 |

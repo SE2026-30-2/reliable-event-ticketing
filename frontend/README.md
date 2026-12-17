@@ -1,76 +1,50 @@
-# React + Vite
+# EventHub Web
 
-## Buyer workflow checks
+React 19, Vite 8, React Router 7, Tailwind CSS 4.
 
-The checkout URL is `/checkout/:reservationId`. Both `/payment/result` and
-`/payment-result` open the server-verified payment result. Email links can recover
-owned reservations through the existing ticket API, including later API pages.
-
-Run `npm ci`, `npm run lint`, `npm run test:unit`, and `npm run build` before
-`npm run test:buyer:browser`. The browser suite uses mocked APIs and decodes the
-ticket QR images with jsQR; it does not create real payments.
-
-On Windows, run a separate preview server to avoid the web-server shutdown hang:
+## Chạy
 
 ```powershell
-node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 5189 --strictPort
+npm ci
+npm run dev
 ```
 
-Then, in another terminal:
+Backend cần chạy sẵn (xem [docs/setup.md](../docs/setup.md)). Khi chạy `npm run dev`, chép `.env.example` thành `.env` và đặt `VITE_USER_SERVICE_URL`, `VITE_TICKETING_SERVICE_URL`; backend chỉ cho phép CORS từ cổng 5173 và 5174. Trong Docker, NGINX phục vụ bản build và proxy `/api` nên dùng chung một origin. Giá trị `VITE_*` được nhúng lúc build: đổi thì phải build lại.
 
-```powershell
-$env:BUYER_TEST_PORT = '5189'
-$env:BUYER_REUSE_TEST_SERVER = '1'
-npm run test:buyer:browser
-```
+Kiểm tra trước khi đẩy code: `npm run lint`, `npm run test:unit`, `npm run build`.
 
-Ticket QR images are generated locally with `qrcode`, using only server-issued
-ticket payloads. They are not sent to an external QR image endpoint.
+## Cấu trúc `src/`
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+| Thư mục | Nội dung |
+|---|---|
+| `routes/waves/` | route chia theo nhóm màn: `pub`, `auth`, `buy`, `tickets`, `orgA`, `orgB`, `admin`, `checkin`, `audit` |
+| `pages/` | màn hình |
+| `components/ui`, `components/layout` | thành phần dùng chung và khung trang theo vai trò |
+| `services/` | gọi API |
+| `offline/` | phiên soát vé offline |
 
-Currently, two official plugins are available:
+## Màn hình theo vai trò
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Vai trò | Đường dẫn chính |
+|---|---|
+| Khách | `/`, `/events`, `/events/:eventId`, `/policies/tickets` |
+| Tài khoản | `/login`, `/register`, `/forgot-password`, `/me/profile` |
+| Mua vé | `/checkout/:id`, `/payment/result` |
+| Khách hàng | `/me/tickets`, `/me/waitlist` |
+| Ban tổ chức | `/manage`, `/manage/events/:eventId/*` |
+| Soát vé | `/checkin` |
+| Quản trị | `/admin`, `/admin/users`, `/admin/payments`, `/admin/devices`, `/admin/offline-authority`, `/admin/audit` |
 
-## React Compiler
+Ở bản dev, `/__design` hiển thị thư viện thành phần.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Phong cách
 
-## Expanding the ESLint configuration
+"Giấy & Mực": nền giấy ấm, màu chính teal, điểm nhấn vàng nghệ, chữ Be Vietnam Pro và Fraunces. Dùng token và thành phần trong `components/ui`, không tự đặt màu rời.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Soát vé offline
 
-## Docker reverse proxy
+Kết quả khi mất mạng luôn là tạm thời. **Không đổi tên** hai IndexedDB `eventhub-checkin` và `eventhub-device-key`: thiết bị đang chạy có dữ liệu chưa đồng bộ trong đó. Xem [docs/system/business-flows.md](../docs/system/business-flows.md).
 
-Run `docker compose up -d --build frontend` from the repository root and open
-`http://localhost:5173`. Nginx forwards `/api/user` and `/api/user/...` to the
-identity service, and `/api/...` plus `/.well-known/jwks.json` to the ticketing
-service. The backend ports are exposed on the Docker host's loopback interface
-for local access; remote clients should use the frontend origin.
+## NGINX
 
-Nginx limits API and JWKS requests to 10 requests per second per client IP,
-with a burst of 30; excess requests receive HTTP 429. The limit is local to each
-Nginx instance. Nginx replaces the incoming `X-Forwarded-For` header with its
-direct peer's address; an additional proxy in front of Nginx needs an explicit
-trusted-proxy configuration for per-client limits to work correctly.
-
-The backend services also have their own rate limits. With their default settings,
-requests proxied by Nginx share a backend limit bucket because the backend sees
-the Nginx container IP. In particular, identity's registration and email recovery
-limits are shared across clients. Ticketing can be configured to trust
-`X-Forwarded-For`, but this is safe only when all access to that backend is
-restricted to trusted proxies that overwrite the header.
-
-For Vite development without Docker, copy `frontend/.env.example` to
-`frontend/.env` and adjust the API URLs locally. The `.env` file is ignored by Git.
-
-`VITE_USER_SERVICE_URL` and `VITE_TICKETING_SERVICE_URL` in the root `.env`
-default to `http://localhost:5173`, the public Nginx origin for local use. Vite
-embeds these values when the image is built, so rebuild the frontend after
-changing them. For access from another device or a deployment, set both values
-to the externally reachable frontend origin before building; `localhost` refers
-to the device running the browser. Docker service names are internal and cannot
-be resolved by the browser. Setting either URL to a different API origin directs
-those requests away from this proxy.
+`nginx.conf` chuyển `/api/user` tới identity, `/api/admin/audit/` tới audit, `/api/` còn lại tới ticketing; `/internal/` trả `404`. Giới hạn 10 yêu cầu/giây mỗi IP, burst 30. Sau thêm một lớp proxy nữa thì phải cấu hình trusted proxy để giới hạn theo IP còn đúng.

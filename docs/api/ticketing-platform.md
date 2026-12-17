@@ -106,7 +106,7 @@ Trường bổ sung (BATCH-06, chỉ thêm, do server tính — client không t�
 
 ### `POST /api/ticket/{ticketId}/transfer` 👤
 
-Body `{ "toEmail": email, "holderName"?: string }`. Chủ vé chuyển cho tài khoản khác: vé này → `TRANSFERRED` (QR chết ngay tại cổng), người nhận có **vé mới** (id mới, QR mới, email gửi cho họ). Trả `{ oldTicketId, newTicketId, toEmail }` — **không trả QR mới**. `409` nếu vé không `ISSUED`, đã chuyển đủ số lần, đã/đúng hạn chót chuyển nhượng (`startsAt − cutoff`, so sánh chặt), sự kiện đã hủy, đã quét vào (`ALREADY_USED`), chưa thể chứng minh chưa dùng (`USAGE_UNCERTAIN`), đang hoàn tiền, hoặc người nhận là chính bạn; người khác gọi → `404`. 5 request/phút/IP. Chi tiết cơ chế: [business-flows.md](../business-flows.md#4-thu-hồi-thiết-bị-void-vé-chuyển-nhượng).
+Body `{ "toEmail": email, "holderName"?: string }`. Chủ vé chuyển cho tài khoản khác: vé này → `TRANSFERRED` (QR chết ngay tại cổng), người nhận có **vé mới** (id mới, QR mới, email gửi cho họ). Trả `{ oldTicketId, newTicketId, toEmail }` — **không trả QR mới**. `409` nếu vé không `ISSUED`, đã chuyển đủ số lần, đã/đúng hạn chót chuyển nhượng (`startsAt − cutoff`, so sánh chặt), sự kiện đã hủy, đã quét vào (`ALREADY_USED`), chưa thể chứng minh chưa dùng (`USAGE_UNCERTAIN`), đang hoàn tiền, hoặc người nhận là chính bạn; người khác gọi → `404`. 5 request/phút/IP. Chi tiết cơ chế: [business-flows.md](../system/business-flows.md#4-thu-hồi-thiết-bị-void-vé-chuyển-nhượng).
 
 ### `GET /api/my/tickets` 👤
 
@@ -267,7 +267,7 @@ Body: mảng `SubmitCheckinRequest` (1..500 phần tử). Trả mảng kết qu�
 
 `detail` của `TICKET_VOIDED` cũng bao gồm vé chưa phát hành, đã hủy hoặc đang bị giữ hoàn tiền (`SubmitCheckinApplicationService.java:105`). Client scanner phải xử lý đủ 10 outcome; không coi outcome lạ là `ACCEPTED`.
 
-Thứ tự ưu tiên kiểm tra: xem [architecture.md](../architecture.md#check-in-chống-dùng-lại-vé-offline).
+Thứ tự ưu tiên kiểm tra: xem [architecture.md](../system/overview.md#check-in-chống-dùng-lại-vé-offline).
 
 ### Phiên thiết bị và lịch sử quét
 
@@ -351,7 +351,7 @@ BATCH-11, Check-in Operations (ADMIN hoặc ORGANIZER đúng chủ sự kiện; 
 
 ### `GET /api/checkin/events/{eventId}/timeline?bucketMinutes=15` 🔑
 
-`[{ bucketStart, accepted, duplicate, rejected }]` theo thời gian, cũ trước, bỏ qua khung không có lần quét; `bucketMinutes` 1..1440 (ngoài khoảng → `400`, trước BATCH-11 bị kẹp im lặng). Tính theo lúc quét tại cổng (giờ thiết bị, bị chặn không muộn hơn lúc server nhận) — xem [business-flows.md](../business-flows.md#5-dashboard-và-timeline).
+`[{ bucketStart, accepted, duplicate, rejected }]` theo thời gian, cũ trước, bỏ qua khung không có lần quét; `bucketMinutes` 1..1440 (ngoài khoảng → `400`, trước BATCH-11 bị kẹp im lặng). Tính theo lúc quét tại cổng (giờ thiết bị, bị chặn không muộn hơn lúc server nhận) — xem [business-flows.md](../system/business-flows.md#5-dashboard-và-timeline).
 
 ## Khóa công khai
 
@@ -361,7 +361,7 @@ JWK Set chứa public key RS256 dùng ký QR (`kid = ticket-service-key-1`). Che
 
 ## Kafka (nội bộ)
 
-Xem bảng topic trong [architecture.md](../architecture.md#giao-tiếp-giữa-các-module-kafka--outbox). Payload là JSON; các trường chính:
+Xem bảng topic trong [architecture.md](../system/overview.md#giao-tiếp-giữa-các-module-kafka--outbox). Payload là JSON; các trường chính:
 
 | Topic | Trường |
 |---|---|
