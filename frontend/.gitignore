@@ -111,3 +111,17 @@ pnpm-lock.yaml
 !/playwright.batch06.config.mjs
 !/tests/batch06-tickets.live.spec.mjs
 !/tests/batch06-live-transfer.live.spec.mjs
+
+# BATCH-08 offline check-in: keep the actual test sources and Playwright configurations reviewable (TL Phase 05 ruling).
+# Generated reports, results, browser profiles, recordings and build output stay ignored (tmp/, test-results/, playwright-report/, dist/).
+!/tests/offline.test.mjs
+!/tests/offlineFixtures.mjs
+!/tests/offlineSession.test.mjs
+!/tests/checkinPwa.test.mjs
+!/tests/batch08-offline-scanner.spec.mjs
+!/tests/batch08-live.live.spec.mjs
+!/tests/poc-batch08/
+!/tests/poc-batch08/**
+!/playwright.batch08.config.mjs
+!/playwright.b08-live.config.mjs
+!/playwright.poc-batch08.config.mjs

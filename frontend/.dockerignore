@@ -10,3 +10,15 @@ yarn.lock
 tests
 qa
 playwright*.config.*
+# QA / local artifacts and credentials never belong in the build context (INFRA-CLEANUP)
+tmp
+test-results
+playwright-report
+coverage
+output
+*.log
+*.pem
+*.key
+*.dump
+*.har
+*.trace

@@ -4,3 +4,9 @@
 .ci-secondary{padding:.6rem 1rem;border:1px solid currentColor;border-radius:.5rem;background:transparent;cursor:pointer}
 .ci-session p,.ci-hint{margin:.25rem 0;font-size:.85rem;opacity:.8}
 .ci-camera-select{display:block;margin-top:.5rem}
+
+/* BATCH-08: offline panel. Provisional states reuse the warning/danger tones and never the success tone. */
+.ci-offline { margin-top: 1rem; padding: 1rem; border: 1px dashed #b45309; border-radius: 12px; background: #fffbeb; }
+.ci-offline h3 { margin: 0 0 .5rem; }
+.ci-offline textarea { width: 100%; font-family: monospace; font-size: .8rem; }
+.ci-offline-notice { padding: .75rem; border-radius: 8px; background: #fee2e2; color: #7f1d1d; margin: .5rem 0; }

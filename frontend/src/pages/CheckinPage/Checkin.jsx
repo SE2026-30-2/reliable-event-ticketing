@@ -4,6 +4,7 @@ import Footer from '../../components/layout/Footer';
 import { MAX_QR_LENGTH, UNRESOLVED_MESSAGE, fetchRecent, fetchSession, newScanAttempt, purgeLegacyStoredKey, submitAttempt } from '../../services/checkinService';
 import { outcomes } from '../../services/checkinCrypto';
 import CameraScanner from './CameraScanner';
+import { useOfflineScanner, UNSUPPORTED as OFFLINE_UNSUPPORTED } from './useOfflineScanner';
 import './checkin.css';
 
 const time = (value) => value ? new Date(value).toLocaleTimeString('vi-VN') : '';
@@ -27,6 +28,44 @@ function Feedback({ result }) {
   </section>;
 }
 
+const PROVISIONAL = {
+  PROVISIONAL_ADMIT: ['CHO VÀO TẠM THỜI', 'Quyết định tạm thời trên thiết bị, CHƯA phải xác nhận của máy chủ. Máy chủ sẽ xác nhận khi đồng bộ.', 'warning', '!'],
+  PROVISIONAL_DENY: ['TỪ CHỐI TẠM THỜI', 'Thiết bị từ chối tạm thời. Máy chủ sẽ xác nhận khi đồng bộ.', 'danger', '×'],
+  NO_DECISION: ['CHƯA QUYẾT ĐỊNH ĐƯỢC', 'Thiết bị không đủ cơ sở để quyết định ngoại tuyến. Không cho vào cửa; hãy quét lại khi có mạng.', 'warning', '!'],
+};
+const PHASE_LABEL = { OFF: 'Chưa chuẩn bị', PREPARING: 'Đang chuẩn bị…', READY: 'Sẵn sàng ngoại tuyến', DEGRADED: 'Suy giảm — không quyết định ngoại tuyến', TERMINATED: 'Quyền ngoại tuyến đã chấm dứt' };
+
+function ProvisionalFeedback({ result }) {
+  const [title, description, tone, symbol] = PROVISIONAL[result.decision] || PROVISIONAL.NO_DECISION;
+  return <section className={`ci-feedback ${tone}`} aria-live="polite" aria-atomic="true" data-testid="scan-provisional" data-outcome={result.decision} data-authoritative="false">
+    <div className="ci-result-symbol">{symbol}</div><h2>{title}</h2><p>{description}</p>
+    <dl><div><dt>Căn cứ</dt><dd>{result.reason}</dd></div>{result.stored && <div><dt>Hàng đợi</dt><dd>Đã lưu bền · số thứ tự {result.seq}</dd></div>}
+      <div><dt>Xác minh</dt><dd>Chưa có xác nhận của máy chủ</dd></div></dl>
+  </section>;
+}
+
+function OfflinePanel({ off, online, pinned, setPinned, fingerprint, setFingerprint }) {
+  if (OFFLINE_UNSUPPORTED) return <section className="ci-offline" data-testid="offline-panel"><h3>Ngoại tuyến</h3><p>Trình duyệt này không hỗ trợ lưu trữ bền và mật mã cần thiết. Chỉ soát vé trực tuyến.</p></section>;
+  const st = off.status;
+  return <section className="ci-offline" data-testid="offline-panel" data-phase={st?.phase || 'OFF'}>
+    <h3>Ngoại tuyến <small>(quyết định tạm thời)</small></h3>
+    <p data-testid="offline-phase"><strong>{PHASE_LABEL[st?.phase] || PHASE_LABEL.OFF}</strong>{st?.reason && st.phase !== 'READY' ? ` · ${st.reason}` : ''}</p>
+    {st?.notice && <div className="ci-offline-notice" role="alert" data-testid="offline-notice">Quyền soát vé ngoại tuyến đã bị chấm dứt ({st.notice.reason}). Các lượt quét chưa được máy chủ xác nhận vẫn được giữ lại; hãy đồng bộ hoặc liên hệ ban tổ chức.</div>}
+    {st && <p data-testid="offline-queue">Hàng đợi: {st.queue.pending} chờ · {st.queue.sending} đang gửi · {st.queue.acked} đã xác nhận · {st.queue.blocked} bị chặn
+      {st.lastSyncError ? ` · lỗi đồng bộ: ${st.lastSyncError}` : ''}</p>}
+    {st?.leaseNotAfter && st.phase === 'READY' && <p>Gia hạn đến {time(st.leaseNotAfter)}</p>}
+    {(!st || st.phase === 'OFF') && <><label>Khóa xác minh gói tin cậy (JWK do ban tổ chức cấp khi kích hoạt)
+      <textarea rows={3} value={pinned} onChange={(e) => setPinned(e.target.value)} placeholder='{"kty":"RSA","kid":"…","n":"…","e":"AQAB"}' /></label>
+      <label>Vân tay khóa (SHA-256, đọc qua kênh khác với kênh cấp khóa)
+      <input value={fingerprint} onChange={(e) => setFingerprint(e.target.value)} autoComplete="off" placeholder="hex 64 ký tự" data-testid="pin-fingerprint" /></label>
+      <button type="button" className="ci-secondary" disabled={!online || off.busy || !pinned.trim() || !fingerprint.trim()} onClick={() => off.prepare(pinned, fingerprint)}>{off.busy ? 'Đang chuẩn bị…' : 'Chuẩn bị ngoại tuyến'}</button>
+      {!online && <p className="ci-hint">Cần có mạng để chuẩn bị ngoại tuyến.</p>}</>}
+    {st && st.phase !== 'OFF' && <div className="ci-actions">
+      {st.phase !== 'READY' && st.phase !== 'TERMINATED' && <button type="button" className="ci-secondary" disabled={!online || off.busy} onClick={() => off.prepare(pinned, fingerprint)}>Chuẩn bị lại</button>}
+      <button type="button" className="ci-secondary" disabled={!online || off.busy || !st.queue.pending} onClick={off.syncNow}>Đồng bộ ngay</button></div>}
+  </section>;
+}
+
 export default function Checkin() {
   useEffect(() => {
     purgeLegacyStoredKey(); // the credential is memory-only now; drop the value an earlier version stored
@@ -40,6 +79,8 @@ export default function Checkin() {
   const [rows, setRows] = useState([]), [result, setResult] = useState(null), [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false), [connecting, setConnecting] = useState(false);
   const [unresolved, setUnresolved] = useState(null), [conflict, setConflict] = useState(false);
+  const [provisional, setProvisional] = useState(null), [pinned, setPinned] = useState(''), [fingerprint, setFingerprint] = useState('');
+  const off = useOfflineScanner(key, online);
   const inputRef = useRef(null), processing = useRef(false), attempt = useRef(null), keyRef = useRef('');
 
   const reload = useCallback(async () => {
@@ -49,7 +90,7 @@ export default function Checkin() {
     else if (recent.kind === 'unauthorized') lockOut('Thiết bị đã bị thu hồi hoặc khóa không còn hợp lệ.');
   }, []);
   function lockOut(text) {
-    keyRef.current = ''; setKey(''); setSession(null); setRows([]); attempt.current = null; setUnresolved(null); setMessage(text);
+    keyRef.current = ''; setKey(''); setSession(null); setRows([]); attempt.current = null; setUnresolved(null); setProvisional(null); setMessage(text);
   }
   useEffect(() => {
     const on = () => setOnline(true), off = () => setOnline(false);
@@ -99,9 +140,19 @@ export default function Checkin() {
     if (!keyRef.current) { setMessage('Kết nối thiết bị trước khi soát vé.'); return; }
     if (payload.length > MAX_QR_LENGTH) { setMessage('Nội dung mã QR quá dài.'); return; }
     // The same code while a result is unresolved is the same logical scan (same id): a retry, never a second admission.
+    // Offline-ready and the browser reports no network: a PROVISIONAL decision on the device (never an admission by itself).
+    if (!online && off.ready) {
+      // Hold the same guard as an online scan while the observation is persisted: a second scan must not start (and its input must not be erased by this one's completion).
+      processing.current = true; setBusy(true);
+      try { setResult(null); setUnresolved(null); setConflict(false); setProvisional(await off.scan(payload)); setInput(''); } finally { processing.current = false; setBusy(false); }
+      return;
+    }
+    setProvisional(null);
     const current = attempt.current && attempt.current.qrPayload === payload ? attempt.current : newScanAttempt(payload);
     await run(current);
   }
+  // Network looks up but the call failed: the operator may knowingly fall back to the device's provisional decision for this same code.
+  const useOffline = async () => { const a = attempt.current; if (!a || !off.ready || processing.current) return; setUnresolved(null); attempt.current = null; setProvisional(await off.scan(a.qrPayload)); };
   const retry = () => { if (attempt.current && !processing.current) void run(attempt.current); };
   const abandon = () => { attempt.current = null; setUnresolved(null); };
 
@@ -133,10 +184,12 @@ export default function Checkin() {
       </div>
       <div>
         {unresolved ? <section className="ci-feedback warning" role="alert" data-testid="scan-unresolved" data-outcome="UNRESOLVED"><div className="ci-result-symbol">!</div><h2>CHƯA XÁC NHẬN</h2><p>{UNRESOLVED_MESSAGE}</p>
-          <div className="ci-actions"><button className="ci-primary" onClick={retry} disabled={busy || !online}>{busy ? 'Đang thử lại…' : 'Thử lại cùng lượt quét'}</button><button className="ci-secondary" onClick={abandon} disabled={busy}>Bỏ qua lượt quét này</button></div></section>
+          <div className="ci-actions"><button className="ci-primary" onClick={retry} disabled={busy || !online}>{busy ? 'Đang thử lại…' : 'Thử lại cùng lượt quét'}</button><button className="ci-secondary" onClick={abandon} disabled={busy}>Bỏ qua lượt quét này</button>
+          {off.ready && <button className="ci-secondary" data-testid="use-offline" onClick={useOffline} disabled={busy}>Dùng quyết định tạm thời ngoại tuyến</button>}</div></section>
           : conflict ? <section className="ci-feedback danger" role="alert" data-testid="scan-conflict" data-outcome="CONFLICT"><div className="ci-result-symbol">×</div><h2>YÊU CẦU XUNG ĐỘT</h2><p>Mã yêu cầu này đã được dùng cho một lượt quét khác. Không cho vào cửa; hãy quét lại mã vé.</p></section>
-            : <Feedback result={result} />}
+            : provisional ? <ProvisionalFeedback result={provisional} /> : <Feedback result={result} />}
       </div></div>
+      {connected && <OfflinePanel off={off} online={online} pinned={pinned} setPinned={setPinned} fingerprint={fingerprint} setFingerprint={setFingerprint} />}
     </section>
     <aside className="ci-history"><div className="ci-history-title"><h2>Lượt quét gần đây của thiết bị</h2></div>
       <div className="ci-history-list" data-testid="device-history">{!rows.length ? <div className="ci-history-empty"><span>◷</span><h3>Chưa có lượt quét</h3><p>Lịch sử do máy chủ ghi nhận sẽ xuất hiện tại đây.</p></div>
