@@ -32,9 +32,15 @@ jobs:
           cache: maven
           cache-dependency-path: backend/${{ matrix.service }}/pom.xml
 
-      - name: Run tests
+      - name: Run Identity tests
+        if: matrix.service == 'identity-service'
         working-directory: backend/${{ matrix.service }}
         run: bash ./mvnw -B -ntp verify
+
+      - name: Run Ticketing unit and integration tests
+        if: matrix.service == 'ticketing-platform'
+        working-directory: backend/${{ matrix.service }}
+        run: bash ./mvnw -B -ntp verify -Pintegration-tests
 
   frontend:
     name: Frontend checks
@@ -81,7 +87,19 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Validate Compose configuration
-        run: docker compose --env-file .env.example config --quiet
+        run: |
+          docker compose --env-file .env.example config --quiet
+          docker compose --env-file .env.example config --format json | jq -e '
+            .services["ticketing-platform"].environment |
+            .TICKETING_PAYMENT_MOCK_ENABLED == "true" and
+            .TICKETING_PAYMENT_VNPAY_ENABLED == "false"' >/dev/null
+          docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.production.yml config --format json | jq -e '
+            .services["identity-service"].environment.SPRING_FLYWAY_LOCATIONS == "classpath:db/migration" and
+            (.services["ticketing-platform"].environment |
+            .TICKETING_PAYMENT_VNPAY_ENVIRONMENT == "VNPAY_PRODUCTION" and
+            .TICKETING_PAYMENT_MOCK_ENABLED == "false" and
+            .TICKETING_PAYMENT_ALLOW_FORCE_OUTCOME == "false" and
+            .TICKETING_QR_REQUIRE_EXISTING_KEY == "true")' >/dev/null
 
       - name: Build and start the stack
         run: |
@@ -93,8 +111,10 @@ jobs:
       - name: Check service health and API endpoints
         run: |
           curl --fail --silent --show-error http://localhost:8087/actuator/health/liveness
+          curl --fail --silent --show-error http://localhost:8087/actuator/health/readiness
           curl --fail --silent --show-error http://localhost:8087/.well-known/jwks.json
           curl --fail --silent --show-error http://localhost:8091/actuator/health/liveness
+          curl --fail --silent --show-error http://localhost:8091/actuator/health/readiness
           curl --fail --silent --show-error http://localhost:8091/api/event
           curl --fail --silent --show-error http://localhost:5173/healthz
 

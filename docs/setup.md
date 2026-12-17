@@ -60,7 +60,7 @@ Compose đã đặt sẵn giá trị đúng cho mạng nội bộ; dưới đây
 | `TICKETING_QR_REQUIRE_EXISTING_KEY`                                                | `false`                                                                 | `true` = không tự sinh khóa mới khi thiếu file (bật sau lần khởi động đầu, vì đổi khóa vô hiệu mọi QR đã phát)                                                                                                                            |
 | `TICKETING_RESERVATION_EXPIRY_MINUTES`                                             | `10`                                                                    | thời gian giữ chỗ chưa thanh toán                                                                                                                                                                                                         |
 | `TICKETING_PAYMENT_SUCCESS_RATE`                                                   | `0.9`                                                                   | tỉ lệ thành công của mock gateway khi không `forceOutcome`                                                                                                                                                                                |
-| `TICKETING_REQUIRE_VERIFIED_EMAIL`                                                 | `true`                                                                  | đặt chỗ/danh sách chờ cần email đã xác minh (claim `email_verified`). `.env.example` đặt `false` để demo không cần SMTP; **để `true` ở môi trường thật**                                                                                  |
+| `TICKETING_REQUIRE_VERIFIED_EMAIL`                                                 | `true`                                                                  | đặt chỗ/danh sách chờ cần email đã xác minh. Có thể tắt khi demo cục bộ. Cấu hình production luôn bật.                                                                                                                                    |
 | `TICKETING_TRANSFER_MAX` / `TICKETING_TRANSFER_CUTOFF_MINUTES`                     | `2` / `60`                                                              | số lần một vé được chuyển nhượng (0 = tắt) / đóng chuyển nhượng trước giờ bắt đầu                                                                                                                                                         |
 | `TICKETING_WAITLIST_INTERVAL_MS`                                                   | `30000`                                                                 | chu kỳ job cấp quota cho danh sách chờ                                                                                                                                                                                                    |
 | `TICKETING_PAYMENT_PROVIDER` (đã bỏ khỏi `.env`) | `mock` | Không cần đặt nữa; chỉ còn là giá trị dự phòng tương thích nếu ai đó vẫn đặt. Thứ tự ưu tiên: biến `TICKETING_PAYMENT_*` tường minh > biến này > mặc định (MOCK bật, VNPay tắt) |
@@ -80,11 +80,24 @@ Compose đã đặt sẵn giá trị đúng cho mạng nội bộ; dưới đây
 | `SPRING_FLYWAY_LOCATIONS` (identity-service)                                       | `classpath:db/migration`                                                | `.env.example` thêm `classpath:db/dev-seed` để seed ADMIN demo — **không dùng ở nơi thật**                                                                                                                                                |
 | `CORS_ALLOWED_ORIGINS`                                                             | `http://localhost:5173`                                                 | cả hai app                                                                                                                                                                                                                                |
 | `FRONTEND_BASE_URL`                                                                | `http://localhost:5173`                                                 | dùng dựng link trong email xác thực/đặt lại mật khẩu                                                                                                                                                                                      |
-| `MAIL_HOST/PORT/USERNAME/PASSWORD`                                                 | Mailtrap sandbox, rỗng                                                  | tài khoản SMTP; thiếu thì app vẫn chạy nhưng gửi mail lỗi (chỉ log)                                                                                                                                                                       |
+| `MAIL_HOST/PORT/USERNAME/PASSWORD`                                                 | Mailtrap sandbox, rỗng                                                  | thông tin SMTP dùng để gửi thư xác minh, đặt lại mật khẩu và thông báo vé                                                                                                                                                                  |
 | `MAIL_FROM`                                                                        | `no-reply@ticketing.example`                                            | địa chỉ mẫu — thay bằng sender/domain đã xác minh với nhà cung cấp SMTP trước khi gửi mail                                                                                                                                             |
 | `MAIL_SMTP_AUTH` / `MAIL_STARTTLS`                                                 | `true` / `true`                                                         | cổng 587 của hầu hết nhà cung cấp cần cả hai                                                                                                                                                                                              |
 
 Frontend (`frontend/.env`): `VITE_USER_SERVICE_URL` (mặc định `http://localhost:8087`), `VITE_TICKETING_SERVICE_URL` (mặc định `http://localhost:8091`).
+
+## Cấu hình backend khi phát hành
+
+Áp dụng `docker-compose.production.yml` sau `docker-compose.yml` để tắt MOCK và `forceOutcome`, bỏ demo seed, yêu cầu email đã xác minh và nạp khóa ký QR đã cấp. Dùng file môi trường của deployment và hạ tầng staging/production. Kiểm tra cấu hình trước khi khởi động.
+
+```bash
+docker compose --env-file /path/to/deployment.env -f docker-compose.yml -f docker-compose.production.yml config --quiet
+```
+
+- Khôi phục khóa ký QR từ kho bí mật hoặc bản sao lưu trước khi chạy backend. Diễn tập nâng cấp Flyway và khôi phục cả hai database trên staging. Kiểm tra phát hành, quét vé và gửi email trên bản build sẽ phát hành.
+- Dùng `/actuator/health/liveness` để kiểm tra tiến trình và `/actuator/health/readiness` để nhận lưu lượng. Cấu hình production đưa PostgreSQL vào readiness của mỗi backend. Đặt cổng quản trị và hạ tầng Kafka, PostgreSQL, object storage trong mạng riêng. Theo dõi tuổi payment `PENDING`, Kafka lag và số bản ghi `.DLT`.
+- Cấp các topic Kafka và topic `.DLT` trước khi chạy consumer nếu broker tắt tự tạo topic. Topic `.DLT` cần hỗ trợ cùng các partition với topic gốc. Chỉ thêm `prometheus` vào `MANAGEMENT_ENDPOINTS_EXPOSURE` khi đã bảo vệ cổng quản trị ở tầng mạng.
+- Bật VNPay qua `TICKETING_PAYMENT_VNPAY_ENABLED=true` sau khi merchant được phê duyệt. Cấp merchant code, secret và ba URL HTTPS production (`VNPAY_PAY_URL`, `VNPAY_API_URL`, `VNPAY_RETURN_URL`). Bật khởi tạo và đối soát sau khi kiểm tra IPN và `querydr` qua merchant. Giữ `TICKETING_PAYMENT_VNPAY_REFUND_ENABLED=false` đến khi nghiệm thu hoàn tiền, gồm quy tắc vé có thể đã check-in offline.
 
 ## Thanh toán VNPay sandbox
 
@@ -149,7 +162,7 @@ MAIL_FROM=no-reply@ten-mien-cua-ban.vn   # phải là sender/domain đã xác mi
 ```
 
 - Để thử: Mailtrap sandbox (thư không tới hộp thư thật, xem trong web của họ). Để gửi thật: Gmail (dùng App Password, cần bật xác thực hai bước), SendGrid, Brevo, SES…
-- Gửi lỗi **không làm hỏng luồng nghiệp vụ**: app chỉ ghi log (`docker compose logs ticketing-platform | grep -i email`) và không thử lại.
+- Kafka thử lại khi gửi thất bại đối với thư xác minh, đặt lại mật khẩu và vé có QR. Ticketing ghi dấu `eventId` sau khi SMTP chấp nhận thư để bỏ qua bản tin giao lại. Nếu SMTP đã nhận thư và tiến trình dừng trước khi database commit, thư có thể được gửi lại. Thông báo hủy/chuyển nhượng và lời mời danh sách chờ hiện ghi log khi gửi lỗi.
 - Link trong email dùng `FRONTEND_BASE_URL` — đổi sang domain thật khi triển khai.
 - Khi SMTP đã chạy, đặt `TICKETING_REQUIRE_VERIFIED_EMAIL=true` để bắt buộc xác minh email trước khi mua.
 
@@ -216,7 +229,7 @@ curl -s localhost:8091/api/checkin/events/$EVENT/stats -H "$A"
 ### Kafka: retry, DLT và quan sát
 
 - Consumer lỗi sẽ retry lùi dần (1s→10s, tối đa ~30s) rồi đẩy message sang `<topic>.DLT` (ví dụ `payment-completed.DLT`). Xem bằng Kafka UI (http://localhost:8086).
-- Message trong DLT **không tự được xử lý lại**. Cách xử lý: sửa nguyên nhân (DB/mail...), rồi publish lại payload vào topic gốc bằng Kafka UI; các consumer đều idempotent nên xử lý lại an toàn.
+- Sau khi xử lý sự cố, xác nhận tác động theo từng loại sự kiện rồi mới phát lại bản tin từ DLT với key gốc. Giới hạn quyền truy cập và thời gian lưu của các topic email, kể cả DLT, vì chúng chứa token. Với link tài khoản đã hết hạn, yêu cầu phát sinh một link mới.
 - Nếu vé còn `RESERVED` với payment `COMPLETED`, kiểm tra `payment-completed.DLT` và log catalog. Job đối soát trạng thái vé chạy mỗi phút và thử phát hành lại các đơn đã thanh toán ít nhất một phút. Job cũng thu hồi những vé còn hiệu lực của các đơn hoàn tiền trước khi triển khai bản vá.
 - Khi VNPay chưa xác nhận hoàn tiền, tra cứu `payment_requests.refund_request_id`, `refund_requested_at` và mã giao dịch `txn_ref` để đối chiếu trong cổng merchant. Nếu `querydr` chỉ trả về giao dịch thu tiền, yêu cầu vẫn chờ xác nhận hoàn tiền. Đối chiếu trạng thái trên cổng merchant với VNPay trước khi gửi thêm yêu cầu.
 
@@ -243,8 +256,8 @@ curl -s localhost:8091/api/checkin/events/$EVENT/stats -H "$A"
 
 ```bash
 cd backend/ticketing-platform
-./mvnw test -Dtest='!*IT'                       # unit + context smoke (H2, không cần Docker)
-./mvnw test -Dtest='*IT'                        # Docker, Postgres + Kafka thật: CheckinRecordConcurrencyIT, ReservationPaymentFlowIT, VnpayPaymentFlowIT, LifecycleIT
+./mvnw -B -ntp verify                          # unit + context smoke (không cần Docker)
+./mvnw -B -ntp verify -Pintegration-tests      # thêm PostgreSQL, Kafka và RustFS qua Testcontainers
 cd ../identity-service && ./mvnw test
 cd ../../frontend && npm ci
 npm run lint
@@ -252,8 +265,7 @@ npm run test:unit                               # Node.js test runner
 npm run build                                   # Vite production build
 ```
 
-Test `*IT` cố ý không nằm trong luồng Maven mặc định/CI (cần Docker đáng tin cậy); chạy theo yêu cầu bằng `-Dtest=`.
-GitHub Actions chạy unit/smoke tests cho cả hai backend, lint/unit/build cho frontend, đồng thời dựng toàn bộ Compose stack và kiểm tra health/API cơ bản.
+GitHub Actions chạy profile `integration-tests` cho Ticketing và `verify` cho Identity. CI cũng kiểm tra cấu hình Compose demo và production, rồi dựng stack demo để kiểm tra health/API cơ bản.
 
 ## Troubleshooting
 

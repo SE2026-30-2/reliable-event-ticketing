@@ -79,8 +79,27 @@ class PaymentCapabilitiesTest {
         assertThatThrownBy(() -> of(new MockEnvironment().withProperty("ticketing.payment.vnpay.environment", "STAGING")))
                 .isInstanceOf(IllegalStateException.class);
         var ok = of(new MockEnvironment().withProperty("ticketing.payment.vnpay.environment", "VNPAY_PRODUCTION")
-                .withProperty("ticketing.payment.mock.enabled", "false").withProperty("ticketing.payment.vnpay.enabled", "true"));
+                .withProperty("ticketing.payment.mock.enabled", "false").withProperty("ticketing.payment.vnpay.enabled", "false"));
         assertThat(ok.mockInitiationAllowedFor("a@x.test")).isFalse();
+    }
+
+    @Test
+    void enabledProductionVnpayRequiresExplicitHttpsUrlsOutsideTheSandbox() {
+        var env = new MockEnvironment().withProperty("ticketing.payment.vnpay.environment", "VNPAY_PRODUCTION")
+                .withProperty("ticketing.payment.mock.enabled", "false")
+                .withProperty("ticketing.payment.vnpay.enabled", "true");
+        assertThatThrownBy(() -> of(env)).hasMessageContaining("pay-url");
+
+        env.setProperty("ticketing.payment.vnpay.pay-url", "https://pay.example.test/checkout");
+        env.setProperty("ticketing.payment.vnpay.api-url", "https://sandbox.vnpayment.vn/api");
+        assertThatThrownBy(() -> of(env)).hasMessageContaining("api-url");
+
+        env.setProperty("ticketing.payment.vnpay.api-url", "https://pay.example.test/api");
+        env.setProperty("ticketing.payment.vnpay.return-url", "http://tickets.example.test/payment/result");
+        assertThatThrownBy(() -> of(env)).hasMessageContaining("return-url");
+
+        env.setProperty("ticketing.payment.vnpay.return-url", "https://tickets.example.test/payment/result");
+        assertThat(of(env).vnpayEnabled()).isTrue();
     }
 
     @Test

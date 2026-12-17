@@ -3,6 +3,8 @@ package com.ticketing.notification;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ticketing.TestcontainersConfiguration;
 import com.ticketing.notification.application.port.EmailSenderPort;
+import com.ticketing.notification.domain.event.EmailVerificationRequestedEvent;
+import com.ticketing.notification.domain.event.PasswordResetRequestedEvent;
 import com.ticketing.notification.infrastructure.messaging.dto.TicketIssuedEvent;
 import org.apache.kafka.clients.admin.AdminClient;
 import org.apache.kafka.clients.admin.NewTopic;
@@ -36,6 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doThrow;
@@ -56,6 +59,9 @@ import static org.mockito.Mockito.verify;
 class TicketEmailKafkaIT {
     private static final String ISSUED_TOPIC = "ticket-issued";
     private static final String DLT_TOPIC = ISSUED_TOPIC + ".DLT";
+    private static final String VERIFICATION_TOPIC = "email-verification-requested";
+    private static final String RESET_TOPIC = "password-reset-requested";
+    private static final String RESET_DLT_TOPIC = RESET_TOPIC + ".DLT";
     private static final String NOTIFICATION_GROUP = "ticketing-platform-notification";
 
     @Autowired
@@ -84,17 +90,7 @@ class TicketEmailKafkaIT {
         await().atMost(Duration.ofSeconds(25)).untilAsserted(() ->
                 assertThat(deliveryCount(event.eventId())).isEqualTo(1));
 
-        var duplicate = publish(event, payload);
-        var partition = new TopicPartition(duplicate.topic(), duplicate.partition());
-        try (var admin = AdminClient.create(Map.of("bootstrap.servers", kafka.getBootstrapServers()))) {
-            // Wait for the consumer to commit past the duplicate before checking the send count.
-            await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> {
-                var offsets = admin.listConsumerGroupOffsets(NOTIFICATION_GROUP)
-                        .partitionsToOffsetAndMetadata().get(5, TimeUnit.SECONDS);
-                assertThat(offsets).containsKey(partition);
-                assertThat(offsets.get(partition).offset()).isGreaterThan(duplicate.offset());
-            });
-        }
+        awaitNotificationOffset(publish(event, payload));
 
         assertThat(deliveryCount(event.eventId())).isEqualTo(1);
         verify(mail, times(2))
@@ -127,13 +123,74 @@ class TicketEmailKafkaIT {
                 .sendWithInlineImage(eq(event.holderEmail()), anyString(), anyString(), any(byte[].class), eq("qrcode"));
     }
 
+    @Test
+    void accountVerificationRetriesSmtpFailureAndSuppressesADuplicate() throws Exception {
+        String eventId = UUID.randomUUID().toString();
+        String email = eventId + "@example.test";
+        String payload = json.writeValueAsString(new EmailVerificationRequestedEvent(eventId, email, "Buyer", "verify-test"));
+        doThrow(new MailSendException("simulated SMTP outage")).doNothing().when(mail)
+                .send(eq(email), anyString(), contains("/verify-email?token=verify-test"));
+
+        send(VERIFICATION_TOPIC, eventId, payload);
+        await().atMost(Duration.ofSeconds(25)).untilAsserted(() ->
+                assertThat(accountDeliveryCount(eventId)).isEqualTo(1));
+        awaitNotificationOffset(send(VERIFICATION_TOPIC, eventId, payload));
+
+        verify(mail, times(2)).send(eq(email), anyString(), anyString());
+        assertThat(accountDeliveryCount(eventId)).isEqualTo(1);
+    }
+
+    @Test
+    void passwordResetReachesTheDltAndCanBeDeliveredAfterSmtpRecovers() throws Exception {
+        String eventId = UUID.randomUUID().toString();
+        String email = eventId + "@example.test";
+        String payload = json.writeValueAsString(new PasswordResetRequestedEvent(eventId, email, "Buyer", "reset-test"));
+        doThrow(new MailSendException("simulated persistent SMTP outage")).when(mail)
+                .send(eq(email), anyString(), contains("/reset-password?token=reset-test"));
+        var partition = new TopicPartition(RESET_DLT_TOPIC, 0);
+        try (var consumer = new KafkaConsumer<>(Map.of("bootstrap.servers", kafka.getBootstrapServers(),
+                "default.api.timeout.ms", 5_000), new StringDeserializer(), new StringDeserializer())) {
+            consumer.assign(List.of(partition));
+            consumer.seekToBeginning(List.of(partition));
+            send(RESET_TOPIC, eventId, payload);
+            var failed = KafkaTestUtils.getSingleRecord(consumer, RESET_DLT_TOPIC, Duration.ofSeconds(70));
+            assertThat(failed.key()).isEqualTo(eventId);
+            assertThat(failed.value()).isEqualTo(payload);
+        }
+
+        assertThat(accountDeliveryCount(eventId)).isZero();
+        verify(mail, atLeast(2)).send(eq(email), anyString(), anyString());
+        org.mockito.Mockito.doNothing().when(mail).send(eq(email), anyString(), anyString());
+        awaitNotificationOffset(send(RESET_TOPIC, eventId, payload));
+        assertThat(accountDeliveryCount(eventId)).isEqualTo(1);
+    }
+
     private RecordMetadata publish(TicketIssuedEvent event, String payload) throws Exception {
-        return producer.send(ISSUED_TOPIC, event.ticketId().toString(), payload)
-                .get(10, TimeUnit.SECONDS).getRecordMetadata();
+        return send(ISSUED_TOPIC, event.ticketId().toString(), payload);
+    }
+
+    private RecordMetadata send(String topic, String key, String payload) throws Exception {
+        return producer.send(topic, key, payload).get(10, TimeUnit.SECONDS).getRecordMetadata();
+    }
+
+    private void awaitNotificationOffset(RecordMetadata record) {
+        var partition = new TopicPartition(record.topic(), record.partition());
+        try (var admin = AdminClient.create(Map.of("bootstrap.servers", kafka.getBootstrapServers()))) {
+            await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> {
+                var offsets = admin.listConsumerGroupOffsets(NOTIFICATION_GROUP)
+                        .partitionsToOffsetAndMetadata().get(5, TimeUnit.SECONDS);
+                assertThat(offsets).containsKey(partition);
+                assertThat(offsets.get(partition).offset()).isGreaterThan(record.offset());
+            });
+        }
     }
 
     private int deliveryCount(UUID eventId) {
         return jdbc.queryForObject("SELECT count(*) FROM ticket_email_deliveries WHERE event_id = ?", Integer.class, eventId);
+    }
+
+    private int accountDeliveryCount(String eventId) {
+        return jdbc.queryForObject("SELECT count(*) FROM account_email_deliveries WHERE event_id = ?", Integer.class, eventId);
     }
 
     private static TicketIssuedEvent ticketIssued() {
@@ -159,6 +216,21 @@ class TicketEmailKafkaIT {
         @Bean
         NewTopic ticketIssuedDlt() {
             return new NewTopic(DLT_TOPIC, 1, (short) 1);
+        }
+
+        @Bean
+        NewTopic verificationRequested() {
+            return new NewTopic(VERIFICATION_TOPIC, 1, (short) 1);
+        }
+
+        @Bean
+        NewTopic resetRequested() {
+            return new NewTopic(RESET_TOPIC, 1, (short) 1);
+        }
+
+        @Bean
+        NewTopic resetRequestedDlt() {
+            return new NewTopic(RESET_DLT_TOPIC, 1, (short) 1);
         }
     }
 }
