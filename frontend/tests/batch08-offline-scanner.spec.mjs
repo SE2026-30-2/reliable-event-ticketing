@@ -68,7 +68,7 @@ test('offline provisional admission, durable queue, then authoritative acknowled
   const fb = page.getByTestId('scan-provisional');
   await expect(fb).toHaveAttribute('data-outcome', 'PROVISIONAL_ADMIT');
   await expect(fb).toHaveAttribute('data-authoritative', 'false');
-  await expect(fb).toContainText('CHƯA phải xác nhận của máy chủ');
+  await expect(fb).toContainText(/chưa được máy chủ xác nhận/i);
   await expect(page.getByTestId('scan-feedback')).toHaveCount(0); // no authoritative result element exists
   await expect(page.getByTestId('offline-queue')).toContainText('1 chờ');
   await scanManual(page, qr);
