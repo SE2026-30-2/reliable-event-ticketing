@@ -1,0 +1,17 @@
+# Backend runtime overrides. Apply over docker-compose.yml with deployment-specific infrastructure and secrets.
+services:
+  identity-service:
+    environment:
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration
+      MANAGEMENT_ENDPOINT_HEALTH_GROUP_READINESS_INCLUDE: readinessState,db
+  ticketing-platform:
+    environment:
+      TICKETING_QR_REQUIRE_EXISTING_KEY: "true"
+      TICKETING_REQUIRE_VERIFIED_EMAIL: "true"
+      TICKETING_PAYMENT_ALLOW_FORCE_OUTCOME: "false"
+      TICKETING_PAYMENT_MOCK_ENABLED: "false"
+      TICKETING_PAYMENT_MOCK_CUSTOMER_CHECKOUT_ENABLED: "false"
+      TICKETING_PAYMENT_MOCK_AUTHORIZED_ACCOUNTS: ""
+      TICKETING_PAYMENT_VNPAY_ENVIRONMENT: VNPAY_PRODUCTION
+      TICKETING_PAYMENT_VNPAY_ENABLED: ${TICKETING_PAYMENT_VNPAY_ENABLED:-false}
+      MANAGEMENT_ENDPOINT_HEALTH_GROUP_READINESS_INCLUDE: readinessState,db

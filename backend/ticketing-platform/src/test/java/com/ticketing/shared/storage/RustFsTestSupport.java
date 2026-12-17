@@ -1,5 +1,6 @@
 package com.ticketing.shared.storage;
 
+import org.testcontainers.containers.Container;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.DockerImageName;
@@ -13,6 +14,8 @@ import java.util.UUID;
  * A second bucket exists only to prove that the application user cannot reach it.
  */
 public final class RustFsTestSupport {
+
+    private static final int POLICY_ATTACH_ATTEMPTS = 31;
 
     public static final String IMAGE = "rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c";
     public static final String MEDIA_BUCKET = "ticketing-public-media";
@@ -32,14 +35,19 @@ public final class RustFsTestSupport {
                 .withEnv("RUSTFS_ADDRESS", ":9000")
                 .withEnv("RUSTFS_CONSOLE_ENABLE", "false")
                 .withEnv("RUSTFS_OBS_LOGGER_LEVEL", "error")
-                .waitingFor(Wait.forHttp("/health").forPort(9000).withStartupTimeout(Duration.ofSeconds(90)))
+                .waitingFor(Wait.forHttp("/health/ready").forPort(9000).withStartupTimeout(Duration.ofSeconds(90)))
                 .withCreateContainerCmdModifier(cmd -> cmd.getHostConfig().withMemory(512L * 1024 * 1024));
     }
 
     public RustFsTestSupport start() throws Exception {
         container.start();
-        provision();
-        return this;
+        try {
+            provision();
+            return this;
+        } catch (Exception failure) {
+            stop();
+            throw failure;
+        }
     }
 
     public String endpoint() {
@@ -56,11 +64,28 @@ public final class RustFsTestSupport {
                 "rc mb local/" + OTHER_BUCKET,
                 "echo \"" + policy + "\" > /tmp/policy.json",
                 "rc admin policy create local/ ticketing-media-rw /tmp/policy.json",
-                "rc admin user add local/ " + appKey + " " + appSecret,
-                "rc admin policy attach local/ ticketing-media-rw --user " + appKey);
-        var result = container.execInContainer("sh", "-c", script);
+                "rc admin user add local/ " + appKey + " " + appSecret);
+        checkProvisioning(container.execInContainer("sh", "-c", script));
+
+        // IAM creation can succeed before attachment sees the user and policy.
+        for (int attempt = 1; attempt <= POLICY_ATTACH_ATTEMPTS; attempt++) {
+            var attach = container.execInContainer("rc", "admin", "policy", "attach", "local/", "ticketing-media-rw", "--user", appKey);
+            if (attach.getExitCode() == 0) {
+                return;
+            }
+            String error = attach.getStderr();
+            boolean missingIamEntry = error.contains("user not found") || error.contains("policy does not exist");
+            if (attempt == POLICY_ATTACH_ATTEMPTS || !missingIamEntry) {
+                checkProvisioning(attach);
+            }
+            Thread.sleep(1000);
+        }
+    }
+
+    private void checkProvisioning(Container.ExecResult result) {
         if (result.getExitCode() != 0) {
-            throw new IllegalStateException("RustFS provisioning failed: " + result.getStderr() + result.getStdout().replace(appSecret, "***"));
+            String output = (result.getStderr() + result.getStdout()).replace(appSecret, "***").replace(rootSecret, "***");
+            throw new IllegalStateException("RustFS provisioning failed: " + output);
         }
     }
 

@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -33,7 +34,7 @@ public class PaymentCapabilities {
 
     /** Shared by every VNPay-only bean so the bean set and these capabilities can never disagree. */
     public static final String VNPAY_ENABLED_EXPRESSION =
-            "'${ticketing.payment.vnpay.enabled:}'.equalsIgnoreCase('true') or ('${ticketing.payment.vnpay.enabled:}' == '' "
+            "'${ticketing.payment.vnpay.enabled:}'.trim().equalsIgnoreCase('true') or ('${ticketing.payment.vnpay.enabled:}'.trim() == '' "
                     + "and '${ticketing.payment.provider:mock}'.equalsIgnoreCase('vnpay'))";
 
     public static final String PURPOSE_CUSTOMER = "CUSTOMER";
@@ -67,9 +68,16 @@ public class PaymentCapabilities {
             throw new IllegalStateException("ticketing.payment.vnpay.environment must be VNPAY_SANDBOX or VNPAY_PRODUCTION");
         }
         boolean forceOutcome = flag(env, "ticketing.payment.allow-force-outcome", false);
-        if ("VNPAY_PRODUCTION".equals(vnpayEnvironment) && (mockEnabled || forceOutcome)) {
-            throw new IllegalStateException("Production payment configuration must disable MOCK initiation "
-                    + "(ticketing.payment.mock.enabled) and ticketing.payment.allow-force-outcome");
+        if ("VNPAY_PRODUCTION".equals(vnpayEnvironment)) {
+            if (mockEnabled || forceOutcome) {
+                throw new IllegalStateException("Production payment configuration must disable MOCK initiation "
+                        + "(ticketing.payment.mock.enabled) and ticketing.payment.allow-force-outcome");
+            }
+            if (vnpayEnabled) {
+                requireProductionUrl(env, "ticketing.payment.vnpay.pay-url");
+                requireProductionUrl(env, "ticketing.payment.vnpay.api-url");
+                requireProductionUrl(env, "ticketing.payment.vnpay.return-url");
+            }
         }
         if (env.getProperty("TICKETING_PAYMENT_PROVIDER") != null) {
             log.warn("TICKETING_PAYMENT_PROVIDER is deprecated: it is only a fallback for the explicit ticketing.payment.mock.* and "
@@ -83,6 +91,20 @@ public class PaymentCapabilities {
     private static boolean flag(Environment env, String key, boolean fallback) {
         String raw = env.getProperty(key);
         return raw == null || raw.isBlank() ? fallback : Boolean.parseBoolean(raw.trim());
+    }
+
+    private static void requireProductionUrl(Environment env, String key) {
+        String message = key + " must be a production HTTPS URL when VNPay is enabled in VNPAY_PRODUCTION";
+        URI uri;
+        try {
+            uri = URI.create(env.getProperty(key, ""));
+        } catch (IllegalArgumentException invalidUrl) {
+            throw new IllegalStateException(message);
+        }
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null
+                || "sandbox.vnpayment.vn".equalsIgnoreCase(uri.getHost())) {
+            throw new IllegalStateException(message);
+        }
     }
 
     public boolean vnpayEnabled() {

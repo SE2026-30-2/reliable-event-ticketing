@@ -124,7 +124,7 @@ services:
       SECURITY_CURRENT_AUTHORITY_READ_TIMEOUT_MS: ${SECURITY_CURRENT_AUTHORITY_READ_TIMEOUT_MS:-750}
       SECURITY_CURRENT_AUTHORITY_MAX_CONCURRENT_REQUESTS: ${SECURITY_CURRENT_AUTHORITY_MAX_CONCURRENT_REQUESTS:-64}
       TICKETING_QR_PRIVATE_KEY_PATH: /app/keys/ticket_signing_key.pem
-      TICKETING_QR_REQUIRE_EXISTING_KEY: "false"
+      TICKETING_QR_REQUIRE_EXISTING_KEY: ${TICKETING_QR_REQUIRE_EXISTING_KEY:-false}
       SPRING_MAIL_HOST: ${MAIL_HOST:-sandbox.smtp.mailtrap.io}
       SPRING_MAIL_PORT: ${MAIL_PORT:-2525}
       SPRING_MAIL_USERNAME: ${MAIL_USERNAME:-}
@@ -337,7 +337,7 @@ services:
       RUSTFS_CONSOLE_ENABLE: "true"
       RUSTFS_OBS_LOGGER_LEVEL: error
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:9000/health/ready"]
       interval: 10s
       timeout: 5s
       retries: 10

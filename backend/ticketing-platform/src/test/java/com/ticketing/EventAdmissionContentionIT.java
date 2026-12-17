@@ -25,11 +25,13 @@ import com.ticketing.catalog.domain.model.EventStatus;
 import com.ticketing.catalog.domain.model.TicketType;
 import com.ticketing.catalog.infrastructure.persistence.EventRepositoryAdapter;
 import com.zaxxer.hikari.HikariDataSource;
+import jakarta.persistence.PessimisticLockException;
 import org.junit.jupiter.api.Test;
 import org.springframework.aop.framework.AopProxyUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -42,6 +44,7 @@ import java.nio.file.StandardOpenOption;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
 import java.time.Instant;
@@ -386,6 +389,7 @@ class EventAdmissionContentionIT {
             ExecutorService pool = Executors.newFixedThreadPool(workers);
             AtomicBoolean stop = new AtomicBoolean();
             AtomicLong sales = new AtomicLong();
+            AtomicInteger lockTimeouts = new AtomicInteger();
             List<List<Long>> lat = new ArrayList<>();
             List<Future<?>> fs = new ArrayList<>();
             for (int w = 0; w < workers; w++) {
@@ -396,8 +400,18 @@ class EventAdmissionContentionIT {
                     int n = 0;
                     while (!stop.get()) {
                         long t0 = System.nanoTime();
-                        reserve.reserveTickets(new ReserveTicketCommand("s" + id + "-" + (n++) + "-" + UUID.randomUUID() + "@example.com",
-                                type.getTicketTypeId(), 1, "H", "h@example.com", null));
+                        try {
+                            reserve.reserveTickets(new ReserveTicketCommand("s" + id + "-" + (n++) + "-" + UUID.randomUUID() + "@example.com",
+                                    type.getTicketTypeId(), 1, "H", "h@example.com", null));
+                        } catch (PessimisticLockException failure) {
+                            // Measure overload for the all-exclusive comparison. The normal modes must still succeed.
+                            if (!"exclusive".equals(mode) || !(NestedExceptionUtils.getMostSpecificCause(failure) instanceof SQLException sql)
+                                    || !"55P03".equals(sql.getSQLState())) {
+                                throw failure;
+                            }
+                            lockTimeouts.incrementAndGet();
+                            continue;
+                        }
                         mine.add(System.nanoTime() - t0);
                         sales.incrementAndGet();
                     }
@@ -405,17 +419,22 @@ class EventAdmissionContentionIT {
                 }));
             }
             long t0 = System.nanoTime();
-            Thread.sleep(4000);
-            stop.set(true);
-            for (Future<?> f : fs) f.get(60, TimeUnit.SECONDS);
+            try {
+                Thread.sleep(4000);
+                stop.set(true);
+                for (Future<?> f : fs) f.get(60, TimeUnit.SECONDS);
+            } finally {
+                stop.set(true);
+                pool.shutdownNow();
+            }
             double seconds = (System.nanoTime() - t0) / 1_000_000_000.0;
-            pool.shutdownNow();
             List<Long> all = new ArrayList<>();
             lat.forEach(all::addAll);
             Collections.sort(all);
             String json = String.format(java.util.Locale.ROOT, "{\"scenario\":\"steadyState\",\"mode\":\"%s\",\"workers\":%d,\"windowSeconds\":%.1f,\"sales\":%d,"
-                    + "\"salesPerSecond\":%.1f,\"reservationP50Ms\":%.1f,\"reservationP95Ms\":%.1f}", mode, workers, seconds, sales.get(),
-                    sales.get() / seconds, percentile(all, 0.50), percentile(all, 0.95));
+                    + "\"salesPerSecond\":%.1f,\"reservationP50Ms\":%.1f,\"reservationP95Ms\":%.1f,\"lockTimeouts\":%d}",
+                    mode, workers, seconds, sales.get(), sales.get() / seconds, percentile(all, 0.50), percentile(all, 0.95),
+                    lockTimeouts.get());
             Files.createDirectories(RESULTS.getParent());
             Files.writeString(RESULTS, json + System.lineSeparator(), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
             System.out.println("GATE-METRICS " + json);

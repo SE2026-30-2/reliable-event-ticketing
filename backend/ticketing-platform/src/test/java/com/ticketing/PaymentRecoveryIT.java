@@ -54,6 +54,8 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -1304,9 +1306,14 @@ class PaymentRecoveryIT {
 
         // recheck brings the payment forward on the reconciliation schedule
         db.update("UPDATE payment_requests SET next_query_at = now() + interval '1 hour' WHERE txn_ref = ?", order.ref());
+        Instant beforeRecheck = Instant.now().truncatedTo(ChronoUnit.MICROS);
         assertThat(call(HttpMethod.POST, base + "/dispositions", ADMIN_TOKEN, "{\"action\":\"RECHECK_PROVIDER\",\"reason\":\"recheck\"}")
                 .getStatusCode().value()).isEqualTo(200);
-        assertThat(db.queryForObject("SELECT next_query_at <= now() FROM payment_requests WHERE txn_ref = ?", Boolean.class, order.ref())).isTrue();
+        Instant afterRecheck = Instant.now();
+        OffsetDateTime nextQueryAt = db.queryForObject("SELECT next_query_at FROM payment_requests WHERE txn_ref = ?",
+                OffsetDateTime.class, order.ref());
+        assertThat(nextQueryAt).isNotNull();
+        assertThat(nextQueryAt.toInstant()).isBetween(beforeRecheck, afterRecheck);
     }
 
 

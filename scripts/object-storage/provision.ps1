@@ -67,7 +67,20 @@ if rc admin user info local/ "$APP_AK" >/dev/null 2>&1 && [ "$ROTATE" != "1" ]; 
 else
   rc admin user add local/ "$APP_AK" "$APP_SK" >/dev/null && echo "user: created/updated"
 fi
-rc admin policy attach local/ ticketing-media-rw --user "$APP_AK" >/dev/null 2>&1 || true
+attempt=1
+until result=$(rc admin policy attach local/ ticketing-media-rw --user "$APP_AK" 2>&1); do
+  case "$result" in
+    *"user not found"*|*"policy does not exist"*)
+      if [ "$attempt" -lt 31 ]; then
+        attempt=$((attempt + 1))
+        sleep 1
+        continue
+      fi
+      ;;
+  esac
+  echo 'Policy attachment failed. Verify that the application user exists and that the administrator can manage policies.' >&2
+  exit 1
+done
 echo "policy attached to user"
 '@
 $rotate = if ($RotateAppSecret) { '1' } else { '0' }
