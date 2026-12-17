@@ -258,11 +258,11 @@ curl -s localhost:8091/api/checkin/events/$EVENT/stats -H "$A"
 ## Kiểm thử
 
 ```bash
-cd backend/ticketing-platform
-./mvnw -B -ntp verify                          # unit + context smoke (không cần Docker)
-./mvnw -B -ntp verify -Pintegration-tests      # thêm PostgreSQL, Kafka và RustFS qua Testcontainers
-cd ../identity-service && ./mvnw test
-cd ../../frontend && npm ci
+cd backend
+./mvnw -B -ntp -pl identity-service -am verify
+./mvnw -B -ntp -pl ticketing-platform -am verify
+./mvnw -B -ntp -pl ticketing-platform -am verify -Pintegration-tests
+cd ../frontend && npm ci
 npm run lint
 npm run test:unit                               # Node.js test runner
 npm run build                                   # Vite production build

@@ -30,17 +30,17 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-          cache-dependency-path: backend/${{ matrix.service }}/pom.xml
+          cache-dependency-path: 'backend/**/pom.xml'
 
       - name: Run Identity tests
         if: matrix.service == 'identity-service'
-        working-directory: backend/${{ matrix.service }}
-        run: bash ./mvnw -B -ntp verify
+        working-directory: backend
+        run: bash ./mvnw -B -ntp -pl ${{ matrix.service }} -am verify
 
       - name: Run Ticketing unit and integration tests
         if: matrix.service == 'ticketing-platform'
-        working-directory: backend/${{ matrix.service }}
-        run: bash ./mvnw -B -ntp verify -Pintegration-tests
+        working-directory: backend
+        run: bash ./mvnw -B -ntp -pl ${{ matrix.service }} -am verify -Pintegration-tests
 
   frontend:
     name: Frontend checks
@@ -103,20 +103,19 @@ jobs:
 
       - name: Build and start the stack
         run: |
-          docker compose --env-file .env.example build identity-service
-          docker compose --env-file .env.example build ticketing-platform
-          docker compose --env-file .env.example build frontend
+          docker compose --env-file .env.example build
           docker compose --env-file .env.example up -d --no-build --wait --wait-timeout 300
 
       - name: Check service health and API endpoints
         run: |
-          curl --fail --silent --show-error http://localhost:8087/actuator/health/liveness
-          curl --fail --silent --show-error http://localhost:8087/actuator/health/readiness
+          docker compose --env-file .env.example exec -T identity-service curl --fail --silent --show-error http://localhost:9087/actuator/health/liveness
+          docker compose --env-file .env.example exec -T identity-service curl --fail --silent --show-error http://localhost:9087/actuator/health/readiness
           curl --fail --silent --show-error http://localhost:8087/.well-known/jwks.json
-          curl --fail --silent --show-error http://localhost:8091/actuator/health/liveness
-          curl --fail --silent --show-error http://localhost:8091/actuator/health/readiness
+          docker compose --env-file .env.example exec -T ticketing-platform curl --fail --silent --show-error http://localhost:9091/actuator/health/liveness
+          docker compose --env-file .env.example exec -T ticketing-platform curl --fail --silent --show-error http://localhost:9091/actuator/health/readiness
           curl --fail --silent --show-error http://localhost:8091/api/event
           curl --fail --silent --show-error http://localhost:5173/healthz
+          docker compose --env-file .env.example exec -T audit-service curl --fail --silent --show-error http://localhost:8093/actuator/health/readiness
 
       - name: Stop containers
         if: always()

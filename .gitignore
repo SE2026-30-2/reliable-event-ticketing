@@ -152,6 +152,8 @@ k8s/*.yaml
 # Credentials and sensitive data
 **/src/main/resources/application-*.properties
 !**/src/main/resources/application-example.properties
+!/backend/identity-service/src/main/resources/application-backfill.properties
+!/backend/ticketing-platform/src/main/resources/application-backfill.properties
 **/src/main/resources/*.jks
 **/src/main/resources/*.p12
 **/src/main/resources/*.crt
