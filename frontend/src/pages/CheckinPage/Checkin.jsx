@@ -1,69 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Header from '../../components/layout/Header';
-import Footer from '../../components/layout/Footer';
-import { MAX_QR_LENGTH, UNRESOLVED_MESSAGE, fetchRecent, fetchSession, newScanAttempt, purgeLegacyStoredKey, submitAttempt } from '../../services/checkinService';
-import { outcomes } from '../../services/checkinCrypto';
+import { Button, Icon, Textarea } from '../../components/ui';
+import { useAudioCue, useHaptics, useOnlineStatus, useStatusAnnouncer } from '../../hooks';
+import { OfflineBanner } from '../../components/ui/extra';
+import { MAX_QR_LENGTH, fetchRecent, fetchSession, newScanAttempt, purgeLegacyStoredKey, submitAttempt } from '../../services/checkinService';
 import CameraScanner from './CameraScanner';
 import { useOfflineScanner, UNSUPPORTED as OFFLINE_UNSUPPORTED } from './useOfflineScanner';
-import './checkin.css';
+import { ConflictResult, ConnectCard, GATE_CARD, HistoryPanel, OfficialResult, OfflinePanel, ProvisionalResult, RevokedScreen, UnresolvedResult } from './GatePanels';
+import { DEVICE_FAULTS } from './gateModel';
 
-const time = (value) => value ? new Date(value).toLocaleTimeString('vi-VN') : '';
-const shortId = (id) => id ? `…${String(id).slice(-8)}` : 'Không xác định';
-
-function Feedback({ result }) {
-  const [title, description, tone] = outcomes[result?.outcome] || (result ? ['TỪ CHỐI', 'Máy chủ trả về trạng thái chưa được hỗ trợ.', 'danger'] : ['SẴN SÀNG SOÁT VÉ', 'Quét mã QR để kiểm tra vé vào cổng', 'idle']);
-  return <section className={`ci-feedback ${tone}`} aria-live="polite" aria-atomic="true" data-testid="scan-feedback" data-outcome={result?.outcome || 'IDLE'}>
-    <div className="ci-result-symbol">{tone === 'success' ? '✓' : tone === 'danger' ? '×' : tone === 'warning' ? '!' : '⌁'}</div>
-    <h2>{title}</h2><p>{description}</p>
-    {result && <dl>
-      {result.eventName && <div><dt>Tên sự kiện</dt><dd>{result.eventName}</dd></div>}
-      {result.holderName && <div><dt>Họ và tên</dt><dd>{result.holderName}</dd></div>}
-      {result.ticketTypeName && <div><dt>Loại vé</dt><dd>{result.ticketTypeName}</dd></div>}
-      {result.outcome === 'DUPLICATE' && result.firstCheckinAt && <div><dt>Lần vào đầu tiên</dt><dd>{new Date(result.firstCheckinAt).toLocaleString('vi-VN')}</dd></div>}
-      <div><dt>Mã vé</dt><dd>{result.ticketId || 'Không xác định'}</dd></div>
-      {result.outcome === 'ACCEPTED' && <div><dt>Lượt vào</dt><dd className="ci-entry">Entry #{result.entryNo}</dd></div>}
-      <div><dt>Thời gian quét</dt><dd>{time(result.clientCheckinAt)}</dd></div>
-      <div><dt>Xác minh</dt><dd>Máy chủ đã xác nhận</dd></div>
-    </dl>}
-  </section>;
-}
-
-const PROVISIONAL = {
-  PROVISIONAL_ADMIT: ['CHO VÀO TẠM THỜI', 'Quyết định tạm thời trên thiết bị, CHƯA phải xác nhận của máy chủ. Máy chủ sẽ xác nhận khi đồng bộ.', 'warning', '!'],
-  PROVISIONAL_DENY: ['TỪ CHỐI TẠM THỜI', 'Thiết bị từ chối tạm thời. Máy chủ sẽ xác nhận khi đồng bộ.', 'danger', '×'],
-  NO_DECISION: ['CHƯA QUYẾT ĐỊNH ĐƯỢC', 'Thiết bị không đủ cơ sở để quyết định ngoại tuyến. Không cho vào cửa; hãy quét lại khi có mạng.', 'warning', '!'],
+// Status pills on the dark gate surface (same tinted pairs as GateShell, contrast-tested in tests/design.test.mjs).
+const TONE = {
+  ok: 'border-[#2e9e5a] bg-[#0f3b22] text-[#c7f2d6]',
+  warn: 'border-accent-400 bg-[#3a2c07] text-accent-100',
+  bad: 'border-[#e0645a] bg-[#3b1410] text-[#ffd9d5]',
+  idle: 'border-[#4f6674] bg-[#1c2a33] text-[#dbe6eb]',
 };
-const PHASE_LABEL = { OFF: 'Chưa chuẩn bị', PREPARING: 'Đang chuẩn bị…', READY: 'Sẵn sàng ngoại tuyến', DEGRADED: 'Suy giảm — không quyết định ngoại tuyến', TERMINATED: 'Quyền ngoại tuyến đã chấm dứt' };
+const SOURCES = [['camera', 'Camera / Ảnh'], ['wedge', 'Máy quét'], ['manual', 'Nhập tay']];
+const VIEWS = [['scan', 'Quét', 'scan'], ['history', 'Lịch sử', 'clock'], ['offline', 'Ngoại tuyến', 'wifiOff']];
 
-function ProvisionalFeedback({ result }) {
-  const [title, description, tone, symbol] = PROVISIONAL[result.decision] || PROVISIONAL.NO_DECISION;
-  return <section className={`ci-feedback ${tone}`} aria-live="polite" aria-atomic="true" data-testid="scan-provisional" data-outcome={result.decision} data-authoritative="false">
-    <div className="ci-result-symbol">{symbol}</div><h2>{title}</h2><p>{description}</p>
-    <dl><div><dt>Căn cứ</dt><dd>{result.reason}</dd></div>{result.stored && <div><dt>Hàng đợi</dt><dd>Đã lưu bền · số thứ tự {result.seq}</dd></div>}
-      <div><dt>Xác minh</dt><dd>Chưa có xác nhận của máy chủ</dd></div></dl>
-  </section>;
-}
-
-function OfflinePanel({ off, online, pinned, setPinned, fingerprint, setFingerprint }) {
-  if (OFFLINE_UNSUPPORTED) return <section className="ci-offline" data-testid="offline-panel"><h3>Ngoại tuyến</h3><p>Trình duyệt này không hỗ trợ lưu trữ bền và mật mã cần thiết. Chỉ soát vé trực tuyến.</p></section>;
-  const st = off.status;
-  return <section className="ci-offline" data-testid="offline-panel" data-phase={st?.phase || 'OFF'}>
-    <h3>Ngoại tuyến <small>(quyết định tạm thời)</small></h3>
-    <p data-testid="offline-phase"><strong>{PHASE_LABEL[st?.phase] || PHASE_LABEL.OFF}</strong>{st?.reason && st.phase !== 'READY' ? ` · ${st.reason}` : ''}</p>
-    {st?.notice && <div className="ci-offline-notice" role="alert" data-testid="offline-notice">Quyền soát vé ngoại tuyến đã bị chấm dứt ({st.notice.reason}). Các lượt quét chưa được máy chủ xác nhận vẫn được giữ lại; hãy đồng bộ hoặc liên hệ ban tổ chức.</div>}
-    {st && <p data-testid="offline-queue">Hàng đợi: {st.queue.pending} chờ · {st.queue.sending} đang gửi · {st.queue.acked} đã xác nhận · {st.queue.blocked} bị chặn
-      {st.lastSyncError ? ` · lỗi đồng bộ: ${st.lastSyncError}` : ''}</p>}
-    {st?.leaseNotAfter && st.phase === 'READY' && <p>Gia hạn đến {time(st.leaseNotAfter)}</p>}
-    {(!st || st.phase === 'OFF') && <><label>Khóa xác minh gói tin cậy (JWK do ban tổ chức cấp khi kích hoạt)
-      <textarea rows={3} value={pinned} onChange={(e) => setPinned(e.target.value)} placeholder='{"kty":"RSA","kid":"…","n":"…","e":"AQAB"}' /></label>
-      <label>Vân tay khóa (SHA-256, đọc qua kênh khác với kênh cấp khóa)
-      <input value={fingerprint} onChange={(e) => setFingerprint(e.target.value)} autoComplete="off" placeholder="hex 64 ký tự" data-testid="pin-fingerprint" /></label>
-      <button type="button" className="ci-secondary" disabled={!online || off.busy || !pinned.trim() || !fingerprint.trim()} onClick={() => off.prepare(pinned, fingerprint)}>{off.busy ? 'Đang chuẩn bị…' : 'Chuẩn bị ngoại tuyến'}</button>
-      {!online && <p className="ci-hint">Cần có mạng để chuẩn bị ngoại tuyến.</p>}</>}
-    {st && st.phase !== 'OFF' && <div className="ci-actions">
-      {st.phase !== 'READY' && st.phase !== 'TERMINATED' && <button type="button" className="ci-secondary" disabled={!online || off.busy} onClick={() => off.prepare(pinned, fingerprint)}>Chuẩn bị lại</button>}
-      <button type="button" className="ci-secondary" disabled={!online || off.busy || !st.queue.pending} onClick={off.syncNow}>Đồng bộ ngay</button></div>}
-  </section>;
+function Pill({ tone = 'idle', icon, className = '', testId, children }) {
+  return <li data-testid={testId} className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border-[1.5px] px-3 text-[0.8125rem] font-bold ${TONE[tone]} ${className}`}><Icon name={icon} size={16} />{children}</li>;
 }
 
 export default function Checkin() {
@@ -75,43 +31,48 @@ export default function Checkin() {
     return () => manifest.remove();
   }, []);
   const [key, setKey] = useState(''), [draft, setDraft] = useState(''), [session, setSession] = useState(null);
-  const [mode, setMode] = useState('camera'), [input, setInput] = useState(''), [online, setOnline] = useState(navigator.onLine);
-  const [rows, setRows] = useState([]), [result, setResult] = useState(null), [message, setMessage] = useState('');
+  const [mode, setMode] = useState('camera'), [view, setView] = useState('scan'), [input, setInput] = useState('');
+  const online = useOnlineStatus();
+  const [rows, setRows] = useState([]), [histState, setHistState] = useState({ loading: false, error: false });
+  const [result, setResult] = useState(null), [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false), [connecting, setConnecting] = useState(false);
-  const [unresolved, setUnresolved] = useState(null), [conflict, setConflict] = useState(false);
+  const [unresolved, setUnresolved] = useState(null), [conflict, setConflict] = useState(false), [revoked, setRevoked] = useState('');
   const [provisional, setProvisional] = useState(null), [pinned, setPinned] = useState(''), [fingerprint, setFingerprint] = useState('');
   const off = useOfflineScanner(key, online);
   const inputRef = useRef(null), processing = useRef(false), attempt = useRef(null), keyRef = useRef('');
+  const haptics = useHaptics(), audio = useAudioCue(), { announce } = useStatusAnnouncer();
 
+  function lockOut(text, wasRevoked = false) {
+    keyRef.current = ''; setKey(''); setSession(null); setRows([]); attempt.current = null; setUnresolved(null); setProvisional(null); setMessage(wasRevoked ? '' : text);
+    if (wasRevoked) setRevoked(text);
+  }
   const reload = useCallback(async () => {
     if (!keyRef.current) return;
+    setHistState({ loading: true, error: false });
     const recent = await fetchRecent(keyRef.current, 20);
-    if (recent.kind === 'ok') setRows(recent.rows);
-    else if (recent.kind === 'unauthorized') lockOut('Thiết bị đã bị thu hồi hoặc khóa không còn hợp lệ.');
+    if (recent.kind === 'ok') { setRows(recent.rows); setHistState({ loading: false, error: false }); }
+    else if (recent.kind === 'unauthorized') { setHistState({ loading: false, error: false }); lockOut('Máy chủ từ chối khóa thiết bị (đã thu hồi hoặc không còn hợp lệ).', true); }
+    else setHistState({ loading: false, error: true });
   }, []);
-  function lockOut(text) {
-    keyRef.current = ''; setKey(''); setSession(null); setRows([]); attempt.current = null; setUnresolved(null); setProvisional(null); setMessage(text);
-  }
-  useEffect(() => {
-    const on = () => setOnline(true), off = () => setOnline(false);
-    window.addEventListener('online', on); window.addEventListener('offline', off);
-    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
-  }, []);
-  useEffect(() => { if (mode === 'wedge' && !busy && key) inputRef.current?.focus(); }, [mode, busy, key]);
+  useEffect(() => { if (mode === 'wedge' && !busy && key && view === 'scan') inputRef.current?.focus(); }, [mode, busy, key, view]);
+
+  // Haptic/audio cues are secondary; the visible result is always the primary signal.
+  const cue = (p) => { haptics.pulse(p); audio.play(p); };
 
   async function connect(e) {
     e.preventDefault();
     const candidate = draft.trim();
     if (!candidate) { setMessage('Vui lòng nhập khóa thiết bị.'); return; }
     setConnecting(true); setMessage('');
+    audio.prime();
     const verdict = await fetchSession(candidate);
     setConnecting(false);
     if (verdict.kind === 'ok') {
-      keyRef.current = candidate; setKey(candidate); setSession(verdict.session); setDraft(''); setResult(null); setUnresolved(null); setConflict(false);
-      setMessage('Đã kết nối thiết bị.');
-      const recent = await fetchRecent(candidate, 20); if (recent.kind === 'ok') setRows(recent.rows);
-    } else if (verdict.kind === 'unauthorized') setMessage('Khóa thiết bị không hợp lệ hoặc đã bị thu hồi.');
-    else setMessage('Chưa kết nối được máy chủ. Hãy kiểm tra mạng và thử lại.');
+      keyRef.current = candidate; setKey(candidate); setSession(verdict.session); setDraft(''); setResult(null); setUnresolved(null); setConflict(false); setRevoked(''); setView('scan');
+      setMessage('Đã kết nối thiết bị.'); announce('Đã kết nối thiết bị');
+      void reload();
+    } else if (verdict.kind === 'unauthorized') { setDraft(''); setMessage('Khóa thiết bị không hợp lệ hoặc đã bị thu hồi. Đây là lỗi thiết bị, không phải lỗi vé. Liên hệ ban tổ chức.'); }
+    else setMessage('Không kiểm tra được khóa. Hãy kiểm tra mạng và thử lại.');
   }
   function disconnect() {
     lockOut('Đã ngắt kết nối thiết bị. Khóa thiết bị đã được xóa khỏi bộ nhớ trình duyệt.');
@@ -124,8 +85,8 @@ export default function Checkin() {
       const verdict = await submitAttempt(keyRef.current, current);
       if (verdict.kind === 'result') {
         attempt.current = null; setUnresolved(null); setResult(verdict.result); setInput('');
-        if (['DEVICE_REVOKED', 'DEVICE_NOT_FOUND'].includes(verdict.result.outcome)) lockOut('Thiết bị đã bị thu hồi quyền soát vé. Không cho phép vào cửa.');
-        else await reload();
+        if (DEVICE_FAULTS.includes(verdict.result.outcome)) lockOut('Máy chủ báo thiết bị bị thu hồi hoặc không tồn tại.', true);
+        else { cue({ ACCEPTED: 'admit', DUPLICATE: 'duplicate' }[verdict.result.outcome] || 'deny'); await reload(); }
       } else if (verdict.kind === 'conflict') {
         attempt.current = null; setUnresolved(null); setResult(null); setConflict(true);
       } else {
@@ -139,62 +100,93 @@ export default function Checkin() {
     if (!payload || processing.current) return;
     if (!keyRef.current) { setMessage('Kết nối thiết bị trước khi soát vé.'); return; }
     if (payload.length > MAX_QR_LENGTH) { setMessage('Nội dung mã QR quá dài.'); return; }
-    // The same code while a result is unresolved is the same logical scan (same id): a retry, never a second admission.
     // Offline-ready and the browser reports no network: a PROVISIONAL decision on the device (never an admission by itself).
     if (!online && off.ready) {
-      // Hold the same guard as an online scan while the observation is persisted: a second scan must not start (and its input must not be erased by this one's completion).
-      processing.current = true; setBusy(true);
-      try { setResult(null); setUnresolved(null); setConflict(false); setProvisional(await off.scan(payload)); setInput(''); } finally { processing.current = false; setBusy(false); }
+      processing.current = true; setBusy(true); // same guard as an online scan while the observation is persisted
+      try { setResult(null); setUnresolved(null); setConflict(false); const d = await off.scan(payload); setProvisional(d); setInput(''); cue('provisional'); } finally { processing.current = false; setBusy(false); }
       return;
     }
     setProvisional(null);
+    // The same code while a result is unresolved is the same logical scan (same id): a retry, never a second admission.
     const current = attempt.current && attempt.current.qrPayload === payload ? attempt.current : newScanAttempt(payload);
     await run(current);
   }
   // Network looks up but the call failed: the operator may knowingly fall back to the device's provisional decision for this same code.
-  const useOffline = async () => { const a = attempt.current; if (!a || !off.ready || processing.current) return; setUnresolved(null); attempt.current = null; setProvisional(await off.scan(a.qrPayload)); };
+  const useOffline = async () => { const a = attempt.current; if (!a || !off.ready || processing.current) return; setUnresolved(null); attempt.current = null; setProvisional(await off.scan(a.qrPayload)); cue('provisional'); };
   const retry = () => { if (attempt.current && !processing.current) void run(attempt.current); };
   const abandon = () => { attempt.current = null; setUnresolved(null); };
 
   const connected = Boolean(key && session);
-  return <><Header /><div className="ci-page">
-    <div className="ci-container"><section className="ci-intro"><div><p className="ci-eyebrow">SOÁT VÉ TẠI CỔNG • TRỰC TUYẾN</p><h1>Soát vé tại cổng</h1><p>Mọi kết quả đều do máy chủ xác nhận</p></div>
-      <div className="ci-device">
-        {connected ? <div className="ci-session" data-testid="device-session">
-          <strong>{session.label}</strong>
-          <p>{session.eventName ? `Sự kiện: ${session.eventName}${session.eventStatus ? ` (${session.eventStatus})` : ''}` : 'Phạm vi: tất cả sự kiện'}</p>
-          <button type="button" className="ci-secondary" onClick={disconnect} disabled={busy}>Ngắt kết nối thiết bị</button>
-        </div> : <form onSubmit={connect}><label>Khóa thiết bị<div className="ci-key-row"><input type="password" autoComplete="off" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Dán khóa thiết bị do ban tổ chức cấp" disabled={connecting} /><button disabled={connecting} type="submit">{connecting ? 'Đang kiểm tra…' : 'Kết nối'}</button></div></label>
-          <p className="ci-hint">Khóa chỉ được giữ trong bộ nhớ của tab này và mất khi tải lại trang.</p></form>}
-        <span className={`ci-connection ${online ? 'on' : 'off'}`}><i />{online ? 'Có mạng' : 'Mất mạng'}<small>{online ? 'Kết quả do máy chủ xác nhận' : 'Chưa thể soát vé · không cho vào cửa'}</small></span>
-      </div></section></div>
-    {message && <div className="ci-message" role="status">{message}<button aria-label="Đóng thông báo" onClick={() => setMessage('')}>×</button></div>}
-    <div className="ci-workspace"><section className="ci-main">
-      <div className="ci-tabs" role="tablist" aria-label="Chế độ nhận mã">{[['camera', '▣', 'Camera / Ảnh'], ['wedge', '⌗', 'Máy quét'], ['manual', '▤', 'Nhập tay']].map(([id, icon, label]) => <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)}><span>{icon}</span>{label}</button>)}</div>
-      <div className="ci-scan-grid"><div>
-        {mode === 'camera' ? <CameraScanner onScan={scan} disabled={!connected || busy || Boolean(unresolved)} />
-          : <form className="ci-input-panel" onSubmit={(e) => { e.preventDefault(); void scan(input); }}><span className="ci-input-icon">{mode === 'wedge' ? '⌗' : '▤'}</span>
-            <h2>{mode === 'wedge' ? 'Kết nối máy quét của bạn' : 'Nhập mã vé'}</h2>
-            <p>{mode === 'wedge' ? 'USB hoặc Bluetooth · Quét mã và nhấn Enter. Giữ con trỏ trong ô nhận mã.' : 'Dán toàn bộ chuỗi nội dung QR để máy chủ kiểm tra.'}</p>
-            <label htmlFor="ci-payload">Nội dung mã QR</label>
-            {mode === 'wedge'
-              ? <input id="ci-payload" ref={inputRef} autoComplete="off" value={input} onChange={(e) => setInput(e.target.value)} disabled={busy || !connected || Boolean(unresolved)} placeholder="Sẵn sàng nhận mã từ máy quét…" />
-              : <textarea id="ci-payload" value={input} onChange={(e) => setInput(e.target.value)} rows={5} placeholder="kid.payload.signature" disabled={busy || !connected || Boolean(unresolved)} />}
-            <button className="ci-primary" disabled={busy || !connected || Boolean(unresolved) || !input.trim()} type="submit">{busy ? 'Đang kiểm tra…' : 'Kiểm tra vé'}</button></form>}
+  const st = off.status, q = st?.queue;
+  const pending = (q?.pending || 0) + (q?.sending || 0);
+  const locked = busy || !connected || Boolean(unresolved);
+  const sync = !online ? 'idle' : off.busy ? 'syncing' : (q && q.total && !pending ? 'synced' : 'idle');
+  const show = (v) => (view === v ? '' : 'hidden lg:block');
+
+  const status = [
+    <Pill key="net" tone={online ? 'ok' : 'warn'} icon={online ? 'check' : 'wifiOff'} className="ci-connection">{online ? 'Trực tuyến' : 'Mất mạng'}<span className="sr-only">{online ? ' — kết quả do máy chủ xác nhận' : ' — chưa thể xác nhận vé'}</span></Pill>,
+    connected && <Pill key="dev" tone="idle" icon="device" testId="device-session" className="max-w-full min-w-0"><span className="truncate">{session.label} · {session.eventName ? session.eventName : 'Mọi sự kiện'}</span></Pill>,
+    connected && !OFFLINE_UNSUPPORTED && <Pill key="off" tone={st?.phase === 'READY' ? 'ok' : st?.phase === 'TERMINATED' ? 'bad' : 'idle'} icon={st?.phase === 'READY' ? 'shield' : 'ban'}>Ngoại tuyến: {st?.phase === 'READY' ? 'sẵn sàng' : st?.phase === 'TERMINATED' ? 'đã chấm dứt' : st?.phase === 'DEGRADED' ? 'suy giảm' : 'chưa sẵn sàng'}</Pill>,
+    connected && q && (q.total > 0) && <Pill key="q" tone={pending ? 'warn' : 'idle'} icon="clock">Hàng đợi: {pending}</Pill>,
+  ].filter(Boolean);
+
+  return <div className="grid gap-4 pb-24 lg:pb-4 lg:[width:min(72rem,calc(100vw-2rem))] lg:[margin-inline:calc((100%-min(72rem,calc(100vw-2rem)))/2)]">
+    <h1 className="sr-only">Soát vé tại cổng</h1>
+    <ul aria-label="Trạng thái thiết bị" className="flex flex-wrap gap-2">{status}</ul>
+    <OfflineBanner online={online} pending={pending} syncState={sync} conflicts={0} className="-mx-4" />
+    {message && <div role="status" className="flex items-start justify-between gap-3 rounded-xl border border-gate-line bg-gate-raised px-4 py-3 text-gate-text"><span className="min-w-0 flex-1">{message}</span>
+      <button type="button" aria-label="Đóng thông báo" onClick={() => setMessage('')} className="grid size-11 shrink-0 -my-2 -mr-2 place-items-center rounded-full hover:bg-gate-bg focus-visible:outline-3 focus-visible:outline-accent-400"><Icon name="x" size={18} /></button></div>}
+
+    {revoked ? <RevokedScreen reason={revoked} onChangeDevice={() => { setRevoked(''); setMessage(''); }} />
+    : !connected ? <div className="mx-auto w-full max-w-md"><ConnectCard draft={draft} setDraft={setDraft} connecting={connecting} online={online} onSubmit={connect} /></div>
+    : <>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start">
+       <div className="contents lg:col-start-1 lg:row-start-1 lg:flex lg:flex-col lg:gap-4">
+        <div className={`order-2 grid gap-4 ${show('scan')}`}>
+          <section className={`${GATE_CARD} grid gap-4`} aria-label="Nhận mã vé">
+            <div role="tablist" aria-label="Nguồn mã" className="grid grid-cols-3 gap-1 rounded-xl border border-gate-line bg-gate-bg p-1">
+              {SOURCES.map(([id, label]) => <button key={id} role="tab" type="button" aria-selected={mode === id} onClick={() => setMode(id)}
+                className={`min-h-12 rounded-lg px-1 text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-accent-400 ${mode === id ? 'bg-accent-400 text-ink-950' : 'text-gate-text hover:bg-gate-raised'}`}>{label}</button>)}
+            </div>
+            {mode === 'camera' ? <CameraScanner onScan={scan} disabled={locked} />
+              : <form className="grid gap-3 rounded-xl bg-surface p-4 text-ink-900" onSubmit={(e) => { e.preventDefault(); void scan(input); }}>
+                <p className="text-sm text-ink-700">{mode === 'wedge' ? 'Máy quét USB/Bluetooth: quét mã rồi nhấn Enter. Giữ con trỏ trong ô nhận mã.' : 'Dán toàn bộ chuỗi nội dung QR để máy chủ kiểm tra.'}</p>
+                {mode === 'wedge'
+                  ? <label className="grid gap-1.5 text-sm font-semibold" htmlFor="ci-payload">Nội dung mã QR<input id="ci-payload" ref={inputRef} autoComplete="off" value={input} onChange={(e) => setInput(e.target.value)} disabled={locked} placeholder="Sẵn sàng nhận mã từ máy quét…" className="min-h-14 w-full rounded-md border-[1.5px] border-ink-300 bg-surface px-3.5 text-base font-normal text-ink-900 placeholder:text-ink-500 focus-visible:border-brand-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100 disabled:bg-ink-100" /></label>
+                  : <Textarea id="ci-payload" label="Nội dung mã QR" value={input} onChange={(e) => setInput(e.target.value)} rows={4} placeholder="kid.payload.signature" disabled={locked} className="font-mono text-xs" />}
+                <Button type="submit" size="xl" fullWidth disabled={locked || !input.trim()} loading={busy} loadingLabel="Đang kiểm tra…">Kiểm tra vé</Button>
+              </form>}
+          </section>
+        </div>
+        <div className={`order-4 grid gap-4 ${show('offline')}`}>
+          <OfflinePanel off={off} online={online} unsupported={OFFLINE_UNSUPPORTED} pinned={pinned} setPinned={setPinned} fingerprint={fingerprint} setFingerprint={setFingerprint} />
+          <section className={`${GATE_CARD} grid gap-3`} aria-label="Thiết lập thiết bị">
+            <h2 className="text-xl font-bold text-gate-text">Phản hồi tại cổng</h2>
+            <p className="text-sm text-gate-muted">Rung và âm báo chỉ là phụ; kết quả luôn hiển thị bằng hình khung, biểu tượng và chữ.</p>
+            <label className="flex min-h-11 items-center gap-3 text-gate-text"><input type="checkbox" className="size-6 accent-[var(--color-accent-400)]" checked={haptics.enabled} disabled={!haptics.supported} onChange={(e) => haptics.setEnabled(e.target.checked)} />Rung khi có kết quả{!haptics.supported && <span className="text-sm text-gate-muted"> (trình duyệt không hỗ trợ)</span>}</label>
+            <label className="flex min-h-11 items-center gap-3 text-gate-text"><input type="checkbox" className="size-6 accent-[var(--color-accent-400)]" checked={audio.enabled} disabled={!audio.supported} onChange={(e) => { audio.prime(); audio.setEnabled(e.target.checked); }} />Âm báo ngắn</label>
+            <Button variant="secondary" size="lg" onClick={disconnect} disabled={busy}>Ngắt kết nối thiết bị</Button>
+          </section>
+        </div>
+       </div>
+       <div className="contents lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-4">
+        {/* RESULT first on a phone: the answer stays above the fold while the camera is below */}
+        <div className={`order-1 grid gap-4 ${show('scan')}`}>
+          {unresolved ? <UnresolvedResult busy={busy} online={online} canOffline={off.ready} onRetry={retry} onAbandon={abandon} onUseOffline={useOffline} />
+            : conflict ? <ConflictResult />
+            : provisional ? <ProvisionalResult result={provisional} />
+            : <OfficialResult result={result} busy={busy} />}
+        </div>
+        <div className={`order-3 ${show('history')}`}>
+          <HistoryPanel rows={rows} loading={histState.loading && !rows.length} error={histState.error} onReload={reload} pending={pending} online={online} />
+        </div>
+       </div>
       </div>
-      <div>
-        {unresolved ? <section className="ci-feedback warning" role="alert" data-testid="scan-unresolved" data-outcome="UNRESOLVED"><div className="ci-result-symbol">!</div><h2>CHƯA XÁC NHẬN</h2><p>{UNRESOLVED_MESSAGE}</p>
-          <div className="ci-actions"><button className="ci-primary" onClick={retry} disabled={busy || !online}>{busy ? 'Đang thử lại…' : 'Thử lại cùng lượt quét'}</button><button className="ci-secondary" onClick={abandon} disabled={busy}>Bỏ qua lượt quét này</button>
-          {off.ready && <button className="ci-secondary" data-testid="use-offline" onClick={useOffline} disabled={busy}>Dùng quyết định tạm thời ngoại tuyến</button>}</div></section>
-          : conflict ? <section className="ci-feedback danger" role="alert" data-testid="scan-conflict" data-outcome="CONFLICT"><div className="ci-result-symbol">×</div><h2>YÊU CẦU XUNG ĐỘT</h2><p>Mã yêu cầu này đã được dùng cho một lượt quét khác. Không cho vào cửa; hãy quét lại mã vé.</p></section>
-            : provisional ? <ProvisionalFeedback result={provisional} /> : <Feedback result={result} />}
-      </div></div>
-      {connected && <OfflinePanel off={off} online={online} pinned={pinned} setPinned={setPinned} fingerprint={fingerprint} setFingerprint={setFingerprint} />}
-    </section>
-    <aside className="ci-history"><div className="ci-history-title"><h2>Lượt quét gần đây của thiết bị</h2></div>
-      <div className="ci-history-list" data-testid="device-history">{!rows.length ? <div className="ci-history-empty"><span>◷</span><h3>Chưa có lượt quét</h3><p>Lịch sử do máy chủ ghi nhận sẽ xuất hiện tại đây.</p></div>
-        : rows.map((row) => <div className="ci-history-item" key={row.id}><span className={`ci-history-icon ${outcomes[row.outcome]?.[2] || 'danger'}`}>{row.outcome === 'ACCEPTED' ? '✓' : '!'}</span>
-          <span className="ci-history-copy"><strong>{outcomes[row.outcome]?.[0] || row.outcome} · {row.outcome}</strong><small>Vé {shortId(row.ticketId)}{row.entryNo ? ` · lượt #${row.entryNo}` : ''}</small><small>{time(row.serverReceivedAt)} · {row.serverReceivedAt ? new Date(row.serverReceivedAt).toLocaleDateString('vi-VN') : ''}</small></span></div>)}</div>
-    </aside></div>
-  </div><Footer /></>;
+      <nav aria-label="Chế độ" className="fixed inset-x-0 bottom-0 z-20 border-t border-gate-line bg-gate-raised px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 lg:hidden">
+        <div className="mx-auto grid max-w-3xl grid-cols-3 gap-3">{VIEWS.map(([id, label, icon]) => <button key={id} type="button" aria-current={view === id ? 'page' : undefined} onClick={() => setView(id)}
+          className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border-[1.5px] text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent-400 ${view === id ? 'border-accent-400 bg-accent-400 text-ink-950' : 'border-gate-line text-gate-text'}`}>
+          <Icon name={icon} size={20} />{label}{id === 'offline' && pending > 0 && <span className="sr-only"> ({pending} chờ gửi)</span>}</button>)}</div>
+      </nav>
+    </>}
+  </div>;
 }

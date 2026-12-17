@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import { MAX_QR_LENGTH } from '../../services/checkinService';
+import { Button, Icon } from '../../components/ui';
 import { shouldSubmitFrame, validateImageFile } from './scannerRules';
 
 export default function CameraScanner({ onScan, disabled }) {
@@ -83,13 +84,28 @@ export default function CameraScanner({ onScan, disabled }) {
       await track.applyConstraints({ advanced: [{ torch: !torch }] }); setTorch(!torch);
     } catch (e) { setError(e.message); }
   }
-  return <><div className="ci-camera">
-    <video ref={video} muted playsInline aria-label="Camera quét mã vé" />
-    <div className="ci-camera-shade" /><div className="ci-viewfinder"><i /><i /><i /><i />{running && !disabled && <span className="ci-scan-line" />}</div>
-    {(!running || disabled) && <div className="ci-camera-prompt"><span>▣</span><h2>Đưa mã QR vào khung</h2><p>Quét vé nhanh chóng, chính xác</p>
-      {!secure && <p className="ci-error" role="alert">Camera cần HTTPS hoặc localhost. Trang này đang mở qua kết nối không an toàn; hãy dùng Tải ảnh hoặc Nhập tay.</p>}
-      <button className="ci-primary" disabled={disabled || !secure} onClick={() => { setError(''); setRunning(true); }}>Bật camera</button></div>}
-    <div className="ci-camera-controls"><button aria-label="Bật hoặc tắt đèn pin" disabled={!running || disabled} onClick={toggleTorch}>ϟ</button><button disabled={disabled || !secure} onClick={() => { setError(''); setRunning(!running); }}>{running ? '● Dừng camera' : '● Camera đang tắt'}</button><label className={disabled ? 'ci-disabled' : ''} title="Quét QR từ ảnh">▧<span className="ci-sr">Chọn ảnh QR</span><input type="file" accept="image/png,image/jpeg" disabled={disabled} onChange={upload} /></label></div>
-  </div>{cameras.length > 1 && <label className="ci-camera-select">Camera<select value={cameraId} onChange={(e) => setCameraId(e.target.value)}><option value="">Camera sau (mặc định)</option>{cameras.map((c, i) => <option key={c.deviceId} value={c.deviceId}>{c.label || `Camera ${i + 1}`}</option>)}</select></label>}
-  {error && <p className="ci-error" role="alert">{error}</p>}</>;
+  const pill = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-[1.5px] border-gate-line bg-gate-raised px-4 text-sm font-bold text-gate-text hover:border-gate-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent-400 disabled:cursor-not-allowed disabled:opacity-45';
+  return <div className="grid gap-3">
+    <div className="relative aspect-[4/3] max-h-80 w-full overflow-hidden rounded-2xl border-[1.5px] border-gate-line bg-black">
+      <video ref={video} muted playsInline aria-label="Camera quét mã vé" className="size-full object-cover" />
+      <div className="pointer-events-none absolute inset-[14%] ci-viewfinder" aria-hidden="true">
+        {['left-0 top-0 border-l-4 border-t-4 rounded-tl-xl', 'right-0 top-0 border-r-4 border-t-4 rounded-tr-xl', 'bottom-0 left-0 border-b-4 border-l-4 rounded-bl-xl', 'bottom-0 right-0 border-b-4 border-r-4 rounded-br-xl'].map((c) => <i key={c} className={`absolute size-9 border-accent-400 ${c}`} />)}
+      </div>
+      {(!running || disabled) && <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gate-bg/85 px-5 text-center text-gate-text">
+        <Icon name="scan" size={44} className="text-accent-400" />
+        <p className="text-lg font-bold">Đưa mã QR vào khung</p>
+        {!secure && <p role="alert" className="text-sm text-gate-muted">Camera cần HTTPS hoặc localhost. Hãy dùng Tải ảnh hoặc Nhập tay.</p>}
+        <Button size="xl" variant="accent" icon="scan" disabled={disabled || !secure} onClick={() => { setError(''); setRunning(true); }}>Bật camera</Button>
+      </div>}
+    </div>
+    <div className="flex flex-wrap gap-2">
+      <button type="button" className={pill} aria-pressed={torch} disabled={!running || disabled} onClick={toggleTorch}><Icon name="star" size={18} />Đèn pin{torch ? ': bật' : ''}</button>
+      <button type="button" className={pill} disabled={disabled || !secure} onClick={() => { setError(''); setRunning(!running); }}><Icon name="device" size={18} />{running ? 'Dừng camera' : 'Camera đang tắt'}</button>
+      <label className={`${pill} cursor-pointer ${disabled ? 'pointer-events-none opacity-45' : ''} focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-accent-400`}><Icon name="ticket" size={18} />Chọn ảnh QR
+        <input type="file" accept="image/png,image/jpeg" disabled={disabled} onChange={upload} className="sr-only" /></label>
+    </div>
+    {cameras.length > 1 && <label className="grid gap-1 text-sm font-semibold text-gate-muted">Camera
+      <select value={cameraId} onChange={(e) => setCameraId(e.target.value)} className="min-h-11 rounded-md border-[1.5px] border-gate-line bg-gate-raised px-3 text-gate-text"><option value="">Camera sau (mặc định)</option>{cameras.map((c, i) => <option key={c.deviceId} value={c.deviceId}>{c.label || `Camera ${i + 1}`}</option>)}</select></label>}
+    {error && <p role="alert" className="flex items-start gap-2 rounded-lg border border-gate-line bg-gate-raised px-3 py-2 text-sm text-gate-text"><Icon name="alert" size={18} className="mt-0.5 text-accent-400" />{error}</p>}
+  </div>;
 }

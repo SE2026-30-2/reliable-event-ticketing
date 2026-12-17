@@ -692,8 +692,9 @@ export default function MyTickets() {
                                             {item.status === "WAITING" ? (
                                                 <>
                                                     <div>
-                                                        <span className="text-[11px] text-slate-400 block font-medium">Vị trí chờ</span>
-                                                        <span className="text-xl font-black text-[#4353ff]">#{item.position || 1}</span>
+                                                        {/* The API has no queue position; never show an invented one (BATCH-09 F-B09-05). */}
+                                                        <span className="text-[11px] text-slate-400 block font-medium">Đang chờ vé</span>
+                                                        <span className="text-sm font-black text-[#4353ff]">Số lượng: {item.quantity}</span>
                                                     </div>
                                                     <button
                                                         onClick={() => handleLeaveWaitlist(item.entryId)}

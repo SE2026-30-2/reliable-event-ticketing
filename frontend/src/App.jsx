@@ -1,11 +1,11 @@
 import AppRoutes from './routes/AppRoutes'
+import { ToastProvider } from './components/ui'
 
+// Each shell (src/components/layout) owns the <main id="main-content"> landmark and the skip link.
 export default function App() {
   return (
-    <main>
-        {/* Nếu có Navbar/Header dùng chung toàn trang thì đặt ở đây */}
-        <AppRoutes />
-        {/* Nếu có Footer dùng chung thì đặt ở đây */}
-    </main>
+    <ToastProvider>
+      <AppRoutes />
+    </ToastProvider>
   )
 }
