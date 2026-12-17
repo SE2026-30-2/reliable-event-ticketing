@@ -14,7 +14,10 @@ import com.ticketing.catalog.domain.exception.InvalidEventInputException;
 import com.ticketing.catalog.domain.model.Event;
 import com.ticketing.catalog.domain.model.EventCategory;
 import com.ticketing.catalog.domain.model.EventStatus;
+import com.ticketing.shared.application.port.AuditPort;
 import com.ticketing.shared.domain.Actor;
+import com.ticketing.shared.domain.AuditFact;
+import com.ticketing.shared.domain.AuditIds;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -54,6 +57,7 @@ public class EventApplicationService implements CreateEventUseCase, GetEventUseC
     private final TicketRepositoryPort ticketRepositoryPort;
     private final com.ticketing.shared.application.port.EventCancellationObligationPort cancellationObligations;
     private final Clock clock;
+    private final AuditPort audit;
 
     /** Development only: allow http://localhost banners. Default and production reject unapproved HTTP. */
     @Value("${ticketing.catalog.banner.allow-local-http:false}")
@@ -93,7 +97,16 @@ public class EventApplicationService implements CreateEventUseCase, GetEventUseC
                 .salesEndAt(micros(command.salesEndAt()))
                 .build();
         validateSalesSchedule(event);
-        return eventRepositoryPort.save(event);
+        Event saved = eventRepositoryPort.save(event);
+        // AE-EVT-001: same transaction as the insert, last statement (no lock on shared rows).
+        var actor = audit.currentActor();
+        audit.record(AuditFact.success("EVENT_CREATED", actor, "EVENT", saved.getEventId()).scope(saved.getEventId())
+                .after("title", saved.getName(), "status", saved.getStatus(), "category", saved.getCategory()).build());
+        if (saved.getStatus() == EventStatus.PUBLISHED) { // created already public: that is a publication too
+            audit.recordOnce(AuditIds.transition("EVENT", saved.getEventId(), "PUBLISHED"),
+                    AuditFact.success("EVENT_PUBLISHED", actor, "EVENT", saved.getEventId()).scope(saved.getEventId()).after("status", EventStatus.PUBLISHED).build());
+        }
+        return saved;
     }
 
     @Override
@@ -171,6 +184,9 @@ public class EventApplicationService implements CreateEventUseCase, GetEventUseC
         EventStatus target = command.status() == null || command.status() == event.getStatus()
                 ? event.getStatus() : checkedTransition(event.getStatus(), command.status());
 
+        EventStatus previousStatus = event.getStatus();
+        String previousName = event.getName();
+        List<String> changedFields = changedFields(event, name, venue, description, banner, startsAt, endsAt, salesStart, salesEnd, command.category());
         event.setName(name);
         event.setVenue(venue);
         event.setDescription(description);
@@ -193,7 +209,45 @@ public class EventApplicationService implements CreateEventUseCase, GetEventUseC
         if (newlyCancelled) {
             cancellationObligations.openObligationsForCancelledEvent(saved.getEventId());
         }
+        auditUpdate(saved, previousStatus, target, previousName, changedFields);
         return saved;
+    }
+
+    /** AE-EVT-002/003/004, recorded last in the transaction. Transitions use deterministic ids so a retry can never create a second record. */
+    private void auditUpdate(Event saved, EventStatus previous, EventStatus target, String previousName, List<String> changedFields) {
+        var actor = audit.currentActor();
+        UUID id = saved.getEventId();
+        if (!changedFields.isEmpty()) {
+            var fact = AuditFact.success("EVENT_UPDATED", actor, "EVENT", id).scope(id)
+                    .metadata("changed_fields", String.join(",", changedFields));
+            if (changedFields.contains("title")) {
+                fact.before("title", previousName).after("title", saved.getName());
+            }
+            audit.record(fact.build());
+        }
+        if (target != previous && target == EventStatus.PUBLISHED) {
+            audit.recordOnce(AuditIds.transition("EVENT", id, "PUBLISHED"),
+                    AuditFact.success("EVENT_PUBLISHED", actor, "EVENT", id).scope(id).before("status", previous).after("status", target).build());
+        }
+        if (target != previous && target == EventStatus.CANCELLED) {
+            audit.recordOnce(AuditIds.transition("EVENT", id, "CANCELLED"),
+                    AuditFact.success("EVENT_CANCELLED", actor, "EVENT", id).scope(id).before("status", previous).after("status", target).build());
+        }
+    }
+
+    /** Names of the fields whose value actually changes; never their values (descriptions and venues can hold personal data). */
+    private static List<String> changedFields(Event e, String name, String venue, String description, String banner, Instant startsAt,
+                                              Instant endsAt, Instant salesStart, Instant salesEnd, EventCategory category) {
+        List<String> changed = new java.util.ArrayList<>();
+        if (!Objects.equals(name, e.getName())) changed.add("title");
+        if (!Objects.equals(venue, e.getVenue())) changed.add("venue");
+        if (!Objects.equals(description, e.getDescription())) changed.add("description");
+        if (!Objects.equals(banner, e.getBannerUrl())) changed.add("banner");
+        if (!Objects.equals(startsAt, e.getStartsAt())) changed.add("starts_at");
+        if (!Objects.equals(endsAt, e.getEndsAt())) changed.add("ends_at");
+        if (!Objects.equals(salesStart, e.getSalesStartAt()) || !Objects.equals(salesEnd, e.getSalesEndAt())) changed.add("sales_window");
+        if (category != null && category != e.getCategory()) changed.add("category");
+        return changed;
     }
 
     private static boolean changesAnything(UpdateEventCommand c, Event e) {

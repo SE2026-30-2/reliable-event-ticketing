@@ -45,7 +45,8 @@ public class Coupon {
         if (validFrom != null && now.isBefore(validFrom)) {
             throw new InvalidCouponException("this coupon is not valid yet");
         }
-        if (validUntil != null && now.isAfter(validUntil)) {
+        // BA FR-CPN-01 / PD-16: validity window is [validFrom, validUntil) - the end instant itself is already expired.
+        if (validUntil != null && !now.isBefore(validUntil)) {
             throw new InvalidCouponException("this coupon has expired");
         }
         if (maxRedemptions != null && redeemedCount >= maxRedemptions) {

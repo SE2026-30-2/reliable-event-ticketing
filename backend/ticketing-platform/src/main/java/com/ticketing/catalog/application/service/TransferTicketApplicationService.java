@@ -12,15 +12,20 @@ import com.ticketing.catalog.domain.exception.TicketNotFoundException;
 import com.ticketing.catalog.domain.exception.TicketNotTransferableException;
 import com.ticketing.catalog.domain.model.Ticket;
 import com.ticketing.catalog.domain.model.TicketQrClaims;
+import com.ticketing.catalog.domain.model.EventStatus;
 import com.ticketing.catalog.domain.model.TicketStatus;
 import com.ticketing.shared.application.port.OutboxEventPublisherPort;
 import com.ticketing.shared.application.port.TicketUsagePort;
+import com.ticketing.shared.application.port.AuditPort;
+import com.ticketing.shared.domain.AuditFact;
+import com.ticketing.shared.domain.AuditIds;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
@@ -47,8 +52,10 @@ public class TransferTicketApplicationService implements TransferTicketUseCase {
     private final OutboxEventPublisherPort outboxEventPublisherPort;
     private final TicketUsagePort ticketUsagePort;
     private final com.ticketing.shared.application.port.RefundClaimGuardPort refundClaims;
+    private final Clock clock;
+    private final AuditPort audit;
 
-    /** A ticket may change hands this many times in total; stops scalper chains. 0 disables transfers. */
+    /** A ticket may change hands this many times in total (BA PD-06 default 2; the database CHECK caps it at 2). 0 disables transfers. */
     @Value("${ticketing.transfer.max-per-ticket:2}")
     private int maxTransfers;
 
@@ -59,8 +66,12 @@ public class TransferTicketApplicationService implements TransferTicketUseCase {
     @Override
     public Ticket transferTicket(TransferTicketCommand command) {
         String to = command.toEmail().trim().toLowerCase();
-        ticketRepositoryPort.findReservationIdByTicketId(command.ticketId())
-                .ifPresent(ticketRepositoryPort::lockReservation);
+        // Lock order L1 -> L2 (as ConfirmReservation): the event row is taken FOR SHARE first, so a concurrent cancellation
+        // (exclusive) either commits before we validate - we then see CANCELLED - or waits until this transfer commits.
+        // Scalar lookups only: no Ticket entity may enter the persistence context before the row lock below.
+        var reservationId = ticketRepositoryPort.findReservationIdByTicketId(command.ticketId());
+        var lockedEvent = ticketRepositoryPort.findEventIdByTicketId(command.ticketId()).flatMap(eventRepositoryPort::lockShared); // G shared + L1 for every ticket, guest tickets included (D-B08-18)
+        reservationId.ifPresent(ticketRepositoryPort::lockReservation);
         Ticket old = ticketRepositoryPort.findByTicketIdForUpdate(command.ticketId())
                 .orElseThrow(() -> new TicketNotFoundException(command.ticketId()));
         if (old.getOwnerEmail() == null || !old.getOwnerEmail().equalsIgnoreCase(command.requesterEmail())) {
@@ -68,32 +79,49 @@ public class TransferTicketApplicationService implements TransferTicketUseCase {
         }
         // Both this path and a refund claim hold the reservation anchor (L2), so this read cannot race a claim's commit.
         if (old.getReservationId() != null && refundClaims.hasActiveRefundClaim(old.getReservationId())) {
-            throw new TicketNotTransferableException("A refund is in progress for this order; the ticket cannot be transferred");
+            throw new TicketNotTransferableException(TicketNotTransferableException.REFUND_IN_PROGRESS,
+                    "A refund is in progress for this order; the ticket cannot be transferred");
         }
         if (old.getStatus() != TicketStatus.ISSUED) {
-            throw new TicketNotTransferableException("Only a valid (ISSUED) ticket can be transferred; this one is " + old.getStatus());
+            throw new TicketNotTransferableException(TicketNotTransferableException.NOT_ISSUED,
+                    "Only a valid (ISSUED) ticket can be transferred; this one is " + old.getStatus());
         }
         if (maxTransfers <= 0) {
-            throw new TicketNotTransferableException("Ticket transfers are disabled");
+            throw new TicketNotTransferableException(TicketNotTransferableException.TRANSFERS_DISABLED, "Ticket transfers are disabled");
         }
         if (old.getTransferCount() >= maxTransfers) {
-            throw new TicketNotTransferableException("This ticket has already been transferred the maximum number of times (" + maxTransfers + ")");
+            throw new TicketNotTransferableException(TicketNotTransferableException.TRANSFER_LIMIT,
+                    "This ticket has already been transferred the maximum number of times (" + maxTransfers + ")");
         }
         if (to.equalsIgnoreCase(old.getOwnerEmail())) {
-            throw new TicketNotTransferableException("The ticket already belongs to that account");
+            throw new TicketNotTransferableException(TicketNotTransferableException.SELF_TRANSFER, "The ticket already belongs to that account");
         }
-        var event = eventRepositoryPort.findByEventId(old.getEventId()).orElseThrow(() -> new EventNotFoundException(old.getEventId()));
-        if (Instant.now().isAfter(event.getStartsAt().minus(Duration.ofMinutes(cutoffMinutes)))) {
-            throw new TicketNotTransferableException("Transfers are closed for this event");
+        var event = lockedEvent.or(() -> eventRepositoryPort.findByEventId(old.getEventId()))
+                .orElseThrow(() -> new EventNotFoundException(old.getEventId()));
+        if (event.getStatus() == EventStatus.CANCELLED) {
+            throw new TicketNotTransferableException(TicketNotTransferableException.EVENT_CANCELLED, "The event was cancelled; its tickets cannot be transferred");
+        }
+        Instant now = clock.instant();
+        // PD-06: transfers are allowed only while now < startsAt - cutoff; the boundary instant itself is closed.
+        if (!now.isBefore(event.getStartsAt().minus(Duration.ofMinutes(cutoffMinutes)))) {
+            throw new TicketNotTransferableException(TicketNotTransferableException.TRANSFER_CLOSED, "Transfers are closed for this event");
+        }
+        if (ticketUsagePort.hasAcceptedAdmission(old.getTicketId())) {
+            throw new TicketNotTransferableException(TicketNotTransferableException.ALREADY_USED, "This ticket has already been used to enter");
+        }
+        // D-15: if scans of this ticket may exist that the server cannot see (offline admission), usage is unknown, not "unused".
+        if (!ticketUsagePort.usageEstablishable(java.util.List.of(old.getTicketId()))) {
+            throw new TicketNotTransferableException(TicketNotTransferableException.USAGE_UNCERTAIN,
+                    "Gate admission may be in progress for this event; the ticket cannot be transferred right now");
         }
         if (!ticketUsagePort.voidIfUnused(old.getTicketId(), "transferred")) {
-            throw new TicketNotTransferableException("This ticket has already been used to enter");
+            throw new TicketNotTransferableException(TicketNotTransferableException.ALREADY_USED, "This ticket has already been used to enter");
         }
 
-        Instant now = Instant.now();
         old.setStatus(TicketStatus.TRANSFERRED);
-        old.setStatusReason("transferred to " + to);
-        ticketRepositoryPort.save(old);
+        old.setStatusReason("transferred"); // no recipient identity in a field the previous owner can read
+        // Flushed before the replacement is inserted: the database allows one ISSUED ticket per lineage.
+        ticketRepositoryPort.saveAndFlush(old);
         outboxEventPublisherPort.publish(old.getTicketId().toString(), "ticket-voided", "ticket-voided",
                 new TicketVoidedEvent(UUID.randomUUID(), old.getTicketId(), old.getEventId(), TicketStatus.TRANSFERRED.name(),
                         "transferred to another account", now, old.getHolderName(), old.getHolderEmail()));
@@ -118,6 +146,7 @@ public class TransferTicketApplicationService implements TransferTicketUseCase {
                 .createdAt(now)
                 .source("TRANSFER")
                 .transferredFrom(old.getTicketId())
+                .rootTicketId(old.getRootTicketId() != null ? old.getRootTicketId() : old.getTicketId())
                 .transferCount(old.getTransferCount() + 1)
                 .maxEntries(old.getMaxEntries())
                 .priceCents(old.getPriceCents()) // shown to the new holder; revenue counts only source=PURCHASE tickets
@@ -126,7 +155,17 @@ public class TransferTicketApplicationService implements TransferTicketUseCase {
                 new TicketIssuedEvent(UUID.randomUUID(), newId, created.getEventId(), created.getTicketTypeId(),
                         created.getHolderName(), created.getHolderEmail(), qr, created.getValidFrom(), created.getValidUntil(), now));
 
-        log.info("Ticket {} transferred -> new ticket {} (owner {})", old.getTicketId(), newId, to);
+        // AE-TKT-003 / AE-TKT-001: same transaction, last statements. The recipient's identity is never copied into the events.
+        var actor = audit.currentActor();
+        audit.recordOnce(AuditIds.transition("TICKET", old.getTicketId(), "TRANSFERRED"),
+                AuditFact.success("TICKET_TRANSFERRED", actor, "TICKET", old.getTicketId()).scope(old.getEventId())
+                        .before("status", TicketStatus.ISSUED).after("status", TicketStatus.TRANSFERRED)
+                        .metadata("new_ticket_id", newId, "transfer_count", created.getTransferCount()).build());
+        audit.recordOnce(AuditIds.transition("TICKET", newId, "ISSUED"),
+                AuditFact.success("TICKET_ISSUED", actor, "TICKET", newId).scope(created.getEventId())
+                        .after("status", TicketStatus.ISSUED, "source", created.getSource())
+                        .metadata("reservation_id", created.getReservationId(), "ticket_type_id", created.getTicketTypeId()).build());
+        log.info("Ticket {} transferred -> new ticket {} (lineage root {}, transfer {})", old.getTicketId(), newId, created.getRootTicketId(), created.getTransferCount());
         return created;
     }
 }

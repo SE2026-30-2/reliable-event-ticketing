@@ -46,6 +46,11 @@
 	</dependencyManagement>
 
 	<dependencies>
+		<dependency>
+			<groupId>com.ticketing.microservices</groupId>
+			<artifactId>audit-contract</artifactId>
+			<version>0.0.1-SNAPSHOT</version>
+		</dependency>
 		<!-- Two independent uses: (1) verifies identity-service's JWT (NimbusJwtDecoder.withJwkSetUri) to
 		     gate ROLE_ADMIN endpoints, same as order-service's SecurityConfig; (2) supplies the
 		     nimbus-jose-jwt JWK/JWKS types this service's own JwksController uses to publish its

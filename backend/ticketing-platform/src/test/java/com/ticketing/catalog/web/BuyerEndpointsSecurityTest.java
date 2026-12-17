@@ -52,7 +52,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * from the validated JWT, never from anything the client sends.
  */
 @WebMvcTest(controllers = {TicketController.class, PaymentController.class})
-@Import({SecurityConfig.class, CorsConfig.class, GlobalExceptionHandler.class,
+@Import({com.ticketing.support.AuditWebTestConfig.class, SecurityConfig.class, CorsConfig.class, GlobalExceptionHandler.class,
         com.ticketing.shared.web.ManagementAccess.class,
         com.ticketing.shared.web.ratelimit.InMemoryRateLimiter.class,
         com.ticketing.shared.security.CurrentAuthorityTestConfiguration.class})
@@ -65,6 +65,8 @@ class BuyerEndpointsSecurityTest {
     @MockBean VoidTicketUseCase voidTicketUseCase;
     @MockBean ListMyTicketsUseCase listMyTicketsUseCase;
     @MockBean ResendTicketUseCase resendTicketUseCase;
+    @MockBean com.ticketing.catalog.application.port.TicketAvailabilityUseCase ticketAvailabilityUseCase;
+    @MockBean com.ticketing.catalog.application.port.TicketRepositoryPort ticketRepositoryPort;
     @MockBean com.ticketing.catalog.application.port.TransferTicketUseCase transferTicketUseCase;
     @MockBean com.ticketing.shared.application.port.EventAccessPort eventAccessPort;
     @MockBean CreatePaymentRequestUseCase createPaymentRequestUseCase;
@@ -212,5 +214,117 @@ class BuyerEndpointsSecurityTest {
                 .andExpect(status().isConflict());
         mvc.perform(post("/api/reservations/{id}/cancel", reservationId).with(jwt().jwt(j -> j.subject("busy@example.com"))))
                 .andExpect(status().isServiceUnavailable());
+    }
+
+    /** TC-TKT-07-01 / 07-02 / 07-03: paged manager list, never a credential, other organizer is a 404. */
+    @Test
+    void theEventTicketListIsPagedNeverCarriesAQrAndAnOtherOrganizerGetsA404() throws Exception {
+        UUID eventId = UUID.randomUUID();
+        Ticket issued = Ticket.builder().ticketId(UUID.randomUUID()).eventId(eventId).status(TicketStatus.ISSUED).qrPayload("SECRET-QR")
+                .validFrom(Instant.now()).validUntil(Instant.now()).build();
+        Ticket transferred = Ticket.builder().ticketId(UUID.randomUUID()).eventId(eventId).status(TicketStatus.TRANSFERRED).qrPayload("OLD-QR")
+                .validFrom(Instant.now()).validUntil(Instant.now()).build();
+        var capturedPage = org.mockito.ArgumentCaptor.forClass(org.springframework.data.domain.Pageable.class);
+        when(listTicketsForEventUseCase.listTicketsForEvent(eq(eventId), capturedPage.capture()))
+                .thenReturn(new PageImpl<>(List.of(issued, transferred), org.springframework.data.domain.PageRequest.of(1, 2), 21));
+        when(ticketAvailabilityUseCase.availabilityOf(org.mockito.ArgumentMatchers.<List<Ticket>>any())).thenReturn(java.util.Map.of(
+                issued.getTicketId(), new com.ticketing.catalog.application.port.TicketAvailability(true, true, true, true, null, null, 2, false, false)));
+
+        mvc.perform(get("/api/event/{id}/tickets?page=1&size=2", eventId)
+                        .with(jwt().jwt(j -> j.subject("organizer@example.com").claim("roles", List.of("ORGANIZER"))).authorities(new SimpleGrantedAuthority("ROLE_ORGANIZER"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(21))
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].qrPayload").doesNotExist())
+                .andExpect(jsonPath("$.content[1].qrPayload").doesNotExist())
+                .andExpect(jsonPath("$.content[1].status").value("TRANSFERRED"));
+        org.assertj.core.api.Assertions.assertThat(capturedPage.getValue().getPageNumber()).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(capturedPage.getValue().getPageSize()).isEqualTo(2);
+
+        org.mockito.Mockito.doThrow(new com.ticketing.catalog.domain.exception.EventNotFoundException(eventId))
+                .when(eventAccessPort).assertCanManage(eq(eventId), any());
+        mvc.perform(get("/api/event/{id}/tickets", eventId)
+                        .with(jwt().jwt(j -> j.subject("other@example.com").claim("roles", List.of("ORGANIZER"))).authorities(new SimpleGrantedAuthority("ROLE_ORGANIZER"))))
+                .andExpect(status().isNotFound());
+    }
+
+    /** TC-TKT-03-S4: an eligible ISSUED ticket keeps every pre-existing response field (additive contract). */
+    @Test
+    void anEligibleIssuedTicketKeepsEveryLegacyFieldAndAddsTheCapabilityFields() throws Exception {
+        Ticket t = Ticket.builder().ticketId(ticketId).ticketTypeId(UUID.randomUUID()).eventId(UUID.randomUUID()).ownerEmail("buyer@example.com")
+                .holderName("H").holderEmail("h@example.com").status(TicketStatus.ISSUED).qrPayload("QR").source("PURCHASE").maxEntries(1)
+                .transferCount(0).priceCents(100L).validFrom(Instant.now()).validUntil(Instant.now()).build();
+        when(getTicketUseCase.getTicketVisibleTo(eq(ticketId), eq("buyer@example.com"), eq(false))).thenReturn(t);
+        when(ticketAvailabilityUseCase.availabilityOf(org.mockito.ArgumentMatchers.any(Ticket.class))).thenReturn(
+                new com.ticketing.catalog.application.port.TicketAvailability(true, true, true, true, null, null, 2, false, false));
+        var r = mvc.perform(get("/api/ticket/{id}", ticketId).with(jwt().jwt(j -> j.subject("buyer@example.com")))).andExpect(status().isOk());
+        for (String legacy : new String[]{"ticketId", "ticketTypeId", "eventId", "ownerEmail", "holderName", "holderEmail", "status", "validFrom",
+                "validUntil", "qrPayload", "source", "maxEntries", "transferCount", "priceCents"}) {
+            r.andExpect(jsonPath("$." + legacy).exists());
+        }
+        r.andExpect(jsonPath("$.qrPayload").value("QR")).andExpect(jsonPath("$.canTransfer").value(true)).andExpect(jsonPath("$.remainingTransfers").value(2));
+    }
+
+    @Test
+    void aVoidReasonOverFiveHundredCharactersIsRejectedAndNothingIsVoided() throws Exception {
+        String body = "{\"status\":\"VOID\",\"reason\":\"" + "x".repeat(501) + "\"}";
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/ticket/{id}/status", ticketId)
+                        .with(jwt().jwt(j -> j.subject("admin@example.com").claim("roles", List.of("ADMIN"))).authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+        verify(voidTicketUseCase, never()).voidTicket(any());
+    }
+
+    @Test
+    void anotherOrganizersTicketCannotBeVoidedAndLooksMissing() throws Exception {
+        UUID eventId = UUID.randomUUID();
+        when(ticketRepositoryPort.findEventIdByTicketId(ticketId)).thenReturn(java.util.Optional.of(eventId));
+        when(eventAccessPort.canManage(eq(eventId), any())).thenReturn(false);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/ticket/{id}/status", ticketId)
+                        .with(jwt().jwt(j -> j.subject("other@example.com").claim("roles", List.of("ORGANIZER"))).authorities(new SimpleGrantedAuthority("ROLE_ORGANIZER")))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"VOID\",\"reason\":\"r\"}"))
+                .andExpect(status().isNotFound());
+        verify(voidTicketUseCase, never()).voidTicket(any());
+    }
+
+    /** TC-TKT-04-04: the resend route has no destination parameter; a body carrying one is ignored and the use case sees only (ticket, caller, admin). */
+    @Test
+    void aClientSuppliedResendDestinationIsIgnored() throws Exception {
+        mvc.perform(post("/api/ticket/{id}/resend", ticketId)
+                        .with(jwt().jwt(j -> j.subject("admin@example.com").claim("roles", List.of("ADMIN"))).authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"toEmail\":\"attacker@example.com\",\"holderEmail\":\"attacker@example.com\"}"))
+                .andExpect(status().isAccepted());
+        verify(resendTicketUseCase, org.mockito.Mockito.times(1)).resendTicket(eq(ticketId), eq("admin@example.com"), eq(true));
+    }
+
+    /** TC-TKT-03-01: holder is not owner. Visibility is decided by the owner and the use case result; a holder gets what the use case gives (404). */
+    @Test
+    void aHolderWhoIsNotTheOwnerGetsTheSame404AsAMissingTicketWhileTheOwnerSeesItWithItsQr() throws Exception {
+        Ticket t = Ticket.builder().ticketId(ticketId).ticketTypeId(UUID.randomUUID()).eventId(UUID.randomUUID()).ownerEmail("a@example.com")
+                .holderName("B").holderEmail("b@example.com").status(TicketStatus.ISSUED).qrPayload("QR-A").maxEntries(1)
+                .validFrom(Instant.now()).validUntil(Instant.now()).build();
+        when(getTicketUseCase.getTicketVisibleTo(eq(ticketId), eq("a@example.com"), eq(false))).thenReturn(t);
+        when(getTicketUseCase.getTicketVisibleTo(eq(ticketId), eq("b@example.com"), eq(false))).thenThrow(new TicketNotFoundException(ticketId));
+        when(ticketAvailabilityUseCase.availabilityOf(org.mockito.ArgumentMatchers.any(Ticket.class))).thenReturn(
+                new com.ticketing.catalog.application.port.TicketAvailability(true, true, true, false, null, null, 2, false, false));
+
+        mvc.perform(get("/api/ticket/{id}", ticketId).with(jwt().jwt(j -> j.subject("a@example.com")))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.qrPayload").value("QR-A")).andExpect(jsonPath("$.holderEmail").value("b@example.com"));
+        mvc.perform(get("/api/ticket/{id}", ticketId).with(jwt().jwt(j -> j.subject("b@example.com")))).andExpect(status().isNotFound());
+    }
+
+    /** TC-TKT-03-S2: an ADMIN reads state and holder data (support need) but never somebody else's QR; a plain buyer cannot read it at all. */
+    @Test
+    void anAdminReadingSomeoneElsesTicketSeesItsStateAndNeverItsQr() throws Exception {
+        Ticket t = Ticket.builder().ticketId(ticketId).ticketTypeId(UUID.randomUUID()).eventId(UUID.randomUUID()).ownerEmail("a@example.com")
+                .holderName("B").holderEmail("b@example.com").status(TicketStatus.ISSUED).qrPayload("QR-A").maxEntries(1)
+                .validFrom(Instant.now()).validUntil(Instant.now()).build();
+        when(getTicketUseCase.getTicketVisibleTo(eq(ticketId), eq("admin@example.com"), eq(true))).thenReturn(t);
+        when(ticketAvailabilityUseCase.availabilityOf(org.mockito.ArgumentMatchers.any(Ticket.class))).thenReturn(
+                new com.ticketing.catalog.application.port.TicketAvailability(true, true, true, true, null, null, 2, false, false));
+        mvc.perform(get("/api/ticket/{id}", ticketId)
+                        .with(jwt().jwt(j -> j.subject("admin@example.com").claim("roles", List.of("ADMIN"))).authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ISSUED")).andExpect(jsonPath("$.ownerEmail").value("a@example.com"))
+                .andExpect(jsonPath("$.qrPayload").doesNotExist());
     }
 }

@@ -37,7 +37,7 @@ class EventApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new EventApplicationService(events, org.mockito.Mockito.mock(com.ticketing.catalog.application.port.TicketRepositoryPort.class), org.mockito.Mockito.mock(com.ticketing.shared.application.port.EventCancellationObligationPort.class), java.time.Clock.systemUTC());
+        service = new EventApplicationService(events, org.mockito.Mockito.mock(com.ticketing.catalog.application.port.TicketRepositoryPort.class), org.mockito.Mockito.mock(com.ticketing.shared.application.port.EventCancellationObligationPort.class), java.time.Clock.systemUTC(), new com.ticketing.support.RecordingAuditPort());
     }
 
     private Event existing(EventStatus status) {

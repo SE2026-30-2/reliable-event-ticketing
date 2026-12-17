@@ -42,6 +42,9 @@ public interface SpringDataTicketJpaRepository extends JpaRepository<TicketEntit
     @Query(value = "SELECT event_id FROM tickets WHERE reservation_id = :reservationId ORDER BY id LIMIT 1", nativeQuery = true)
     Optional<UUID> findEventIdByReservationId(@Param("reservationId") UUID reservationId);
 
+    @Query("SELECT t.eventId FROM TicketEntity t WHERE t.ticketId = :ticketId")
+    Optional<UUID> findEventIdByTicketId(@Param("ticketId") UUID ticketId);
+
     @Query("SELECT t.reservationId FROM TicketEntity t WHERE t.ticketId = :ticketId")
     Optional<UUID> findReservationIdByTicketId(@Param("ticketId") UUID ticketId);
 

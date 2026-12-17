@@ -41,6 +41,23 @@ class RateLimitFilterTest {
     }
 
     @Test
+    void notifiesTheAuditListenerOnlyWhenARequestIsRefusedAndNeverChangesTheResponse() throws Exception {
+        java.util.List<String> refused = new java.util.ArrayList<>();
+        filter.onLimited(refused::add);
+        for (int i = 0; i < 3; i++) {
+            call(LIMITED_PATH, "9.9.9.9");
+        }
+        assertThat(refused).isEmpty();
+        assertThat(call(LIMITED_PATH, "9.9.9.9").getStatus()).isEqualTo(429);
+        assertThat(refused).containsExactly(LIMITED_PATH);
+
+        filter.onLimited(route -> {
+            throw new IllegalStateException("audit down");
+        });
+        assertThat(call(LIMITED_PATH, "9.9.9.9").getStatus()).as("a failing listener must not change the decision").isEqualTo(429);
+    }
+
+    @Test
     void tracksDifferentClientIpsIndependently() throws Exception {
         for (int i = 0; i < 3; i++) {
             assertThat(callAndDidChainRun(LIMITED_PATH, "1.1.1.1")).isTrue();

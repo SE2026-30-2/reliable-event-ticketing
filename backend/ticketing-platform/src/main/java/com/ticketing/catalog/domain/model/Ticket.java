@@ -47,6 +47,8 @@ public class Ticket {
     private UUID couponId;
     /** The ticket this one replaced in a transfer; null otherwise. */
     private UUID transferredFrom;
+    /** First ticket of this lineage (an original ticket is its own root; every replacement inherits it). */
+    private UUID rootTicketId;
     private int transferCount;
     /** How many times this ticket may be scanned in; 1 = ordinary single-use. */
     @Builder.Default

@@ -47,7 +47,7 @@ class CancelReservationApplicationServiceTest {
     @BeforeEach
     void setUp() {
         service = new CancelReservationApplicationService(ticketRepositoryPort, ticketTypeRepositoryPort,
-                couponRepositoryPort, paymentGuard);
+                couponRepositoryPort, paymentGuard, new com.ticketing.support.RecordingAuditPort());
     }
 
     private Ticket reservedTicket() {

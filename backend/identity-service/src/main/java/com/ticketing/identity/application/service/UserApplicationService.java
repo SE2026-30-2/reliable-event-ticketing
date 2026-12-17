@@ -78,6 +78,10 @@ public class UserApplicationService implements
     private final PasswordEncoder passwordEncoder;
     private final AccountLockoutRecorder accountLockoutRecorder;
 
+    /** Null only in plain unit tests (the Spring wiring test asserts it is present in the application context). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.ticketing.identity.audit.IdentityAuditRecorder auditRecorder;
+
     @Value("${security.jwt.refresh-token-ttl-seconds}")
     private long refreshTokenTtlSeconds;
 
@@ -113,6 +117,8 @@ public class UserApplicationService implements
 
         User saved = userRepositoryPort.save(user);
         issueEmailVerificationToken(saved);
+        recordInTx(com.ticketing.identity.audit.AuditFact.of("USER_REGISTERED", "SUCCESS", selfActor(saved), "USER", saved.getId().toString())
+                .after("status", saved.getStatus().name(), "roles", String.join(",", new java.util.TreeSet<>(saved.getRoles())), "email_verified", saved.isEmailVerified()).build());
         log.info("Registered new user id={} email={}", saved.getId(), saved.getEmail());
         return saved;
     }
@@ -128,13 +134,13 @@ public class UserApplicationService implements
     public AuthTokens login(LoginCommand command) {
         String email = normalizeEmail(command.email());
         User user = userRepositoryPort.findByEmail(email)
-                .orElseThrow(() -> new InvalidCredentialsException("Invalid email or password"));
+                .orElseThrow(() -> new com.ticketing.identity.domain.exception.UnknownAccountException("Invalid email or password"));
 
         Instant now = Instant.now();
         if (accountLockoutRecorder.hasActiveThrottle(user, now)) {
             throw new TooManyRequestsException(
                     "Too many password attempts",
-                    accountLockoutRecorder.retryAfterSeconds(user, now));
+                    accountLockoutRecorder.retryAfterSeconds(user, now), user.getId(), false);
         }
         if (user.getPasswordThrottleUntil() != null && !user.getPasswordThrottleUntil().isAfter(now)) {
             user.setPasswordThrottleUntil(null);
@@ -144,7 +150,7 @@ public class UserApplicationService implements
         }
 
         if (user.isLocked()) {
-            throw new AccountLockedException("This account is locked due to too many failed login attempts");
+            throw new AccountLockedException("This account is locked due to too many failed login attempts", user.getId(), false);
         }
 
         if (!passwordEncoder.matches(command.rawPassword(), user.getPasswordHash())) {
@@ -155,29 +161,49 @@ public class UserApplicationService implements
             if (outcome == AccountLockoutRecorder.FailureOutcome.FINAL_ADMIN_THROTTLED) {
                 throw new TooManyRequestsException(
                         "Too many password attempts",
-                        900);
+                        900, user.getId(), true);
             }
             if (outcome == AccountLockoutRecorder.FailureOutcome.LOCKED) {
-                throw new AccountLockedException("This account is locked due to too many failed login attempts");
+                throw new AccountLockedException("This account is locked due to too many failed login attempts", user.getId(), true);
             }
             throw new InvalidCredentialsException("Invalid email or password");
         }
 
-        if (user.getFailedLoginAttempts() > 0 || user.getPasswordThrottleUntil() != null) {
-            user.setFailedLoginAttempts(0);
-            user.setPasswordThrottleUntil(null);
-            user.setUpdatedAt(Instant.now());
-            user = userRepositoryPort.save(user);
-        }
+        // Success tail = ONE short transaction on ONE connection: counter reset / hash upgrade, the refresh-token (session) row and the mandatory
+        // LOGIN SUCCESS source event commit together. The tokens are returned only after that commit; if the audit event cannot be created the
+        // whole tail rolls back, so no committed session exists without its evidence. Nothing here asks for a second connection.
+        final User authenticated = user;
+        AuthTokens tokens = inLoginTransaction(() -> {
+            User current = authenticated;
+            if (current.getFailedLoginAttempts() > 0 || current.getPasswordThrottleUntil() != null) {
+                current.setFailedLoginAttempts(0);
+                current.setPasswordThrottleUntil(null);
+                current.setUpdatedAt(Instant.now());
+                current = userRepositoryPort.save(current);
+            }
+            if (current.getPasswordHash() == null || !current.getPasswordHash().startsWith("{argon2}")) {
+                current.setPasswordHash(passwordEncoder.encode(command.rawPassword()));
+                current.setUpdatedAt(Instant.now());
+                current = userRepositoryPort.save(current);
+            }
+            AuthTokens issued = issueAuthTokens(current);
+            recordInTx(com.ticketing.identity.audit.AuditFact.of("LOGIN", "SUCCESS", selfActor(current), "USER", current.getId().toString())
+                    .metadata("auth_method", "PASSWORD").build());
+            return issued;
+        });
+        log.info("User {} logged in", authenticated.getEmail());
+        return tokens;
+    }
 
-        if (user.getPasswordHash() == null || !user.getPasswordHash().startsWith("{argon2}")) {
-            user.setPasswordHash(passwordEncoder.encode(command.rawPassword()));
-            user.setUpdatedAt(Instant.now());
-            user = userRepositoryPort.save(user);
-        }
+    /** Null only in plain unit tests, which then run the work directly. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.transaction.PlatformTransactionManager transactionManager;
 
-        log.info("User {} logged in", user.getEmail());
-        return issueAuthTokens(user);
+    private <T> T inLoginTransaction(java.util.function.Supplier<T> work) {
+        if (transactionManager == null) {
+            return work.get();
+        }
+        return new org.springframework.transaction.support.TransactionTemplate(transactionManager).execute(status -> work.get());
     }
 
     @Override
@@ -191,7 +217,7 @@ public class UserApplicationService implements
                 .orElseThrow(() -> new InvalidRefreshTokenException("Refresh token is invalid or expired"));
 
         if (user.isLocked()) {
-            throw new AccountLockedException("This account is locked due to too many failed login attempts");
+            throw new AccountLockedException("This account is locked due to too many failed login attempts", user.getId(), false);
         }
 
         // Rotation: the presented refresh token is revoked as part of the exchange, so it can
@@ -199,7 +225,11 @@ public class UserApplicationService implements
         existing.setRevokedAt(Instant.now());
         refreshTokenRepositoryPort.save(existing);
 
-        return issueAuthTokens(user);
+        AuthTokens issued = issueAuthTokens(user);
+        recordInTx(com.ticketing.identity.audit.AuditFact.of("TOKEN_REFRESHED", "SUCCESS",
+                com.ticketing.identity.audit.AuditActor.user(user.getId(), null, "REFRESH_TOKEN"), "USER", user.getId().toString())
+                .metadata("auth_method", "REFRESH_TOKEN").build());
+        return issued;
     }
 
     @Override
@@ -210,6 +240,9 @@ public class UserApplicationService implements
                 .ifPresent(rt -> {
                     rt.setRevokedAt(Instant.now());
                     refreshTokenRepositoryPort.save(rt);
+                    recordInTx(com.ticketing.identity.audit.AuditFact.of("REFRESH_TOKEN_REVOKED", "SUCCESS",
+                            com.ticketing.identity.audit.AuditActor.user(rt.getUserId(), null, "SELF"), "USER", rt.getUserId().toString())
+                            .after("revoked", true).metadata("reason", "LOGOUT").build());
                 });
     }
 
@@ -224,7 +257,10 @@ public class UserApplicationService implements
     public void requestVerification(String email) {
         userRepositoryPort.findByEmail(normalizeEmail(email))
                 .filter(user -> !user.isEmailVerified())
-                .ifPresent(this::issueEmailVerificationToken);
+                .ifPresent(user -> {
+                    issueEmailVerificationToken(user);
+                    recordInTx(com.ticketing.identity.audit.AuditFact.of("EMAIL_VERIFICATION_REQUESTED", "SUCCESS", selfActor(user), "USER", user.getId().toString()).build());
+                });
     }
 
     @Override
@@ -241,9 +277,12 @@ public class UserApplicationService implements
         token.setUsedAt(Instant.now());
         userTokenRepositoryPort.save(token);
 
+        boolean wasVerified = user.isEmailVerified();
         user.setEmailVerified(true);
         user.setUpdatedAt(Instant.now());
         userRepositoryPort.save(user);
+        recordInTx(com.ticketing.identity.audit.AuditFact.of("EMAIL_VERIFIED", "SUCCESS", selfActor(user), "USER", user.getId().toString())
+                .before("email_verified", wasVerified).after("email_verified", true).build());
 
         log.info("User {} verified their email", user.getEmail());
     }
@@ -271,6 +310,9 @@ public class UserApplicationService implements
             outboxEventPublisherPort.publish(user.getId().toString(), "password-reset-requested", passwordResetTopic,
                     new PasswordResetRequestedEvent(UUID.randomUUID(), user.getEmail(), user.getFullName(), rawToken));
 
+            recordInTx(com.ticketing.identity.audit.AuditFact.of("PASSWORD_RESET_REQUESTED", "SUCCESS",
+                    com.ticketing.identity.audit.AuditActor.unauthenticated(), "USER", user.getId().toString())
+                    .metadata("reset_window_seconds", PASSWORD_RESET_TTL.toSeconds()).build());
             log.info("Password reset requested for user {}", user.getEmail());
         });
     }
@@ -290,6 +332,7 @@ public class UserApplicationService implements
         token.setUsedAt(Instant.now());
         userTokenRepositoryPort.save(token);
 
+        UserStatus statusBefore = user.getStatus();
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         // Proving control of the account's email this way is exactly the signal an admin unlock
         // would otherwise require, so this also clears a LOCKED status and the attempt counter.
@@ -300,6 +343,8 @@ public class UserApplicationService implements
         userRepositoryPort.save(user);
 
         refreshTokenRepositoryPort.revokeAllForUser(user.getId());
+        recordInTx(com.ticketing.identity.audit.AuditFact.of("PASSWORD_RESET_COMPLETED", "SUCCESS", selfActor(user), "USER", user.getId().toString())
+                .before("status", statusBefore.name()).after("status", UserStatus.ACTIVE.name(), "sessions_revoked", true).build());
 
         log.info("Password reset completed for user {}", user.getEmail());
     }
@@ -339,6 +384,24 @@ public class UserApplicationService implements
 
         return new AuthTokens(accessToken.token(), "Bearer", accessToken.expiresInSeconds(),
                 rawRefreshToken, refreshTokenTtlSeconds);
+    }
+
+    private static com.ticketing.identity.audit.AuditActor selfActor(User user) {
+        return com.ticketing.identity.audit.AuditActor.user(user.getId(), user.getRoles(), "SELF");
+    }
+
+    /** Mandatory/supplementary SUCCESS fact inside the caller's business transaction (a rollback removes it with the change). */
+    private void recordInTx(com.ticketing.identity.audit.AuditFact fact) {
+        if (auditRecorder != null) {
+            auditRecorder.recordInTransaction(fact);
+        }
+    }
+
+    /** For methods that deliberately run without a transaction. */
+    private void recordDurably(com.ticketing.identity.audit.AuditFact fact) {
+        if (auditRecorder != null) {
+            auditRecorder.recordDurably(fact);
+        }
     }
 
     private static String normalizeEmail(String email) {

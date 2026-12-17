@@ -31,6 +31,10 @@ public class CurrentAuthorityController {
     @Value("${security.internal.authority.shared-secret:}")
     private String configuredServiceCredential;
 
+    /** WP12-09: the Audit Service's OWN credential for this endpoint, so it can be rotated or revoked without touching the Ticketing one. Optional. */
+    @Value("${security.internal.authority.audit-secret:}")
+    private String configuredAuditCredential;
+
     @PostMapping("/internal/v1/authority/check")
     public CurrentAuthorityResponse check(
             @org.springframework.security.core.annotation.AuthenticationPrincipal Jwt userJwt,
@@ -48,19 +52,31 @@ public class CurrentAuthorityController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account is unavailable");
         }
 
+        // A token that carries uid must agree with the account its subject resolves to; a mismatch is never papered over.
+        String tokenUid = userJwt.getClaimAsString("uid");
+        if (tokenUid != null && !tokenUid.equalsIgnoreCase(String.valueOf(user.getId()))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account is unavailable");
+        }
         return new CurrentAuthorityResponse(
                 user.getStatus(),
                 user.getRoles().stream().sorted(Comparator.naturalOrder()).toList(),
-                user.isEmailVerified());
+                user.isEmailVerified(),
+                user.getId());
     }
 
     private boolean validServiceCredential(String supplied) {
-        if (configuredServiceCredential == null || configuredServiceCredential.length() < 32
-                || supplied == null || supplied.isBlank()) {
+        if (supplied == null || supplied.isBlank()) {
             return false;
         }
-        return MessageDigest.isEqual(
-                configuredServiceCredential.getBytes(StandardCharsets.UTF_8),
-                supplied.getBytes(StandardCharsets.UTF_8));
+        boolean ticketing = matches(configuredServiceCredential, supplied);
+        boolean audit = matches(configuredAuditCredential, supplied); // both always evaluated: no early exit on the first match
+        return ticketing | audit;
+    }
+
+    private static boolean matches(String configured, String supplied) {
+        if (configured == null || configured.length() < 32) {
+            return false; // an unset or weak credential never authenticates anything
+        }
+        return MessageDigest.isEqual(configured.getBytes(StandardCharsets.UTF_8), supplied.getBytes(StandardCharsets.UTF_8));
     }
 }

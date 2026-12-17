@@ -96,13 +96,15 @@ Chủ đơn huỷ giữ chỗ chưa thanh toán → `204` (cũng `204` khi lặp
 
 Chỉ chủ vé hoặc ADMIN; người khác nhận `404` như vé không tồn tại. Vé tạo trước khi có tài khoản (không có `ownerEmail`) chỉ ADMIN đọc được.
 
-Trả `Ticket`: `ticketId, ticketTypeId, eventId, ownerEmail, holderName, holderEmail, status, statusReason, reservationId, reservationExpiresAt, issuedAt, validFrom, validUntil, qrPayload, source (PURCHASE|GUEST|TRANSFER), maxEntries, transferCount, priceCents`. `qrPayload` chỉ có khi `status = ISSUED`.
+Trả `Ticket`: `ticketId, ticketTypeId, eventId, ownerEmail, holderName, holderEmail, status, statusReason, reservationId, reservationExpiresAt, issuedAt, validFrom, validUntil, qrPayload, source (PURCHASE|GUEST|TRANSFER), maxEntries, transferCount, priceCents`. `qrPayload` chỉ có khi `status = ISSUED` **và** `canDisplayQr = true` (không có khi sự kiện đã hủy hoặc vé đang được bảo vệ hoàn tiền); `statusReason` được trung hòa (không lộ email người nhận/người dùng khác).
+
+Trường bổ sung (BATCH-06, chỉ thêm, do server tính — client không tự suy luận từ trạng thái): `canDisplayQr, canTransfer, canResend, canVoid, unavailableReasonCode (NOT_ISSUED | TRANSFERRED | CANCELLED | VOIDED | REFUNDED | EVENT_CANCELLED | REFUND_IN_PROGRESS | ALREADY_USED | USAGE_UNCERTAIN | TRANSFER_CLOSED | TRANSFER_LIMIT | TRANSFERS_DISABLED), transferDeadline, remainingTransfers, financialProtection, nonFinancial, rootTicketId, transferredFrom`. Các cờ chỉ mang tính tư vấn; mọi thao tác đều kiểm tra lại trong khóa. Lỗi `409` của chuyển nhượng/void/resend có thêm trường `code` ổn định (ngoài `message`), thêm `MANUAL_REFUNDED_NOT_ALLOWED`, `SELF_TRANSFER`; chuyển trạng thái sai trả `ILLEGAL_STATUS_TRANSITION`.
 
 `status`: `RESERVED` → `ISSUED` | `CANCELLED`; `ISSUED` → `VOID` | `REFUNDED` | `TRANSFERRED`.
 
 ### `POST /api/ticket/{ticketId}/transfer` 👤
 
-Body `{ "toEmail": email, "holderName"?: string }`. Chủ vé chuyển cho tài khoản khác: vé này → `TRANSFERRED` (QR chết ngay tại cổng), người nhận có **vé mới** (id mới, QR mới, email gửi cho họ). Trả `{ oldTicketId, newTicketId, toEmail }` — **không trả QR mới**. `409` nếu vé không `ISSUED`, đã chuyển đủ số lần, quá sát giờ mở, đã quét vào, hoặc người nhận là chính bạn; người khác gọi → `404`. 5 request/phút/IP. Chi tiết cơ chế: [business-flows.md](../business-flows.md#4-thu-hồi-thiết-bị-void-vé-chuyển-nhượng).
+Body `{ "toEmail": email, "holderName"?: string }`. Chủ vé chuyển cho tài khoản khác: vé này → `TRANSFERRED` (QR chết ngay tại cổng), người nhận có **vé mới** (id mới, QR mới, email gửi cho họ). Trả `{ oldTicketId, newTicketId, toEmail }` — **không trả QR mới**. `409` nếu vé không `ISSUED`, đã chuyển đủ số lần, đã/đúng hạn chót chuyển nhượng (`startsAt − cutoff`, so sánh chặt), sự kiện đã hủy, đã quét vào (`ALREADY_USED`), chưa thể chứng minh chưa dùng (`USAGE_UNCERTAIN`), đang hoàn tiền, hoặc người nhận là chính bạn; người khác gọi → `404`. 5 request/phút/IP. Chi tiết cơ chế: [business-flows.md](../business-flows.md#4-thu-hồi-thiết-bị-void-vé-chuyển-nhượng).
 
 ### `GET /api/my/tickets` 👤
 
@@ -110,11 +112,11 @@ Vé của chính bạn, **mới nhất trước** (sắp xếp cố định phí
 
 ### `POST /api/ticket/{ticketId}/resend` 👤
 
-Gửi lại email vé (kèm ảnh QR) tới `holderEmail`. Chỉ chủ vé hoặc ADMIN (người khác `404`); vé không ở `ISSUED` → `409`. Trả `202` (email được gửi bất đồng bộ qua Kafka, topic `ticket-resend-requested`). Giới hạn 5 request/phút/IP.
+Gửi lại email vé (kèm ảnh QR) tới `holderEmail`. Chỉ chủ vé hoặc ADMIN (người khác `404`); vé không ở `ISSUED`, sự kiện đã hủy hoặc đang hoàn tiền → `409` (kèm `code`). Trả `202` (email được gửi bất đồng bộ qua Kafka, topic `ticket-resend-requested`). Giới hạn 5 request/phút/IP.
 
 ### `PATCH /api/ticket/{ticketId}/status` 🔑
 
-Body `{ "status": "VOID" | "REFUNDED", "reason": string }` (`TRANSFERRED` không đặt được ở đây — chỉ qua chuyển nhượng). Chỉ hợp lệ từ `ISSUED`, ngược lại `409`; vé của sự kiện không thuộc quyền bạn → `404`. Phát `ticket-voided` (kèm người giữ vé → họ nhận email).
+Body `{ "status": "VOID", "reason": string (1..500, bắt buộc) }`. **`REFUNDED` không còn đặt thủ công được** (→ `409 MANUAL_REFUNDED_NOT_ALLOWED`; nó chỉ là hệ quả của hoàn tiền đã được nhà cung cấp xác nhận); `TRANSFERRED` chỉ qua chuyển nhượng. Chỉ hợp lệ từ `ISSUED`, ngược lại `409`; vé đã có lượt vào `ACCEPTED` → `409 ALREADY_USED`, không chứng minh được chưa dùng (thiết bị offline) → `409 USAGE_UNCERTAIN`, đang có yêu cầu hoàn tiền → `409 REFUND_IN_PROGRESS`; người thực hiện được ghi vào `statusReason`; vé của sự kiện không thuộc quyền bạn → `404`. Phát `ticket-voided` (kèm người giữ vé → họ nhận email).
 
 ### `GET /api/event/{eventId}/tickets` 🔑
 

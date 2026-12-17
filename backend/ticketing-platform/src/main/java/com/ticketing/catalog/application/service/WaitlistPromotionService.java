@@ -14,6 +14,9 @@ import com.ticketing.catalog.domain.model.TicketType;
 import com.ticketing.catalog.domain.model.WaitlistEntry;
 import com.ticketing.catalog.domain.model.WaitlistStatus;
 import com.ticketing.shared.application.port.OutboxEventPublisherPort;
+import com.ticketing.shared.application.port.AuditPort;
+import com.ticketing.shared.domain.AuditFact;
+import com.ticketing.shared.domain.AuditIds;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -39,6 +42,7 @@ public class WaitlistPromotionService {
     private final EventRepositoryPort eventRepositoryPort;
     private final ReserveTicketUseCase reserveTicketUseCase;
     private final OutboxEventPublisherPort outboxEventPublisherPort;
+    private final AuditPort audit;
 
     /** Ticket types that have someone waiting. */
     @Transactional(readOnly = true)
@@ -81,6 +85,9 @@ public class WaitlistPromotionService {
         outboxEventPublisherPort.publish(entry.getEntryId().toString(), "waitlist-offered", "waitlist-offered",
                 new WaitlistOfferedEvent(UUID.randomUUID(), entry.getEntryId(), entry.getHolderName(), entry.getHolderEmail(),
                         reservation.reservationId(), eventName, reservation.tickets().size(), expiresAt));
+        audit.record(AuditFact.success("WAITLIST_ENTRY_CHANGED", audit.currentActor(), "WAITLIST_ENTRY", entry.getEntryId()).scope(type.getEventId())
+                .before("status", WaitlistStatus.WAITING).after("status", WaitlistStatus.OFFERED)
+                .metadata("ticket_type_id", entry.getTicketTypeId(), "quantity", entry.getQuantity()).build());
         log.info("Waitlist entry {} offered reservation {}", entry.getEntryId(), reservation.reservationId());
         return true;
     }
@@ -93,6 +100,9 @@ public class WaitlistPromotionService {
             e.setStatus(WaitlistStatus.EXPIRED);
             e.setFailureReason(reason.length() > 250 ? reason.substring(0, 250) : reason);
             waitlistRepositoryPort.save(e);
+            audit.record(AuditFact.success("WAITLIST_ENTRY_CHANGED", audit.currentActor(), "WAITLIST_ENTRY", e.getEntryId())
+                    .before("status", WaitlistStatus.WAITING).after("status", WaitlistStatus.EXPIRED)
+                    .metadata("ticket_type_id", e.getTicketTypeId(), "quantity", e.getQuantity()).build());
         });
     }
 
@@ -119,6 +129,9 @@ public class WaitlistPromotionService {
                 continue;
             }
             waitlistRepositoryPort.save(entry);
+            audit.record(AuditFact.success("WAITLIST_ENTRY_CHANGED", audit.currentActor(), "WAITLIST_ENTRY", entry.getEntryId())
+                    .before("status", WaitlistStatus.OFFERED).after("status", entry.getStatus())
+                    .metadata("ticket_type_id", entry.getTicketTypeId(), "quantity", entry.getQuantity()).build());
             settled++;
         }
         return settled;

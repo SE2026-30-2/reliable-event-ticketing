@@ -2,6 +2,8 @@ package com.ticketing.reporting.web;
 
 import com.ticketing.reporting.application.EventReportService;
 import com.ticketing.reporting.application.EventReportService.EventReport;
+import com.ticketing.reporting.application.ReportExportAudit;
+import com.ticketing.shared.web.AuditRefusals;
 import com.ticketing.shared.web.ManagementAccess;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ContentDisposition;
@@ -29,6 +31,8 @@ public class ReportController {
 
     private final EventReportService reportService;
     private final ManagementAccess access;
+    private final ReportExportAudit exportAudit;
+    private final AuditRefusals refusals;
 
     @GetMapping("/api/manage/events/{eventId}/report")
     public EventReport report(@PathVariable UUID eventId, @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
@@ -38,14 +42,20 @@ public class ReportController {
 
     @GetMapping("/api/manage/events/{eventId}/attendees.csv")
     public ResponseEntity<StreamingResponseBody> attendees(@PathVariable UUID eventId, @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
-        access.assertCanManage(eventId, jwt, authentication);
+        authorizeExport(eventId, "ATTENDEES", jwt, authentication);
         return csv("attendees-" + eventId + ".csv", out -> reportService.writeAttendeesCsv(eventId, new OutputStreamWriter(out, StandardCharsets.UTF_8)));
     }
 
     @GetMapping("/api/manage/events/{eventId}/payments.csv")
     public ResponseEntity<StreamingResponseBody> payments(@PathVariable UUID eventId, @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
-        access.assertCanManage(eventId, jwt, authentication);
+        authorizeExport(eventId, "PAYMENTS", jwt, authentication);
         return csv("payments-" + eventId + ".csv", out -> reportService.writePaymentsCsv(eventId, new OutputStreamWriter(out, StandardCharsets.UTF_8)));
+    }
+
+    /** Access check, then the mandatory REPORT_EXPORTED event, both before the response body starts streaming. */
+    private void authorizeExport(UUID eventId, String kind, Jwt jwt, Authentication authentication) {
+        refusals.around("REPORT_EXPORTED", "REPORT_EXPORT", eventId, eventId, () -> access.assertCanManage(eventId, jwt, authentication));
+        exportAudit.recordExport(eventId, kind);
     }
 
     private static ResponseEntity<StreamingResponseBody> csv(String filename, StreamingResponseBody body) {

@@ -49,6 +49,12 @@ public class CheckinDeviceEntity {
     @Column(name = "revoked_at")
     private Instant revokedAt;
 
+    @Column(name = "revoked_by")
+    private String revokedBy;
+
+    @Column(name = "revoked_by_user_id")
+    private UUID revokedByUserId;
+
     @Column(name = "last_seen_at")
     private Instant lastSeenAt;
 

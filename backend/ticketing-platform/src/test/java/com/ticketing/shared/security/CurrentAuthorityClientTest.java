@@ -43,6 +43,20 @@ class CurrentAuthorityClientTest {
     }
 
     @Test
+    void readsTheStableAccountIdWhenIdentityReturnsIt() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("http://identity.test");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("http://identity.test/internal/v1/authority/check"))
+                .andRespond(withSuccess("""
+                        {"status":"ACTIVE","roles":["ADMIN"],"emailVerified":true,"userId":"3f2b8c52-7a64-4c0e-9d57-0c1c2a9d4e11","futureField":1}
+                        """, MediaType.APPLICATION_JSON));
+
+        CurrentAuthority authority = new CurrentAuthorityClient(builder.build(), SERVICE_SECRET).resolve(jwt());
+
+        assertThat(authority.userId()).hasToString("3f2b8c52-7a64-4c0e-9d57-0c1c2a9d4e11");
+    }
+
+    @Test
     void preservesAccountDenialAndMapsDependencyFailuresTo503() {
         RestClient.Builder forbiddenBuilder = RestClient.builder().baseUrl("http://identity.test");
         MockRestServiceServer forbiddenServer = MockRestServiceServer.bindTo(forbiddenBuilder).build();

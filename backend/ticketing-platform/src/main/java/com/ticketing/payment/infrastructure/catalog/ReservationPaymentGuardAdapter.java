@@ -34,6 +34,11 @@ public class ReservationPaymentGuardAdapter implements ReservationPaymentGuardPo
     }
 
     @Override
+    public java.util.Optional<String> paymentProvider(UUID reservationId) {
+        return paymentRequestRepositoryPort.findByReservationId(reservationId).map(p -> p.getProvider());
+    }
+
+    @Override
     public boolean allowsIssuing(UUID reservationId) {
         return paymentRequestRepositoryPort.findStatusByReservationId(reservationId)
                 .filter(PaymentStatus.COMPLETED::equals)
@@ -69,6 +74,32 @@ public class ReservationPaymentGuardAdapter implements ReservationPaymentGuardPo
                 """)
                 .setParameter(1, now).setParameter(2, afterAnchorId).setParameter(3, limit).getResultList();
         return rows.stream().map(r -> new HoldCandidate((UUID) r[0], ((Number) r[1]).longValue())).toList();
+    }
+
+    @Override
+    public int recordNonFinancialTicketDisposition(UUID reservationId, UUID ticketId, String actor, String reason, boolean orderFullyInactive) {
+        PaymentRequest p = paymentRequestRepositoryPort.findByReservationId(reservationId).orElse(null);
+        if (p == null || !("MOCK".equals(p.getProvider()) || "FREE".equals(p.getProvider()))) {
+            return 0; // real-provider obligations are only ever resolved by provider-confirmed outcomes
+        }
+        String marker = ticketId.toString();
+        int touched = 0;
+        for (var c : financialCases.findForPayment(p.getPaymentRequestId())) {
+            if ("CLOSED".equals(c.state())) continue;
+            boolean already = financialCases.dispositions(c.caseId()).stream()
+                    .anyMatch(d -> "TICKET_VOID".equals(d.evidenceType()) && marker.equals(d.evidenceReference()));
+            if (!already) {
+                financialCases.disposition(c.caseId(), "RECORD_ACTION", "ACTION_RECORDED", null, actor, reason, "TICKET_VOID", marker);
+                touched++;
+            }
+            if (orderFullyInactive) {
+                if (financialCases.disposition(c.caseId(), "NON_FINANCIAL_CLOSE", "CLOSED", "NON_FINANCIAL_MOCK", actor,
+                        "all tickets of the non-financial order are no longer usable: " + reason, "TICKET_VOID", marker)) {
+                    touched++;
+                }
+            }
+        }
+        return touched;
     }
 
     @Override

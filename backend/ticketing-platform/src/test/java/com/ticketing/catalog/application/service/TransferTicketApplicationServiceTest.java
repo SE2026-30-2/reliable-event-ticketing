@@ -23,7 +23,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -45,6 +48,8 @@ class TransferTicketApplicationServiceTest {
     @Mock private TicketUsagePort usage;
     @Mock private com.ticketing.shared.application.port.RefundClaimGuardPort refundClaims;
 
+    private static final Instant NOW = Instant.parse("2030-01-01T10:00:00Z");
+    private Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     private TransferTicketApplicationService service;
     private Ticket ticket;
     private final UUID eventId = UUID.randomUUID();
@@ -52,10 +57,10 @@ class TransferTicketApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new TransferTicketApplicationService(tickets, events, signer, outbox, usage, refundClaims);
+        service = new TransferTicketApplicationService(tickets, events, signer, outbox, usage, refundClaims, clock, new com.ticketing.support.RecordingAuditPort());
         ReflectionTestUtils.setField(service, "maxTransfers", 2);
         ReflectionTestUtils.setField(service, "cutoffMinutes", 60L);
-        Instant now = Instant.now();
+        Instant now = NOW;
         ticket = Ticket.builder().ticketId(UUID.randomUUID()).ticketTypeId(UUID.randomUUID()).eventId(eventId)
                 .ownerEmail("alice@x.com").holderName("Alice").holderEmail("alice@x.com").status(TicketStatus.ISSUED)
                 .reservationId(reservationId).validFrom(now.minusSeconds(60)).validUntil(now.plusSeconds(86400))
@@ -66,8 +71,10 @@ class TransferTicketApplicationServiceTest {
     private void lenient(Ticket t) {
         org.mockito.Mockito.lenient().when(tickets.findByTicketIdForUpdate(t.getTicketId())).thenReturn(Optional.of(t));
         org.mockito.Mockito.lenient().when(events.findByEventId(eventId)).thenReturn(Optional.of(Event.builder().eventId(eventId)
-                .status(EventStatus.PUBLISHED).startsAt(Instant.now().plusSeconds(86400)).endsAt(Instant.now().plusSeconds(90000)).build()));
+                .status(EventStatus.PUBLISHED).startsAt(NOW.plusSeconds(86400)).endsAt(NOW.plusSeconds(90000)).build()));
         org.mockito.Mockito.lenient().when(tickets.save(any(Ticket.class))).thenAnswer(inv -> inv.getArgument(0));
+        org.mockito.Mockito.lenient().when(tickets.saveAndFlush(any(Ticket.class))).thenAnswer(inv -> inv.getArgument(0));
+        org.mockito.Mockito.lenient().when(usage.usageEstablishable(any())).thenReturn(true);
         org.mockito.Mockito.lenient().when(usage.voidIfUnused(any(), any())).thenReturn(true);
         org.mockito.Mockito.lenient().when(signer.sign(any(TicketQrClaims.class))).thenReturn("new-qr");
     }
@@ -89,6 +96,8 @@ class TransferTicketApplicationServiceTest {
         assertThat(created.getMaxEntries()).isEqualTo(3);
         assertThat(created.getTransferCount()).isEqualTo(1);
         assertThat(created.getTransferredFrom()).isEqualTo(ticket.getTicketId());
+        assertThat(created.getRootTicketId()).isEqualTo(ticket.getTicketId()); // original is its own root; the replacement inherits it
+        assertThat(ticket.getStatusReason()).doesNotContain("bob@x.com");      // no recipient identity in a field the old owner can read
 
         ArgumentCaptor<TicketQrClaims> claims = ArgumentCaptor.forClass(TicketQrClaims.class);
         verify(signer).sign(claims.capture());
@@ -117,12 +126,70 @@ class TransferTicketApplicationServiceTest {
         verify(outbox, never()).publish(any(), any(), any(), any());
     }
 
+    private void eventStartsAt(Instant startsAt) {
+        when(events.findByEventId(eventId)).thenReturn(Optional.of(Event.builder().eventId(eventId).status(EventStatus.PUBLISHED)
+                .startsAt(startsAt).endsAt(startsAt.plusSeconds(7200)).build()));
+    }
+
     @Test
     void closedShortlyBeforeTheEventStarts() {
-        when(events.findByEventId(eventId)).thenReturn(Optional.of(Event.builder().eventId(eventId)
-                .startsAt(Instant.now().plusSeconds(600)).endsAt(Instant.now().plusSeconds(7200)).build()));
+        eventStartsAt(NOW.plusSeconds(600));
         assertThatThrownBy(() -> service.transferTicket(cmd("alice@x.com", "bob@x.com")))
                 .isInstanceOf(TicketNotTransferableException.class).hasMessageContaining("closed");
+    }
+
+    /** F6-01 / PD-06: allowed only while now < startsAt - 60 min; the boundary instant itself is closed. */
+    @Test
+    void strictDeadlineBoundaryIsClosedAtExactlyStartMinus60Minutes() {
+        // one clock tick (1 ns, the finest Instant unit used by Clock.fixed) before the boundary: allowed
+        eventStartsAt(NOW.plus(Duration.ofMinutes(60)).plusNanos(1));
+        assertThat(service.transferTicket(cmd("alice@x.com", "bob@x.com")).getStatus()).isEqualTo(TicketStatus.ISSUED);
+    }
+
+    @Test
+    void exactlyAtTheBoundaryIsRejected() {
+        eventStartsAt(NOW.plus(Duration.ofMinutes(60)));
+        assertThatThrownBy(() -> service.transferTicket(cmd("alice@x.com", "bob@x.com")))
+                .isInstanceOfSatisfying(TicketNotTransferableException.class, e -> assertThat(e.getCode()).isEqualTo("TRANSFER_CLOSED"));
+        assertThat(ticket.getStatus()).isEqualTo(TicketStatus.ISSUED);
+        verify(outbox, never()).publish(any(), any(), any(), any());
+    }
+
+    @Test
+    void oneTickAfterTheBoundaryIsRejected() {
+        eventStartsAt(NOW.plus(Duration.ofMinutes(60)).minusNanos(1));
+        assertThatThrownBy(() -> service.transferTicket(cmd("alice@x.com", "bob@x.com")))
+                .isInstanceOfSatisfying(TicketNotTransferableException.class, e -> assertThat(e.getCode()).isEqualTo("TRANSFER_CLOSED"));
+    }
+
+    /** F6-02 / PD-06: no transfer for a cancelled event. */
+    @Test
+    void aCancelledEventCannotHaveItsTicketsTransferred() {
+        when(events.findByEventId(eventId)).thenReturn(Optional.of(Event.builder().eventId(eventId).status(EventStatus.CANCELLED)
+                .startsAt(NOW.plusSeconds(86400)).endsAt(NOW.plusSeconds(90000)).build()));
+        assertThatThrownBy(() -> service.transferTicket(cmd("alice@x.com", "bob@x.com")))
+                .isInstanceOfSatisfying(TicketNotTransferableException.class, e -> assertThat(e.getCode()).isEqualTo("EVENT_CANCELLED"));
+        verify(usage, never()).voidIfUnused(any(), any());
+        verify(outbox, never()).publish(any(), any(), any(), any());
+    }
+
+    /** D-15: unknown (possibly offline) usage is not "unused". */
+    @Test
+    void unknownOfflineUsageBlocksTheTransfer() {
+        when(usage.usageEstablishable(any())).thenReturn(false);
+        assertThatThrownBy(() -> service.transferTicket(cmd("alice@x.com", "bob@x.com")))
+                .isInstanceOfSatisfying(TicketNotTransferableException.class, e -> assertThat(e.getCode()).isEqualTo("USAGE_UNCERTAIN"));
+        verify(usage, never()).voidIfUnused(any(), any());
+    }
+
+    @Test
+    void theSecondReplacementInheritsTheOriginalRootAndCountsTwo() {
+        UUID root = UUID.randomUUID();
+        ticket.setRootTicketId(root);
+        ticket.setTransferCount(1);
+        Ticket created = service.transferTicket(cmd("alice@x.com", "carol@x.com"));
+        assertThat(created.getRootTicketId()).isEqualTo(root);
+        assertThat(created.getTransferCount()).isEqualTo(2);
     }
 
     @Test

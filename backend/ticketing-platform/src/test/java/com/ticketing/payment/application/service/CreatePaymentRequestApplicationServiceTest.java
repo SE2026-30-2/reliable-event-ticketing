@@ -62,7 +62,7 @@ class CreatePaymentRequestApplicationServiceTest {
     @BeforeEach
     void setUp() {
         service = new CreatePaymentRequestApplicationService(
-                paymentRequestRepositoryPort, paymentGatewayPort, outboxEventPublisherPort, reservationPricingPort, onlinePaymentProvider, capabilities());
+                paymentRequestRepositoryPort, paymentGatewayPort, outboxEventPublisherPort, reservationPricingPort, onlinePaymentProvider, capabilities(), new com.ticketing.support.RecordingAuditPort());
         ReflectionTestUtils.setField(service, "allowForceOutcome", true);
     }
 
@@ -214,7 +214,7 @@ class CreatePaymentRequestApplicationServiceTest {
 
     private CreatePaymentRequestApplicationService serviceWith(PaymentCapabilities c) {
         var s = new CreatePaymentRequestApplicationService(paymentRequestRepositoryPort, paymentGatewayPort, outboxEventPublisherPort,
-                reservationPricingPort, onlinePaymentProvider, c);
+                reservationPricingPort, onlinePaymentProvider, c, new com.ticketing.support.RecordingAuditPort());
         ReflectionTestUtils.setField(s, "allowForceOutcome", true);
         return s;
     }

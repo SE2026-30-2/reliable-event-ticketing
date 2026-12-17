@@ -34,6 +34,12 @@ class VoidTicketApplicationServiceTest {
     private TicketRepositoryPort ticketRepositoryPort;
     @Mock
     private OutboxEventPublisherPort outboxEventPublisherPort;
+    @Mock
+    private com.ticketing.shared.application.port.TicketUsagePort usage;
+    @Mock
+    private com.ticketing.shared.application.port.RefundClaimGuardPort refundClaims;
+    @Mock
+    private com.ticketing.catalog.application.port.ReservationPaymentGuardPort payments;
 
     private VoidTicketApplicationService service;
 
@@ -41,7 +47,7 @@ class VoidTicketApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new VoidTicketApplicationService(ticketRepositoryPort, outboxEventPublisherPort);
+        service = new VoidTicketApplicationService(ticketRepositoryPort, outboxEventPublisherPort, usage, refundClaims, payments, new com.ticketing.support.RecordingAuditPort(), org.mockito.Mockito.mock(com.ticketing.catalog.application.port.EventRepositoryPort.class));
     }
 
     private Ticket issuedTicket() {
@@ -65,6 +71,8 @@ class VoidTicketApplicationServiceTest {
         Ticket ticket = issuedTicket();
         when(ticketRepositoryPort.findByTicketIdForUpdate(ticketId)).thenReturn(Optional.of(ticket));
         when(ticketRepositoryPort.save(any(Ticket.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(usage.usageEstablishable(any())).thenReturn(true);
+        when(usage.voidIfUnused(any(), any())).thenReturn(true);
 
         Ticket result = service.voidTicket(new VoidTicketCommand(ticketId, TicketStatus.VOID, "duplicate purchase"));
 
@@ -96,5 +104,72 @@ class VoidTicketApplicationServiceTest {
 
         assertThatThrownBy(() -> service.voidTicket(new VoidTicketCommand(ticketId, TicketStatus.VOID, "x")))
                 .isInstanceOf(TicketNotFoundException.class);
+    }
+
+    /** F6-03 / DEC-B06-04: REFUNDED can never be assigned manually - rejected deterministically, nothing changes, not reinterpreted as VOID. */
+    @Test
+    void manualRefundedIsRejectedDeterministicallyAndNeverReinterpretedAsVoid() {
+        assertThatThrownBy(() -> service.voidTicket(new VoidTicketCommand(ticketId, TicketStatus.REFUNDED, "money back")))
+                .isInstanceOfSatisfying(com.ticketing.catalog.domain.exception.TicketNotTransferableException.class,
+                        e -> assertThat(e.getCode()).isEqualTo("MANUAL_REFUNDED_NOT_ALLOWED"));
+        verifyNoInteractions(ticketRepositoryPort, outboxEventPublisherPort, usage);
+    }
+
+    @Test
+    void transferredCannotBeSetThroughThisEndpointEither() {
+        Ticket ticket = issuedTicket();
+        when(ticketRepositoryPort.findByTicketIdForUpdate(ticketId)).thenReturn(Optional.of(ticket));
+        assertThatThrownBy(() -> service.voidTicket(new VoidTicketCommand(ticketId, TicketStatus.TRANSFERRED, "x")))
+                .isInstanceOf(InvalidTicketStatusTransitionException.class);
+        assertThat(ticket.getStatus()).isEqualTo(TicketStatus.ISSUED);
+    }
+
+    /** F6-04 / DEC-B06-06: a ticket with accepted admission is not voided as if unused. */
+    @Test
+    void aUsedTicketCannotBeVoided() {
+        Ticket ticket = issuedTicket();
+        when(ticketRepositoryPort.findByTicketIdForUpdate(ticketId)).thenReturn(Optional.of(ticket));
+        when(usage.usageEstablishable(any())).thenReturn(true);
+        when(usage.voidIfUnused(any(), any())).thenReturn(false);
+        assertThatThrownBy(() -> service.voidTicket(new VoidTicketCommand(ticketId, TicketStatus.VOID, "late fraud")))
+                .isInstanceOfSatisfying(com.ticketing.catalog.domain.exception.TicketNotTransferableException.class,
+                        e -> assertThat(e.getCode()).isEqualTo("ALREADY_USED"));
+        assertThat(ticket.getStatus()).isEqualTo(TicketStatus.ISSUED);
+        verifyNoInteractions(outboxEventPublisherPort);
+    }
+
+    @Test
+    void unknownOfflineUsageIsNotTreatedAsUnused() {
+        Ticket ticket = issuedTicket();
+        when(ticketRepositoryPort.findByTicketIdForUpdate(ticketId)).thenReturn(Optional.of(ticket));
+        when(usage.usageEstablishable(any())).thenReturn(false);
+        assertThatThrownBy(() -> service.voidTicket(new VoidTicketCommand(ticketId, TicketStatus.VOID, "x")))
+                .isInstanceOfSatisfying(com.ticketing.catalog.domain.exception.TicketNotTransferableException.class,
+                        e -> assertThat(e.getCode()).isEqualTo("USAGE_UNCERTAIN"));
+        org.mockito.Mockito.verify(usage, org.mockito.Mockito.never()).voidIfUnused(any(), any());
+    }
+
+    @Test
+    void anActiveRefundClaimBlocksTheVoid() {
+        Ticket ticket = issuedTicket();
+        UUID reservation = UUID.randomUUID();
+        ticket.setReservationId(reservation);
+        when(ticketRepositoryPort.findByTicketIdForUpdate(ticketId)).thenReturn(Optional.of(ticket));
+        when(refundClaims.hasActiveRefundClaim(reservation)).thenReturn(true);
+        assertThatThrownBy(() -> service.voidTicket(new VoidTicketCommand(ticketId, TicketStatus.VOID, "x")))
+                .isInstanceOfSatisfying(com.ticketing.catalog.domain.exception.TicketNotTransferableException.class,
+                        e -> assertThat(e.getCode()).isEqualTo("REFUND_IN_PROGRESS"));
+        verifyNoInteractions(usage);
+    }
+
+    @Test
+    void theActorIsRecordedInTheAuditReason() {
+        Ticket ticket = issuedTicket();
+        when(ticketRepositoryPort.findByTicketIdForUpdate(ticketId)).thenReturn(Optional.of(ticket));
+        when(ticketRepositoryPort.save(any(Ticket.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(usage.usageEstablishable(any())).thenReturn(true);
+        when(usage.voidIfUnused(any(), any())).thenReturn(true);
+        Ticket result = service.voidTicket(new VoidTicketCommand(ticketId, TicketStatus.VOID, "fraud", "admin@x.com"));
+        assertThat(result.getStatusReason()).isEqualTo("fraud [by admin@x.com]");
     }
 }

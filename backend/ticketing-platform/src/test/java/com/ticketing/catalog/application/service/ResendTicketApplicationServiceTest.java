@@ -32,12 +32,14 @@ class ResendTicketApplicationServiceTest {
     private GetTicketUseCase getTicketUseCase;
     @Mock
     private OutboxEventPublisherPort outboxEventPublisherPort;
+    @Mock
+    private com.ticketing.catalog.application.port.TicketAvailabilityUseCase availability;
     private ResendTicketApplicationService service;
     private final UUID ticketId = UUID.randomUUID();
 
     @BeforeEach
     void setUp() {
-        service = new ResendTicketApplicationService(getTicketUseCase, outboxEventPublisherPort);
+        service = new ResendTicketApplicationService(getTicketUseCase, outboxEventPublisherPort, availability, new com.ticketing.support.RecordingAuditPort());
     }
 
     private Ticket ticket(TicketStatus status) {
@@ -48,7 +50,9 @@ class ResendTicketApplicationServiceTest {
 
     @Test
     void anIssuedTicketIsRequeuedForEmailWithItsExactQrPayload() {
-        when(getTicketUseCase.getTicketVisibleTo(ticketId, "buyer@example.com", false)).thenReturn(ticket(TicketStatus.ISSUED));
+        Ticket issued = ticket(TicketStatus.ISSUED);
+        when(getTicketUseCase.getTicketVisibleTo(ticketId, "buyer@example.com", false)).thenReturn(issued);
+        when(availability.availabilityOf(issued)).thenReturn(new com.ticketing.catalog.application.port.TicketAvailability(true, true, true, false, null, null, 2, false, false));
 
         service.resendTicket(ticketId, "buyer@example.com", false);
 
@@ -74,5 +78,32 @@ class ResendTicketApplicationServiceTest {
         assertThatThrownBy(() -> service.resendTicket(ticketId, "attacker@example.com", false))
                 .isInstanceOf(TicketNotFoundException.class);
         verify(outboxEventPublisherPort, never()).publish(any(), any(), any(), any());
+    }
+
+    /** F6-11: an ISSUED ticket whose credential the gate would refuse (refund in progress / cancelled event) is not re-sent. */
+    @Test
+    void aFinanciallyProtectedTicketIsNotResent() {
+        Ticket issued = ticket(TicketStatus.ISSUED);
+        when(getTicketUseCase.getTicketVisibleTo(ticketId, "buyer@example.com", false)).thenReturn(issued);
+        when(availability.availabilityOf(issued)).thenReturn(new com.ticketing.catalog.application.port.TicketAvailability(false, true, false, false, "REFUND_IN_PROGRESS", null, 2, true, false));
+
+        assertThatThrownBy(() -> service.resendTicket(ticketId, "buyer@example.com", false))
+                .isInstanceOfSatisfying(com.ticketing.catalog.domain.exception.TicketNotTransferableException.class,
+                        e -> assertThat(e.getCode()).isEqualTo("REFUND_IN_PROGRESS"));
+        verify(outboxEventPublisherPort, never()).publish(any(), any(), any(), any());
+    }
+
+    /** TC-TKT-04-04: an ADMIN resend goes to the PERSISTED holder email, with exactly one delivery request. */
+    @Test
+    void anAdminResendTargetsOnlyThePersistedHolderEmailWithASingleDeliveryRequest() {
+        Ticket issued = ticket(TicketStatus.ISSUED);
+        when(getTicketUseCase.getTicketVisibleTo(ticketId, "admin@example.com", true)).thenReturn(issued);
+        when(availability.availabilityOf(issued)).thenReturn(new com.ticketing.catalog.application.port.TicketAvailability(true, true, true, true, null, null, 2, false, false));
+
+        service.resendTicket(ticketId, "admin@example.com", true);
+
+        ArgumentCaptor<TicketResendRequestedEvent> captor = ArgumentCaptor.forClass(TicketResendRequestedEvent.class);
+        verify(outboxEventPublisherPort, org.mockito.Mockito.times(1)).publish(eq(ticketId.toString()), eq("ticket-resend-requested"), eq("ticket-resend-requested"), captor.capture());
+        assertThat(captor.getValue().holderEmail()).isEqualTo("holder@example.com").isNotEqualTo("admin@example.com");
     }
 }

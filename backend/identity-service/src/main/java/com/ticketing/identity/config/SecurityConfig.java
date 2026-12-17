@@ -81,8 +81,16 @@ public class SecurityConfig {
     public RateLimitFilter rateLimitFilter(
             @Value("${security.rate-limit.auth-endpoints.max-requests:5}") int maxRequestsPerWindow,
             @Value("${security.rate-limit.auth-endpoints.window-seconds:60}") long windowSeconds,
-            ObjectMapper objectMapper) {
-        return new RateLimitFilter(maxRequestsPerWindow, windowSeconds, objectMapper);
+            ObjectMapper objectMapper,
+            org.springframework.beans.factory.ObjectProvider<com.ticketing.identity.audit.IdentityRefusalAuditor> refusalAuditor) {
+        RateLimitFilter filter = new RateLimitFilter(maxRequestsPerWindow, windowSeconds, objectMapper);
+        filter.onLimited(route -> {
+            var auditor = refusalAuditor.getIfAvailable();
+            if (auditor != null) {
+                auditor.rateLimited(route, false);
+            }
+        });
+        return filter;
     }
 
     @Bean
@@ -138,9 +146,15 @@ public class SecurityConfig {
     }
 
     @Bean
-    public AccessDeniedHandler accessDeniedHandler(ObjectMapper objectMapper) {
-        return (request, response, accessDeniedException) ->
-                writeError(response, objectMapper, HttpStatus.FORBIDDEN, "You do not have permission to access this resource");
+    public AccessDeniedHandler accessDeniedHandler(ObjectMapper objectMapper,
+            org.springframework.beans.factory.ObjectProvider<com.ticketing.identity.audit.IdentityRefusalAuditor> refusalAuditor) {
+        return (request, response, accessDeniedException) -> {
+            var auditor = refusalAuditor.getIfAvailable();
+            if (auditor != null) {
+                auditor.accessDenied(request); // observes the 403; never changes it
+            }
+            writeError(response, objectMapper, HttpStatus.FORBIDDEN, "You do not have permission to access this resource");
+        };
     }
 
     private static void writeError(HttpServletResponse response, ObjectMapper objectMapper,

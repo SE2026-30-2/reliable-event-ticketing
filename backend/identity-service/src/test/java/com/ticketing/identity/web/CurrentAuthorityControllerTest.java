@@ -42,7 +42,7 @@ class CurrentAuthorityControllerTest {
 
         CurrentAuthorityResponse response = controller.check(jwt("admin@example.test"), SERVICE_SECRET);
 
-        assertThat(response).isEqualTo(new CurrentAuthorityResponse(UserStatus.ACTIVE, java.util.List.of("ADMIN", "USER"), true));
+        assertThat(response).isEqualTo(new CurrentAuthorityResponse(UserStatus.ACTIVE, java.util.List.of("ADMIN", "USER"), true, null));
         verify(repository).findByEmail("admin@example.test");
     }
 
@@ -54,6 +54,24 @@ class CurrentAuthorityControllerTest {
         assertThatThrownBy(() -> controller.check(jwt("admin@example.test"), "incorrect"))
                 .isInstanceOf(ResponseStatusException.class)
                 .extracting(ex -> ((ResponseStatusException) ex).getStatusCode().value()).isEqualTo(401);
+    }
+
+    @Test
+    void theAuditServiceHasItsOwnCredentialAndAWeakOrUnsetOneNeverAuthenticates() {
+        String auditSecret = "audit-only-current-authority-secret-value-0123";
+        User user = User.builder().email("admin@example.test").roles(Set.of("ADMIN")).status(UserStatus.ACTIVE).build();
+        when(repository.findByEmail("admin@example.test")).thenReturn(Optional.of(user));
+        ReflectionTestUtils.setField(controller, "configuredAuditCredential", auditSecret);
+        assertThat(controller.check(jwt("admin@example.test"), auditSecret).roles()).containsExactly("ADMIN");
+        assertThat(controller.check(jwt("admin@example.test"), SERVICE_SECRET).roles()).containsExactly("ADMIN"); // the Ticketing credential is unchanged
+        assertThatThrownBy(() -> controller.check(jwt("admin@example.test"), "x".repeat(40)))
+                .isInstanceOf(ResponseStatusException.class).extracting(ex -> ((ResponseStatusException) ex).getStatusCode().value()).isEqualTo(401);
+        ReflectionTestUtils.setField(controller, "configuredAuditCredential", "short");
+        assertThatThrownBy(() -> controller.check(jwt("admin@example.test"), "short"))
+                .isInstanceOf(ResponseStatusException.class).extracting(ex -> ((ResponseStatusException) ex).getStatusCode().value()).isEqualTo(401);
+        ReflectionTestUtils.setField(controller, "configuredAuditCredential", "");
+        assertThatThrownBy(() -> controller.check(jwt("admin@example.test"), auditSecret))
+                .isInstanceOf(ResponseStatusException.class).extracting(ex -> ((ResponseStatusException) ex).getStatusCode().value()).isEqualTo(401);
     }
 
     @Test
@@ -74,6 +92,32 @@ class CurrentAuthorityControllerTest {
     private static Jwt jwt(String subject) {
         Instant now = Instant.now();
         return Jwt.withTokenValue("synthetic.jwt").header("alg", "RS256").subject(subject)
+                .issuedAt(now).expiresAt(now.plusSeconds(60)).build();
+    }
+
+    @Test
+    void exposesTheStableAccountIdAndAcceptsATokenWhoseUidAgrees() {
+        java.util.UUID id = java.util.UUID.randomUUID();
+        User user = User.builder().id(id).email("admin@example.test").roles(Set.of("USER")).status(UserStatus.ACTIVE).emailVerified(true).build();
+        when(repository.findByEmail("admin@example.test")).thenReturn(Optional.of(user));
+
+        assertThat(controller.check(jwtWithUid("admin@example.test", id.toString()), SERVICE_SECRET).userId()).isEqualTo(id);
+        assertThat(controller.check(jwt("admin@example.test"), SERVICE_SECRET).userId())
+                .as("a legacy token without uid is resolved by the verified lookup, never rejected").isEqualTo(id);
+    }
+
+    @Test
+    void aTokenWhoseUidDisagreesWithItsSubjectsAccountIsDenied() {
+        User user = User.builder().id(java.util.UUID.randomUUID()).email("admin@example.test").roles(Set.of("USER")).status(UserStatus.ACTIVE).build();
+        when(repository.findByEmail("admin@example.test")).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> controller.check(jwtWithUid("admin@example.test", java.util.UUID.randomUUID().toString()), SERVICE_SECRET))
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("403");
+    }
+
+    private static Jwt jwtWithUid(String subject, String uid) {
+        Instant now = Instant.now();
+        return Jwt.withTokenValue("synthetic.jwt").header("alg", "RS256").subject(subject).claim("uid", uid)
                 .issuedAt(now).expiresAt(now.plusSeconds(60)).build();
     }
 }

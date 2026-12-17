@@ -5,6 +5,7 @@ import com.ticketing.catalog.application.port.InviteGuestsUseCase.Guest;
 import com.ticketing.catalog.application.port.InviteGuestsUseCase.InviteGuestsCommand;
 import com.ticketing.catalog.web.dto.TicketResponse;
 import com.ticketing.shared.web.AuthenticatedUser;
+import com.ticketing.shared.web.AuditRefusals;
 import com.ticketing.shared.web.ManagementAccess;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -32,6 +33,7 @@ public class GuestController {
 
     private final InviteGuestsUseCase inviteGuestsUseCase;
     private final ManagementAccess access;
+    private final AuditRefusals refusals;
 
     public record GuestRequest(@NotBlank @Size(max = 255) String name, @NotBlank @Email @Size(max = 255) String email) {
     }
@@ -43,9 +45,11 @@ public class GuestController {
     @PostMapping("/api/manage/events/{eventId}/guests")
     public ResponseEntity<List<TicketResponse>> inviteGuests(@PathVariable UUID eventId, @Valid @RequestBody InviteGuestsRequest request,
                                                              @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
-        access.assertCanManage(eventId, jwt, authentication);
-        var tickets = inviteGuestsUseCase.inviteGuests(new InviteGuestsCommand(eventId, request.ticketTypeId(),
-                request.guests().stream().map(g -> new Guest(g.name(), g.email())).toList(), AuthenticatedUser.email(jwt)));
+        var tickets = refusals.around("GUESTS_INVITED", "EVENT", eventId, eventId, () -> {
+            access.assertCanManage(eventId, jwt, authentication);
+            return inviteGuestsUseCase.inviteGuests(new InviteGuestsCommand(eventId, request.ticketTypeId(),
+                    request.guests().stream().map(g -> new Guest(g.name(), g.email())).toList(), AuthenticatedUser.email(jwt)));
+        });
         return ResponseEntity.status(HttpStatus.CREATED).body(tickets.stream().map(t -> TicketResponse.from(t).withoutQr()).toList());
     }
 }

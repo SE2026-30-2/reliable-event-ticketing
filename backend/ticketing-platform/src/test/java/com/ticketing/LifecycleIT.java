@@ -172,13 +172,15 @@ class LifecycleIT {
     void aTransferKillsTheOldQrAtTheGateAndTheNewOneWorksAndAScannedTicketCannotBeTransferred() {
         UUID eventId = newEvent();
         TicketType type = newType(eventId, 5, 100_000, 1, 1);
-        String key = deviceKeyFor(eventId);
 
         ReservationResult r = reserve(type.getTicketTypeId(), "alice@example.com", 1, null);
         payAndWaitIssued(r, "alice@example.com");
         Ticket original = getTicket.getTicket(r.tickets().get(0).getTicketId());
 
+        // D-15 (BATCH-06): once a gate device is designated for the event and admission is open, usage cannot be established, so a
+        // transfer is refused. The transfer therefore happens before the device exists; the gate is registered right after.
         Ticket moved = transfer.transferTicket(new TransferTicketCommand(original.getTicketId(), "alice@example.com", "bob@example.com", "Bob"));
+        String key = deviceKeyFor(eventId);
 
         assertThat(scan(key, original.getQrPayload())).isEqualTo(CheckinOutcome.TICKET_VOIDED); // takes effect at once, no Kafka lag
         assertThat(scan(key, moved.getQrPayload())).isEqualTo(CheckinOutcome.ACCEPTED);

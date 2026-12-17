@@ -20,6 +20,9 @@ public interface GetReservationPaymentUseCase {
     /** Lock order for initiating a payment: event (FOR SHARE) then reservation. */
     void lockReservationForNewPayment(UUID reservationId);
 
+    /** BATCH-08 (D-B08-18): event admission gate SHARED + event FOR SHARE, then the reservation anchor. Entry of every path that decides whether ticket usage can be established (refund claim). */
+    void lockReservationForUsageDecision(UUID reservationId);
+
     /** Current event timing/status and the reservation's tickets; read under the caller's reservation lock. */
     RefundFacts refundFacts(UUID reservationId);
 }

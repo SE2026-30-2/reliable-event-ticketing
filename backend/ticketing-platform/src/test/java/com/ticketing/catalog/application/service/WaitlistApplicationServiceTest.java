@@ -45,8 +45,9 @@ class WaitlistApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new WaitlistApplicationService(waitlist, types, events, cancelReservation);
+        service = new WaitlistApplicationService(waitlist, types, events, cancelReservation, new com.ticketing.support.RecordingAuditPort());
         ReflectionTestUtils.setField(service, "maxActivePerAccount", 5);
+        ReflectionTestUtils.setField(service, "maxTicketsPerEntry", 10);
     }
 
     private void soldOutType(int quota, int issued, int reserved) {
@@ -73,6 +74,32 @@ class WaitlistApplicationServiceTest {
         assertThat(entry.getStatus()).isEqualTo(WaitlistStatus.WAITING);
         assertThat(entry.getOwnerEmail()).isEqualTo("buyer@x.com");
         assertThat(entry.getQuantity()).isEqualTo(2);
+    }
+
+    /** TC-WLT-01-03 (BATCH-09 DEF-WLT-01): quantity x bundleSize above the per-account hold cap is a 400, never a queue place nobody can serve. */
+    @Test
+    void anEntryWhosePhysicalTicketsExceedTheHoldCapIsRejectedBeforeAnythingIsWritten() {
+        when(types.findPreviewByTicketTypeId(typeId)).thenReturn(Optional.of(new com.ticketing.catalog.application.port.TicketTypeRepositoryPort.TicketTypePreview(eventId, 4)));
+        when(types.findByTicketTypeIdForUpdate(typeId)).thenReturn(Optional.of(TicketType.builder().ticketTypeId(typeId).eventId(eventId)
+                .quota(40).issuedCount(40).reservedCount(0).bundleSize(4).build()));
+        when(events.lockShared(eventId)).thenReturn(Optional.of(Event.builder().eventId(eventId).status(EventStatus.PUBLISHED)
+                .startsAt(Instant.now().plusSeconds(3600)).endsAt(Instant.now().plusSeconds(7200)).build()));
+        assertThatThrownBy(() -> service.join(join(3))) // 3 x 4 = 12 > 10
+                .isInstanceOf(com.ticketing.catalog.domain.exception.InvalidEventInputException.class);
+        verify(waitlist, never()).save(any());
+    }
+
+    @Test
+    void anEntryExactlyAtTheHoldCapIsAccepted() {
+        when(types.findPreviewByTicketTypeId(typeId)).thenReturn(Optional.of(new com.ticketing.catalog.application.port.TicketTypeRepositoryPort.TicketTypePreview(eventId, 5)));
+        when(types.findByTicketTypeIdForUpdate(typeId)).thenReturn(Optional.of(TicketType.builder().ticketTypeId(typeId).eventId(eventId)
+                .quota(40).issuedCount(40).reservedCount(0).bundleSize(5).build()));
+        when(events.lockShared(eventId)).thenReturn(Optional.of(Event.builder().eventId(eventId).status(EventStatus.PUBLISHED)
+                .startsAt(Instant.now().plusSeconds(3600)).endsAt(Instant.now().plusSeconds(7200)).build()));
+        when(waitlist.sumWaitingQuantity(typeId)).thenReturn(0L);
+        when(waitlist.findActive(typeId, "buyer@x.com")).thenReturn(Optional.empty());
+        when(waitlist.save(any(WaitlistEntry.class))).thenAnswer(inv -> inv.getArgument(0));
+        assertThat(service.join(join(2)).getStatus()).isEqualTo(WaitlistStatus.WAITING); // 2 x 5 = 10
     }
 
     @Test

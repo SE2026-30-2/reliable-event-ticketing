@@ -63,6 +63,43 @@ public class GlobalExceptionHandler {
                 .body(ErrorResponse.of(HttpStatus.NOT_FOUND, ex.getMessage()));
     }
 
+    /** FR-CHK-09 / PD-13: protocol conflict; the body never mentions the earlier record's ticket or outcome. */
+    @ExceptionHandler(com.ticketing.checkin.domain.exception.CheckinRequestConflictException.class)
+    public ResponseEntity<ErrorResponse> handleCheckinConflict(com.ticketing.checkin.domain.exception.CheckinRequestConflictException ex) {
+        log.warn("Check-in request identity conflict");
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ErrorResponse.of(HttpStatus.CONFLICT, ex.getMessage(), "CHECKIN_REQUEST_CONFLICT"));
+    }
+
+    @ExceptionHandler(com.ticketing.checkin.domain.exception.OfflineAuthorityException.class)
+    public ResponseEntity<ErrorResponse> handleOfflineAuthority(com.ticketing.checkin.domain.exception.OfflineAuthorityException ex) {
+        HttpStatus status = switch (ex.getCode()) {
+            case com.ticketing.checkin.domain.exception.OfflineAuthorityException.GATE_DISABLED -> HttpStatus.SERVICE_UNAVAILABLE;
+            case com.ticketing.checkin.domain.exception.OfflineAuthorityException.NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case com.ticketing.checkin.domain.exception.OfflineAuthorityException.EVIDENCE_REQUIRED -> HttpStatus.BAD_REQUEST;
+            case com.ticketing.checkin.domain.exception.OfflineAuthorityException.EVENT_NOT_ELIGIBLE,
+                 com.ticketing.checkin.domain.exception.OfflineAuthorityException.DEVICE_NOT_ELIGIBLE -> HttpStatus.UNPROCESSABLE_ENTITY;
+            default -> HttpStatus.CONFLICT;
+        };
+        log.warn("Offline authority refused: {}", ex.getCode());
+        return ResponseEntity.status(status).body(ErrorResponse.of(status, ex.getMessage(), ex.getCode()));
+    }
+
+    /** Sync v2 / lease / bundle batch-level refusal (sync-contract-v2-frozen.json): nothing was stored. */
+    @ExceptionHandler(com.ticketing.checkin.domain.exception.OfflineSyncException.class)
+    public ResponseEntity<ErrorResponse> handleOfflineSync(com.ticketing.checkin.domain.exception.OfflineSyncException ex) {
+        HttpStatus status = switch (ex.getCode()) {
+            case com.ticketing.checkin.domain.exception.OfflineSyncException.DEVICE_NOT_FOUND -> HttpStatus.UNAUTHORIZED;
+            case com.ticketing.checkin.domain.exception.OfflineSyncException.DEVICE_REVOKED,
+                 com.ticketing.checkin.domain.exception.OfflineSyncException.AUTHORITY_NOT_ACTIVE -> HttpStatus.FORBIDDEN;
+            case com.ticketing.checkin.domain.exception.OfflineSyncException.BATCH_CONFLICT -> HttpStatus.CONFLICT;
+            case com.ticketing.checkin.domain.exception.OfflineSyncException.BUNDLE_NOT_CONFIGURED -> HttpStatus.SERVICE_UNAVAILABLE;
+            default -> HttpStatus.BAD_REQUEST;
+        };
+        log.warn("Offline sync refused: {}", ex.getCode());
+        return ResponseEntity.status(status).body(ErrorResponse.of(status, ex.getMessage(), ex.getCode()));
+    }
+
     @ExceptionHandler(TicketTypeSoldOutException.class)
     public ResponseEntity<ErrorResponse> handleSoldOut(TicketTypeSoldOutException ex) {
         log.warn("Sold out: {}", ex.getMessage());
@@ -110,7 +147,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(TicketNotTransferableException.class)
     public ResponseEntity<ErrorResponse> handleNotTransferable(TicketNotTransferableException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponse.of(HttpStatus.CONFLICT, ex.getMessage()));
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponse.of(HttpStatus.CONFLICT, ex.getMessage(), ex.getCode()));
     }
 
     @ExceptionHandler(EmailNotVerifiedException.class)
@@ -180,7 +217,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleInvalidTransition(InvalidTicketStatusTransitionException ex) {
         log.warn("Invalid status transition: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(ErrorResponse.of(HttpStatus.CONFLICT, ex.getMessage()));
+                .body(ErrorResponse.of(HttpStatus.CONFLICT, ex.getMessage(), "ILLEGAL_STATUS_TRANSITION"));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

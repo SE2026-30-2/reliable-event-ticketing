@@ -57,6 +57,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final ObjectMapper objectMapper;
     private final Clock clock;
     private final ConcurrentHashMap<String, Window> windows = new ConcurrentHashMap<>();
+    private volatile java.util.function.Consumer<String> onLimited = route -> { };
+
+    /** Called with the refused route; must not throw and must not change the response. Used by the audit layer. */
+    public void onLimited(java.util.function.Consumer<String> listener) {
+        this.onLimited = listener;
+    }
 
     public RateLimitFilter(int maxRequestsPerWindow, long windowSeconds, ObjectMapper objectMapper) {
         this(maxRequestsPerWindow, windowSeconds, objectMapper, Clock.systemUTC());
@@ -84,6 +90,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return;
         }
 
+        try {
+            onLimited.accept(request.getRequestURI());
+        } catch (RuntimeException ignored) {
+            // an audit problem never changes the rate-limit decision
+        }
         response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         objectMapper.writeValue(response.getWriter(),

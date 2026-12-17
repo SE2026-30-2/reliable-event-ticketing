@@ -44,7 +44,8 @@ for (const roles of [['USER'], ['ORGANIZER'], ['ADMIN'], []]) {
 for (const roles of [['USER'], ['ORGANIZER'], []]) {
   test(`direct restricted URLs do not mount pages or request data for ${JSON.stringify(roles)}`, async ({ page }) => {
     const requests = await setup(page, roles);
-    for (const path of [...adminPaths, ...(roles.includes('ORGANIZER') ? [] : managePaths)]) {
+    // BATCH-07 (F7-09): /admin/devices is also open to ORGANIZER (own events only); everything else stays ADMIN-only.
+    for (const path of [...adminPaths.filter((item) => !(roles.includes('ORGANIZER') && item === '/admin/devices')), ...(roles.includes('ORGANIZER') ? [] : managePaths)]) {
       await page.goto(path);
       await expect(page.getByRole('heading', { name: 'Không có quyền truy cập' })).toBeVisible();
       await expect(page.getByRole('button')).toHaveCount(0);

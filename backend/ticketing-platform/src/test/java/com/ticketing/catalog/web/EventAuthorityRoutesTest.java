@@ -52,7 +52,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * LOCKED or unreachable-Identity account) and TC-AUTH-07 / U-14 (public event reads while Identity is down).
  */
 @WebMvcTest(controllers = {EventController.class, TicketTypeController.class, EventImageController.class})
-@Import({com.ticketing.shared.config.ClockConfig.class, SecurityConfig.class, CorsConfig.class, GlobalExceptionHandler.class, ManagementAccess.class,
+@Import({com.ticketing.support.AuditWebTestConfig.class, com.ticketing.shared.config.ClockConfig.class, SecurityConfig.class, CorsConfig.class, GlobalExceptionHandler.class, ManagementAccess.class,
         com.ticketing.shared.web.ratelimit.InMemoryRateLimiter.class})
 class EventAuthorityRoutesTest {
 

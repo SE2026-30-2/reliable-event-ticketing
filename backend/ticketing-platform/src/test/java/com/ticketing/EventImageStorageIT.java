@@ -105,6 +105,15 @@ class EventImageStorageIT {
     }
 
     @Test
+    void aSuccessfulUploadIsAuditedAsEventImageUploadedWithoutTheFilenameOrContent() throws Exception {
+        var id = service.upload(png(800, 600, false), "private-holiday-photo.png", "organizer@example.com").imageId();
+        var rows = jdbc.queryForList("SELECT envelope::text FROM audit_source_event WHERE envelope->>'action' = 'EVENT_IMAGE_UPLOADED' AND envelope->'resource'->>'id' = ?", String.class, id.toString());
+        assertThat(rows).hasSize(1);
+        assertThat(rows.get(0).replace("\": ", "\":")).contains("\"outcome\":\"SUCCESS\"").contains("\"status\":\"READY\"")
+                .doesNotContain("private-holiday-photo").doesNotContain("organizer@example.com");
+    }
+
+    @Test
     void uploadStoresNormalisedBannerAndThumbnailWithVerifiedMetadata() throws Exception {
         var id = service.upload(png(1000, 750, true), "../../etc/Hinh Banner.png", "organizer@example.com").imageId();
         var row = metadata.find(id).orElseThrow();
@@ -211,7 +220,7 @@ class EventImageStorageIT {
         };
         var failing = new EventImageService(failingOnReady, storage, new com.ticketing.shared.storage.StorageProperties() {{
             setAccessKey("x"); setSecretKey("y");
-        }});
+        }}, new com.ticketing.support.RecordingAuditPort());
         long before = rows();
         assertThatThrownBy(() -> failing.upload(png(300, 200, false), "o.png", "o")).isInstanceOf(IllegalStateException.class);
         // The row is FAILED (never READY) and both objects were removed again.

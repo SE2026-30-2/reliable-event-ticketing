@@ -18,6 +18,9 @@ public interface TicketUsagePort {
      */
     boolean voidIfUnused(UUID ticketId, String reason);
 
+    /** Read-only: whether an ACCEPTED admission exists for the ticket. Takes no lock; use voidIfUnused for a decision. */
+    boolean hasAcceptedAdmission(UUID ticketId);
+
     /** Revoke future entries even if the ticket was already used. Holds the scan lock until commit. */
     void voidTicket(UUID ticketId, String reason, Instant changedAt);
 

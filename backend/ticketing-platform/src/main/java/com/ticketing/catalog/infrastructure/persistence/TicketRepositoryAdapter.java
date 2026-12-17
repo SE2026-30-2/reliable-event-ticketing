@@ -19,14 +19,27 @@ public class TicketRepositoryAdapter implements TicketRepositoryPort {
 
     private final SpringDataTicketJpaRepository jpaRepository;
 
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
+
     @Override
     public Ticket save(Ticket ticket) {
         return toDomain(jpaRepository.save(toEntity(ticket)));
     }
 
     @Override
+    public Ticket saveAndFlush(Ticket ticket) {
+        return toDomain(jpaRepository.saveAndFlush(toEntity(ticket)));
+    }
+
+    @Override
     public Optional<Ticket> findByTicketIdForUpdate(UUID ticketId) {
-        return jpaRepository.findByTicketIdForUpdate(ticketId).map(TicketRepositoryAdapter::toDomain);
+        // The row lock is taken by the query, but if an earlier unlocked read (or open-in-view) already put this ticket in the
+        // persistence context, Hibernate would hand back that stale copy: refresh so every check after the lock sees committed state.
+        return jpaRepository.findByTicketIdForUpdate(ticketId).map(e -> {
+            entityManager.refresh(e);
+            return toDomain(e);
+        });
     }
 
     @Override
@@ -58,6 +71,11 @@ public class TicketRepositoryAdapter implements TicketRepositoryPort {
     @Override
     public boolean hasReservedTickets(UUID reservationId) {
         return jpaRepository.existsByReservationIdAndStatus(reservationId, TicketStatus.RESERVED.name());
+    }
+
+    @Override
+    public Optional<UUID> findEventIdByTicketId(UUID ticketId) {
+        return jpaRepository.findEventIdByTicketId(ticketId);
     }
 
     @Override
@@ -116,6 +134,8 @@ public class TicketRepositoryAdapter implements TicketRepositoryPort {
                 .createdAt(ticket.getCreatedAt())
                 .source(ticket.getSource())
                 .transferredFrom(ticket.getTransferredFrom())
+                .rootTicketId(ticket.getRootTicketId() != null ? ticket.getRootTicketId()
+                        : ticket.getTransferredFrom() == null ? ticket.getTicketId() : null)
                 .transferCount(ticket.getTransferCount())
                 .maxEntries(ticket.getMaxEntries())
                 .priceCents(ticket.getPriceCents())
@@ -143,6 +163,7 @@ public class TicketRepositoryAdapter implements TicketRepositoryPort {
                 .createdAt(entity.getCreatedAt())
                 .source(entity.getSource())
                 .transferredFrom(entity.getTransferredFrom())
+                .rootTicketId(entity.getRootTicketId())
                 .transferCount(entity.getTransferCount())
                 .maxEntries(entity.getMaxEntries())
                 .priceCents(entity.getPriceCents())

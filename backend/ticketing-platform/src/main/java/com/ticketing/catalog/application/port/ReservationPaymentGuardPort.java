@@ -10,6 +10,9 @@ public interface ReservationPaymentGuardPort {
 
     boolean allowsIssuing(UUID reservationId);
 
+    /** The reservation payment's provider name (MOCK, FREE, VNPAY...), if it has a payment; read-only. */
+    java.util.Optional<String> paymentProvider(UUID reservationId);
+
     /** The reservation's payment status name (PENDING, COMPLETED, FAILED, REFUND_REQUIRED, REFUNDED), if it has a payment. */
     java.util.Optional<String> paymentStatus(UUID reservationId);
 
@@ -26,6 +29,14 @@ public interface ReservationPaymentGuardPort {
      * use case re-verifies everything under locks.
      */
     List<HoldCandidate> findReleasableHolds(Instant now, long afterAnchorId, int limit);
+
+    /**
+     * F6-09 / DEC-B06-09: links an administrative ticket VOID to the order's NON-FINANCIAL (MOCK/FREE) open financial
+     * cases: appends an audited disposition (actor, reason, ticket reference) and, once no ticket of the order is
+     * ISSUED/RESERVED any more, closes the case NON_FINANCIAL_CLOSE. Never touches a real-provider (VNPAY) payment, never
+     * writes REFUNDED and never creates a refund. Idempotent per ticket. Returns the number of cases touched.
+     */
+    int recordNonFinancialTicketDisposition(UUID reservationId, UUID ticketId, String actor, String reason, boolean orderFullyInactive);
 
     long latestPaymentId();
 

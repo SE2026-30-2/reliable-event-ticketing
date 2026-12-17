@@ -12,6 +12,9 @@ import com.ticketing.catalog.domain.exception.WaitlistException;
 import com.ticketing.catalog.domain.model.TicketType;
 import com.ticketing.catalog.domain.model.WaitlistEntry;
 import com.ticketing.catalog.domain.model.WaitlistStatus;
+import com.ticketing.shared.application.port.AuditPort;
+import com.ticketing.shared.domain.AuditFact;
+import com.ticketing.shared.domain.AuditIds;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,10 +35,15 @@ public class WaitlistApplicationService implements WaitlistUseCase {
     private final TicketTypeRepositoryPort ticketTypeRepositoryPort;
     private final EventRepositoryPort eventRepositoryPort;
     private final CancelReservationUseCase cancelReservationUseCase;
+    private final AuditPort audit;
 
     /** Caps how many lines one account can stand in at once. */
     @Value("${ticketing.waitlist.max-active-per-account:5}")
     private int maxActivePerAccount;
+
+    /** AC-WLT-01-03: one entry can never ask for more physical tickets than one account may hold (PD-01), or it could never be served. */
+    @Value("${ticketing.reservation.max-active-per-email:10}")
+    private int maxTicketsPerEntry;
 
     @Override
     public WaitlistEntry join(JoinWaitlistCommand c) {
@@ -53,7 +61,11 @@ public class WaitlistApplicationService implements WaitlistUseCase {
         if (!event.isOpenForSales(Instant.now())) {
             throw new WaitlistException("This event is not open for sales");
         }
-        int tickets = c.quantity() * type.getBundleSize();
+        int tickets = Math.multiplyExact(c.quantity(), type.getBundleSize());
+        if (tickets > maxTicketsPerEntry) {
+            throw new com.ticketing.catalog.domain.exception.InvalidEventInputException(
+                    "A waiting-list entry may cover at most " + maxTicketsPerEntry + " tickets (quantity x bundle size)");
+        }
         int remaining = type.getQuota() - type.getIssuedCount() - type.getReservedCount();
         long ahead = waitlistRepositoryPort.sumWaitingQuantity(type.getTicketTypeId()) * type.getBundleSize();
         if (remaining - ahead >= tickets) {
@@ -69,6 +81,8 @@ public class WaitlistApplicationService implements WaitlistUseCase {
                 .entryId(UUID.randomUUID()).ticketTypeId(type.getTicketTypeId()).ownerEmail(owner)
                 .holderName(c.holderName()).holderEmail(c.holderEmail().trim().toLowerCase())
                 .quantity(c.quantity()).status(WaitlistStatus.WAITING).createdAt(Instant.now()).build());
+        audit.record(AuditFact.success("WAITLIST_ENTRY_CHANGED", audit.currentActor(), "WAITLIST_ENTRY", saved.getEntryId()).scope(type.getEventId())
+                .after("status", WaitlistStatus.WAITING).metadata("ticket_type_id", type.getTicketTypeId(), "quantity", c.quantity()).build());
         log.info("{} joined the waitlist for ticket type {} ({} unit(s))", owner, type.getTicketTypeId(), c.quantity());
         return saved;
     }
@@ -85,6 +99,7 @@ public class WaitlistApplicationService implements WaitlistUseCase {
         WaitlistEntry entry = waitlistRepositoryPort.findByEntryIdForUpdate(entryId)
                 .filter(e -> e.getOwnerEmail().equalsIgnoreCase(ownerEmail)) // not yours looks like missing
                 .orElseThrow(() -> new WaitlistEntryNotFoundException(entryId));
+        WaitlistStatus previous = entry.getStatus();
         if (entry.getStatus() == WaitlistStatus.WAITING) {
             entry.setStatus(WaitlistStatus.CANCELLED);
         } else if (entry.getStatus() == WaitlistStatus.OFFERED) {
@@ -98,6 +113,10 @@ public class WaitlistApplicationService implements WaitlistUseCase {
         } else {
             throw new WaitlistException("This entry is already " + entry.getStatus());
         }
-        return waitlistRepositoryPort.save(entry);
+        WaitlistEntry saved = waitlistRepositoryPort.save(entry);
+        audit.record(AuditFact.success("WAITLIST_ENTRY_CHANGED", audit.currentActor(), "WAITLIST_ENTRY", entryId)
+                .before("status", previous).after("status", WaitlistStatus.CANCELLED)
+                .metadata("ticket_type_id", saved.getTicketTypeId(), "quantity", saved.getQuantity()).build());
+        return saved;
     }
 }

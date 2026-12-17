@@ -16,6 +16,7 @@ import com.ticketing.catalog.web.dto.PageResponse;
 import com.ticketing.catalog.web.dto.CreateEventRequest;
 import com.ticketing.catalog.web.dto.EventResponse;
 import com.ticketing.catalog.web.dto.UpdateEventRequest;
+import com.ticketing.shared.web.AuditRefusals;
 import com.ticketing.shared.web.AuthenticatedUser;
 import com.ticketing.shared.web.ManagementAccess;
 import jakarta.validation.Valid;
@@ -46,6 +47,7 @@ public class EventController {
     private final UpdateEventUseCase updateEventUseCase;
     private final ManagementAccess access;
     private final java.time.Clock clock;
+    private final AuditRefusals refusals;
 
     /** ADMIN or ORGANIZER. The creator becomes the event's organizer. */
     @PostMapping("/api/event")
@@ -142,11 +144,14 @@ public class EventController {
     @PatchMapping("/api/event/{eventId}")
     public EventResponse updateEvent(@PathVariable UUID eventId, @Valid @RequestBody UpdateEventRequest request,
                                      @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
-        access.assertCanManage(eventId, jwt, authentication);
-        return EventResponse.from(updateEventUseCase.updateEvent(new UpdateEventCommand(
-                eventId, request.name(), request.venue(), request.description(), request.bannerUrl(),
-                request.startsAt(), request.endsAt(), request.status(), request.category(),
-                request.salesStartAt(), request.salesEndAt(), request.clearSalesSchedule(),
-                request.cancelReason(), AuthenticatedUser.email(jwt))));
+        String action = request.status() == EventStatus.CANCELLED ? "EVENT_CANCELLED" : request.status() == EventStatus.PUBLISHED ? "EVENT_PUBLISHED" : "EVENT_UPDATED";
+        return refusals.around(action, "EVENT", eventId, eventId, () -> {
+            access.assertCanManage(eventId, jwt, authentication);
+            return EventResponse.from(updateEventUseCase.updateEvent(new UpdateEventCommand(
+                    eventId, request.name(), request.venue(), request.description(), request.bannerUrl(),
+                    request.startsAt(), request.endsAt(), request.status(), request.category(),
+                    request.salesStartAt(), request.salesEndAt(), request.clearSalesSchedule(),
+                    request.cancelReason(), AuthenticatedUser.email(jwt))));
+        });
     }
 }

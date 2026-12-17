@@ -22,7 +22,7 @@ class PaymentControllerTest {
         when(provider.getIfAvailable()).thenReturn(online);
         when(online.handleIpn(anyMap())).thenThrow(new DataAccessResourceFailureException("database unavailable"));
 
-        PaymentController controller = new PaymentController(null, provider, null, null);
+        PaymentController controller = new PaymentController(null, provider, null, null, null);
         MockMvc mvc = standaloneSetup(controller).build();
 
         assertThatThrownBy(() -> mvc.perform(get("/api/payment/vnpay/ipn").param("vnp_TxnRef", "ref1")))

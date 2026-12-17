@@ -7,6 +7,7 @@ import com.ticketing.catalog.web.dto.CouponRequests.CouponResponse;
 import com.ticketing.catalog.web.dto.CouponRequests.CreateCouponRequest;
 import com.ticketing.catalog.web.dto.CouponRequests.SetActiveRequest;
 import com.ticketing.shared.web.AuthenticatedUser;
+import com.ticketing.shared.web.AuditRefusals;
 import com.ticketing.shared.web.ManagementAccess;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -37,6 +38,7 @@ public class CouponController {
     private final ManageCouponsUseCase manageCouponsUseCase;
     private final QuoteTicketsUseCase quoteTicketsUseCase;
     private final ManagementAccess access;
+    private final AuditRefusals refusals;
 
     /** Public: what the buyer will pay, before reserving anything. A bad code is a 400 with the reason. */
     @GetMapping("/api/ticket-types/{ticketTypeId}/quote")
@@ -49,10 +51,12 @@ public class CouponController {
     @PostMapping("/api/manage/events/{eventId}/coupons")
     public ResponseEntity<CouponResponse> create(@PathVariable UUID eventId, @Valid @RequestBody CreateCouponRequest request,
                                                  @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
-        access.assertCanManage(eventId, jwt, authentication);
-        var created = manageCouponsUseCase.createCoupon(new ManageCouponsUseCase.CreateCouponCommand(
-                eventId, request.code(), request.type(), request.value(), request.ticketTypeId(),
-                request.maxRedemptions(), request.validFrom(), request.validUntil(), AuthenticatedUser.email(jwt)));
+        var created = refusals.around("COUPON_CREATED", "EVENT", eventId, eventId, () -> {
+            access.assertCanManage(eventId, jwt, authentication);
+            return manageCouponsUseCase.createCoupon(new ManageCouponsUseCase.CreateCouponCommand(
+                    eventId, request.code(), request.type(), request.value(), request.ticketTypeId(),
+                    request.maxRedemptions(), request.validFrom(), request.validUntil(), AuthenticatedUser.email(jwt)));
+        });
         return ResponseEntity.status(HttpStatus.CREATED).body(CouponResponse.from(created));
     }
 
@@ -65,7 +69,9 @@ public class CouponController {
     @PatchMapping("/api/manage/events/{eventId}/coupons/{couponId}")
     public CouponResponse setActive(@PathVariable UUID eventId, @PathVariable UUID couponId, @Valid @RequestBody SetActiveRequest request,
                                     @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
-        access.assertCanManage(eventId, jwt, authentication);
-        return CouponResponse.from(manageCouponsUseCase.setActive(eventId, couponId, request.active()));
+        return refusals.around("COUPON_UPDATED", "COUPON", couponId, eventId, () -> {
+            access.assertCanManage(eventId, jwt, authentication);
+            return CouponResponse.from(manageCouponsUseCase.setActive(eventId, couponId, request.active()));
+        });
     }
 }

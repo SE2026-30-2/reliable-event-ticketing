@@ -1,10 +1,18 @@
 package com.ticketing.catalog.web.dto;
 
+import com.ticketing.catalog.application.port.TicketAvailability;
 import com.ticketing.catalog.domain.model.Ticket;
+import com.ticketing.catalog.domain.model.TicketStatus;
 
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * Ticket view. The credential ({@code qrPayload}) is disclosed ONLY when the server judges the ticket usable
+ * ({@code canDisplayQr}); the capability fields are advisory (every mutation re-validates). {@code statusReason}
+ * is sanitised for owners: raw reasons may name other people (a transfer recipient) or internal notes, and are
+ * returned verbatim only to event managers / ADMIN.
+ */
 public record TicketResponse(
         UUID ticketId,
         UUID ticketTypeId,
@@ -23,33 +31,64 @@ public record TicketResponse(
         String source,
         int maxEntries,
         int transferCount,
-        long priceCents
+        long priceCents,
+        // --- additive (BATCH-06) ---
+        Boolean canDisplayQr,
+        Boolean canTransfer,
+        Boolean canResend,
+        Boolean canVoid,
+        String unavailableReasonCode,
+        Instant transferDeadline,
+        Integer remainingTransfers,
+        Boolean financialProtection,
+        Boolean nonFinancial,
+        UUID rootTicketId,
+        UUID transferredFrom
 ) {
     /** For listings shown to someone who is not the ticket's holder (an organizer): the QR is the holder's. */
     public TicketResponse withoutQr() {
         return new TicketResponse(ticketId, ticketTypeId, eventId, ownerEmail, holderName, holderEmail, status, statusReason,
-                reservationId, reservationExpiresAt, issuedAt, validFrom, validUntil, null, source, maxEntries, transferCount, priceCents);
+                reservationId, reservationExpiresAt, issuedAt, validFrom, validUntil, null, source, maxEntries, transferCount, priceCents,
+                false, canTransfer, canResend, canVoid, unavailableReasonCode, transferDeadline, remainingTransfers, financialProtection, nonFinancial,
+                rootTicketId, transferredFrom);
     }
 
+    /** Conservative projection without server context (e.g. a just-created RESERVED ticket): never discloses a credential. */
     public static TicketResponse from(Ticket ticket) {
-        return new TicketResponse(
-                ticket.getTicketId(),
-                ticket.getTicketTypeId(),
-                ticket.getEventId(),
-                ticket.getOwnerEmail(),
-                ticket.getHolderName(),
-                ticket.getHolderEmail(),
-                ticket.getStatus().name(),
-                ticket.getStatusReason(),
-                ticket.getReservationId(),
-                ticket.getReservationExpiresAt(),
-                ticket.getIssuedAt(),
-                ticket.getValidFrom(),
-                ticket.getValidUntil(),
-                ticket.getQrPayload(),
-                ticket.getSource(),
-                ticket.getMaxEntries(),
-                ticket.getTransferCount(),
-                ticket.getPriceCents());
+        return build(ticket, null, true);
+    }
+
+    /** Owner / ADMIN-detail view: credential only when {@code availability.canDisplayQr()}. */
+    public static TicketResponse forOwner(Ticket ticket, TicketAvailability availability, boolean admin) {
+        return build(ticket, availability, !admin);
+    }
+
+    /** Organizer/ADMIN management view: never a credential; raw reason kept. */
+    public static TicketResponse forManager(Ticket ticket, TicketAvailability availability) {
+        return build(ticket, availability, false).withoutQr();
+    }
+
+    private static TicketResponse build(Ticket t, TicketAvailability a, boolean sanitizeReason) {
+        boolean showQr = a != null && a.canDisplayQr();
+        return new TicketResponse(t.getTicketId(), t.getTicketTypeId(), t.getEventId(), t.getOwnerEmail(), t.getHolderName(), t.getHolderEmail(),
+                t.getStatus().name(), sanitizeReason ? neutralReason(t) : t.getStatusReason(), t.getReservationId(), t.getReservationExpiresAt(),
+                t.getIssuedAt(), t.getValidFrom(), t.getValidUntil(), showQr ? t.getQrPayload() : null, t.getSource(), t.getMaxEntries(),
+                t.getTransferCount(), t.getPriceCents(),
+                a == null ? null : a.canDisplayQr(), a == null ? null : a.canTransfer(), a == null ? null : a.canResend(), a == null ? null : a.canVoid(),
+                a == null ? null : a.unavailableReasonCode(), a == null ? null : a.transferDeadline(), a == null ? null : a.remainingTransfers(),
+                a == null ? null : a.financialProtection(), a == null ? null : a.nonFinancial(), t.getRootTicketId(), t.getTransferredFrom());
+    }
+
+    /** Owner-safe reason: a code-like description, never free text typed by someone else. */
+    private static String neutralReason(Ticket t) {
+        if (t.getStatus() == TicketStatus.ISSUED && "GUEST".equals(t.getSource())) {
+            return "guest invitation";
+        }
+        return switch (t.getStatus()) {
+            case TRANSFERRED -> "transferred";
+            case VOID -> "voided";
+            case REFUNDED -> "refunded";
+            default -> t.getStatusReason(); // system-generated (payment failed, hold expired, buyer cancelled)
+        };
     }
 }

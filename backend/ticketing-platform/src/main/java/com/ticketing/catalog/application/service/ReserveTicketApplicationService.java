@@ -21,6 +21,9 @@ import com.ticketing.catalog.domain.model.Ticket;
 import com.ticketing.catalog.domain.model.TicketStatus;
 import com.ticketing.catalog.domain.model.TicketType;
 import com.ticketing.shared.application.port.OutboxEventPublisherPort;
+import com.ticketing.shared.application.port.AuditPort;
+import com.ticketing.shared.domain.AuditFact;
+import com.ticketing.shared.domain.AuditIds;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -60,6 +63,7 @@ public class ReserveTicketApplicationService implements ReserveTicketUseCase {
     private final WaitlistRepositoryPort waitlistRepositoryPort;
     private final java.time.Clock clock;
     private final ReservationLockPort locks;
+    private final AuditPort audit;
 
     /** Cap on tickets one buyer account may hold RESERVED at once - the buyer endpoints are anonymous, so
      * without this one address could lock up an entire ticket type for the whole hold window. */
@@ -144,6 +148,12 @@ public class ReserveTicketApplicationService implements ReserveTicketUseCase {
             coupon.setRedeemedCount(coupon.getRedeemedCount() + 1);
             couponRepositoryPort.save(coupon);
         }
+
+        // AE-RSV-001 (SUCCESS only; refusals are not recorded, see the coverage matrix): same transaction, last statement.
+        audit.record(AuditFact.success("RESERVATION_CREATED", audit.currentActor(), "RESERVATION", reservationId).scope(ticketType.getEventId())
+                .after("status", TicketStatus.RESERVED, "ticket_count", ticketCount, "total_cents", price.totalCents(),
+                        "discount_cents", price.discountCents(), "coupon_applied", coupon != null)
+                .metadata("ticket_type_id", ticketType.getTicketTypeId(), "source", command.fromWaitlist() ? "WAITLIST" : "BUYER").build());
 
         log.info("Reserved {} ticket(s) of type {} under reservation {}{}", ticketCount, ticketType.getTicketTypeId(), reservationId,
                 coupon == null ? "" : " with coupon " + coupon.getCode());

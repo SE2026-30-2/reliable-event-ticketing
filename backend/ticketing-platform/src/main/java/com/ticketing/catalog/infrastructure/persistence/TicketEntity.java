@@ -79,6 +79,9 @@ public class TicketEntity {
     @Column(name = "transferred_from")
     private UUID transferredFrom;
 
+    @Column(name = "root_ticket_id", nullable = false)
+    private UUID rootTicketId;
+
     @Column(name = "transfer_count", nullable = false)
     private int transferCount;
 

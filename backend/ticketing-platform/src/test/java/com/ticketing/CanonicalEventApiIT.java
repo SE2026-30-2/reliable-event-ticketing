@@ -770,13 +770,33 @@ class CanonicalEventApiIT {
 
     @Test
     void TC_EVT_06_S1_resendingTheSameInstantInAnyFormatIsNotADateChange() throws Exception {
-        UUID id = createEvent(orgA(), tag(), "PUBLISHED", 10);
+        assertResendingTheSameInstantIsNotADateChange(createEvent(orgA(), tag(), "PUBLISHED", 10));
+    }
+
+    /**
+     * BATCH-07 closure CLOSURE-07: the original variant used {@code OffsetDateTime.toString()}, which DROPS the ":00" seconds when
+     * the second-of-minute is zero ("...T13:07+07:00"); the API's strict ISO parser then answered 400. The fixture truncates to whole
+     * seconds, so the run failed whenever it created the event at second 00 (about 1 run in 60) - the observed intermittent failure.
+     * This variant pins the minute boundary so the case is exercised deterministically; the production parser is unchanged.
+     */
+    @Test
+    void TC_EVT_06_S1b_resendingTheSameInstantAtAZeroSecondBoundaryIsNotADateChange() throws Exception {
+        Instant start = Instant.now().plus(Duration.ofDays(10)).truncatedTo(ChronoUnit.MINUTES);
+        Map<String, Object> b = eventBody(tag(), start, start.plusSeconds(7200));
+        b.put("status", "PUBLISHED");
+        MvcResult r = postEvent(orgA(), b);
+        assertThat(r.getResponse().getStatus()).as(r.getResponse().getContentAsString()).isEqualTo(201);
+        assertResendingTheSameInstantIsNotADateChange(UUID.fromString(body(r).get("eventId").asText()));
+    }
+
+    private void assertResendingTheSameInstantIsNotADateChange(UUID id) throws Exception {
         insertTicket(id, insertType(id, 3), "ISSUED", null);
         Map<String, Object> before = row(id);
         Instant s = ((Timestamp) before.get("starts_at")).toInstant(), e = ((Timestamp) before.get("ends_at")).toInstant();
+        java.time.format.DateTimeFormatter iso = java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME; // always prints seconds
         List<Map<String, Object>> variants = List.of(
                 Map.of("startsAt", s.toString(), "endsAt", e.toString()),
-                Map.of("startsAt", s.atOffset(ZoneOffset.ofHours(7)).toString(), "endsAt", e.atOffset(ZoneOffset.ofHours(7)).toString()),
+                Map.of("startsAt", iso.format(s.atOffset(ZoneOffset.ofHours(7))), "endsAt", iso.format(e.atOffset(ZoneOffset.ofHours(7)))),
                 Map.of("startsAt", s.plusNanos(789).toString(), "endsAt", e.plusNanos(123).toString()));
         int i = 0;
         for (Map<String, Object> v : variants) {

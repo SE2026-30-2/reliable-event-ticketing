@@ -8,6 +8,7 @@ import com.ticketing.catalog.application.port.GetEventUseCase;
 import com.ticketing.catalog.domain.exception.EventNotFoundException;
 import com.ticketing.catalog.domain.model.EventStatus;
 import com.ticketing.catalog.web.dto.TicketTypeResponse;
+import com.ticketing.shared.web.AuditRefusals;
 import com.ticketing.shared.web.ManagementAccess;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -35,16 +36,19 @@ public class TicketTypeController {
     private final ListTicketTypesForEventUseCase listTicketTypesForEventUseCase;
     private final GetEventUseCase getEventUseCase;
     private final ManagementAccess access;
+    private final AuditRefusals refusals;
 
     @PostMapping
     public ResponseEntity<TicketTypeResponse> createTicketType(@PathVariable UUID eventId,
                                                                 @Valid @RequestBody CreateTicketTypeRequest request,
                                                                 @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
-        access.assertCanManage(eventId, jwt, authentication);
-        var ticketType = createTicketTypeUseCase.createTicketType(new CreateTicketTypeCommand(
-                eventId, request.name(), request.priceCents(), request.quota(), request.validFrom(), request.validUntil(),
-                request.maxEntries() == null ? 1 : request.maxEntries(),
-                request.bundleSize() == null ? 1 : request.bundleSize()));
+        var ticketType = refusals.around("TICKET_TYPE_CREATED", "EVENT", eventId, eventId, () -> {
+            access.assertCanManage(eventId, jwt, authentication);
+            return createTicketTypeUseCase.createTicketType(new CreateTicketTypeCommand(
+                    eventId, request.name(), request.priceCents(), request.quota(), request.validFrom(), request.validUntil(),
+                    request.maxEntries() == null ? 1 : request.maxEntries(),
+                    request.bundleSize() == null ? 1 : request.bundleSize()));
+        });
         return ResponseEntity.status(HttpStatus.CREATED).body(TicketTypeResponse.from(ticketType));
     }
 

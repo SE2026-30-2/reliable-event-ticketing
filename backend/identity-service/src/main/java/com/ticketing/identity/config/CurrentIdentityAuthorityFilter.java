@@ -74,11 +74,18 @@ public class CurrentIdentityAuthorityFilter extends OncePerRequestFilter {
             return;
         }
 
+        // A token that carries uid must agree with the account its subject resolves to; a mismatch is never papered over.
+        String tokenUid = jwt.getClaimAsString("uid");
+        if (tokenUid != null && user.getId() != null && !tokenUid.equalsIgnoreCase(user.getId().toString())) {
+            writeError(response, HttpStatus.FORBIDDEN, "Account is unavailable");
+            return;
+        }
+
         List<SimpleGrantedAuthority> authorities = user.getRoles().stream()
                 .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
                 .toList();
         var currentAuthentication = new JwtAuthenticationToken(jwt, authorities, jwtAuthentication.getName());
-        currentAuthentication.setDetails(new CurrentAuthorityDetails(user.isEmailVerified(), user.getStatus().name()));
+        currentAuthentication.setDetails(new CurrentAuthorityDetails(user.isEmailVerified(), user.getStatus().name(), user.getId()));
         SecurityContextHolder.getContext().setAuthentication(currentAuthentication);
         chain.doFilter(request, response);
     }
@@ -89,6 +96,10 @@ public class CurrentIdentityAuthorityFilter extends OncePerRequestFilter {
         objectMapper.writeValue(response.getWriter(), ErrorResponse.of(message));
     }
 
-    public record CurrentAuthorityDetails(boolean emailVerified, String status) {
+    /** {@code userId} is the stable account id resolved from the database (never from the email string). */
+    public record CurrentAuthorityDetails(boolean emailVerified, String status, java.util.UUID userId) {
+        public CurrentAuthorityDetails(boolean emailVerified, String status) {
+            this(emailVerified, status, null);
+        }
     }
 }

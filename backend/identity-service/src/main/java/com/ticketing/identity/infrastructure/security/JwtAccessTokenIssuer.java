@@ -56,6 +56,8 @@ public class JwtAccessTokenIssuer implements AccessTokenIssuerPort {
                 .issuedAt(now)
                 .expiresAt(now.plusSeconds(accessTokenTtlSeconds))
                 .subject(user.getEmail())
+                // Additive stable account id (BATCH-12 TL decision); sub keeps its email semantics for compatibility.
+                .claim("uid", user.getId().toString())
                 .claim("roles", List.copyOf(user.getRoles()))
                 // Lets resource servers require a verified email (e.g. before buying) with no call back here.
                 .claim("email_verified", user.isEmailVerified())

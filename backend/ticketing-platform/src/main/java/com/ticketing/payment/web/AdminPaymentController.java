@@ -8,6 +8,7 @@ import com.ticketing.payment.application.service.AdminFinancialCaseApplicationSe
 import com.ticketing.payment.domain.exception.PaymentNotFoundException;
 import com.ticketing.payment.web.dto.AdminPaymentResponse;
 import com.ticketing.payment.web.dto.PageResponse;
+import com.ticketing.shared.web.AuditRefusals;
 import com.ticketing.shared.web.AuthenticatedUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -38,6 +39,7 @@ public class AdminPaymentController {
     private final FinancialCasePort cases;
     private final ProviderEventPort events;
     private final AdminFinancialCaseApplicationService caseActions;
+    private final AuditRefusals refusals;
 
     public record AcknowledgeRequest(@Size(max = 1000) String reason) {
     }
@@ -88,14 +90,15 @@ public class AdminPaymentController {
     @PostMapping("/financial-cases/{caseId}/acknowledge")
     public CaseDetail acknowledge(@PathVariable UUID caseId, @Valid @RequestBody(required = false) AcknowledgeRequest request,
                                   @AuthenticationPrincipal Jwt jwt) {
-        caseActions.acknowledge(caseId, AuthenticatedUser.email(jwt), request == null ? null : request.reason());
+        refusals.around("FINANCIAL_CASE_ACKNOWLEDGED", "FINANCIAL_CASE", caseId, null,
+                () -> caseActions.acknowledge(caseId, AuthenticatedUser.email(jwt), request == null ? null : request.reason()));
         return financialCase(caseId);
     }
 
     @PostMapping("/financial-cases/{caseId}/dispositions")
     public CaseDetail disposition(@PathVariable UUID caseId, @Valid @RequestBody DispositionRequest request, @AuthenticationPrincipal Jwt jwt) {
-        caseActions.disposition(caseId, request.action(), request.reason(), request.evidenceType(), request.evidenceReference(),
-                AuthenticatedUser.email(jwt));
+        refusals.around("FINANCIAL_CASE_DISPOSITION", "FINANCIAL_CASE", caseId, null, () -> caseActions.disposition(caseId, request.action(),
+                request.reason(), request.evidenceType(), request.evidenceReference(), AuthenticatedUser.email(jwt)));
         return financialCase(caseId);
     }
 

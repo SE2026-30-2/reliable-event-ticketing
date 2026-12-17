@@ -14,6 +14,8 @@ import com.ticketing.catalog.domain.model.Coupon;
 import com.ticketing.catalog.domain.model.CouponType;
 import com.ticketing.catalog.domain.model.PriceCalculator;
 import com.ticketing.catalog.domain.model.TicketType;
+import com.ticketing.shared.application.port.AuditPort;
+import com.ticketing.shared.domain.AuditFact;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +37,7 @@ public class CouponApplicationService implements ManageCouponsUseCase, QuoteTick
     private final TicketTypeRepositoryPort ticketTypeRepositoryPort;
     private final com.ticketing.catalog.application.port.EventRepositoryPort eventRepositoryPort;
     private final java.time.Clock clock;
+    private final AuditPort audit;
 
     @Override
     public Coupon createCoupon(CreateCouponCommand c) {
@@ -64,10 +67,16 @@ public class CouponApplicationService implements ManageCouponsUseCase, QuoteTick
         if (couponRepositoryPort.findByEventIdAndCode(c.eventId(), code).isPresent()) {
             throw new CouponAlreadyExistsException(code);
         }
-        return couponRepositoryPort.save(Coupon.builder()
+        Coupon created = couponRepositoryPort.save(Coupon.builder()
                 .couponId(UUID.randomUUID()).eventId(c.eventId()).code(code).discountType(c.type()).discountValue(c.value())
                 .ticketTypeId(c.ticketTypeId()).maxRedemptions(c.maxRedemptions()).validFrom(c.validFrom()).validUntil(c.validUntil())
                 .active(true).createdBy(c.createdBy()).createdAt(Instant.now()).build());
+        // AE-CAT-002: same transaction, last statement. The coupon CODE is a bearer discount credential and is never copied into the event.
+        audit.record(AuditFact.success("COUPON_CREATED", audit.currentActor(), "COUPON", created.getCouponId()).scope(created.getEventId())
+                .after("discount_type", created.getDiscountType(), "discount_value", created.getDiscountValue(),
+                        "max_redemptions", created.getMaxRedemptions(), "active", created.isActive())
+                .metadata("ticket_type_id", created.getTicketTypeId()).build());
+        return created;
     }
 
     @Override
@@ -81,8 +90,14 @@ public class CouponApplicationService implements ManageCouponsUseCase, QuoteTick
         Coupon coupon = couponRepositoryPort.findByCouponId(couponId)
                 .filter(found -> found.getEventId().equals(eventId))
                 .orElseThrow(() -> new CouponNotFoundException(couponId.toString()));
+        boolean was = coupon.isActive();
         coupon.setActive(active);
-        return couponRepositoryPort.save(coupon);
+        Coupon saved = couponRepositoryPort.save(coupon);
+        if (was != active) { // a repeat of the same state is not a change
+            audit.record(AuditFact.success("COUPON_UPDATED", audit.currentActor(), "COUPON", saved.getCouponId()).scope(saved.getEventId())
+                    .before("active", was).after("active", active).build());
+        }
+        return saved;
     }
 
     @Override

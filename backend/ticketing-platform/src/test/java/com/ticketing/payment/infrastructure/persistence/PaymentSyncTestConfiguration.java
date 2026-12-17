@@ -15,4 +15,9 @@ class PaymentSyncTestConfiguration {
     java.time.Clock testClock() {
         return java.time.Clock.systemUTC();
     }
+
+    @Bean
+    com.ticketing.shared.application.port.AuditPort testAuditPort() {
+        return new com.ticketing.support.RecordingAuditPort();
+    }
 }

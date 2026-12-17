@@ -38,10 +38,12 @@ import org.springframework.security.web.access.AccessDeniedHandler;
  * Route rules (see EventController/TicketTypeController/TicketController/CheckinDeviceController/
  * CheckinDashboardController):
  * <ul>
- *   <li>{@code POST /api/event}, {@code POST /api/event/{id}/ticket-types},
- *       {@code PATCH /api/ticket/{id}/status}, {@code GET /api/event/{id}/tickets},
- *       {@code POST /api/checkin/devices}, {@code PATCH /api/checkin/devices/{id}/revoke},
- *       {@code GET /api/checkin/events/{id}/stats} - {@code ROLE_ADMIN} only;</li>
+ *   <li>{@code /api/admin/payments/**} and {@code POST /api/payment/requests/{id}/refund} - {@code ROLE_ADMIN} only;</li>
+ *   <li>management endpoints (events, ticket types, ticket status, {@code /api/manage/**}) and the check-in management routes
+ *       ({@code POST|GET /api/checkin/devices}, {@code PATCH /api/checkin/devices/{id}/revoke},
+ *       {@code GET /api/checkin/events/{id}/stats|timeline|records}) - {@code ROLE_ADMIN} or {@code ROLE_ORGANIZER}; the
+ *       per-event ownership rule (ORGANIZER only for events they own; global devices ADMIN only) is enforced in the controllers
+ *       through ManagementAccess, not by this filter chain;</li>
  *   <li>buyer endpoints - {@code POST /api/ticket-types/{id}/reservations}, {@code POST
  *       /api/payment/requests}, {@code GET /api/ticket/{id}}, {@code POST /api/ticket/{id}/resend},
  *       {@code /api/my/**} - need any valid user-service JWT (a buyer account). That only proves
@@ -113,6 +115,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, "/api/checkin/devices/*/revoke").hasAnyRole("ADMIN", "ORGANIZER")
                         .requestMatchers(HttpMethod.GET, "/api/checkin/events/*/stats").hasAnyRole("ADMIN", "ORGANIZER")
                         .requestMatchers(HttpMethod.GET, "/api/checkin/events/*/timeline").hasAnyRole("ADMIN", "ORGANIZER")
+                        .requestMatchers(HttpMethod.GET, "/api/checkin/events/*/records").hasAnyRole("ADMIN", "ORGANIZER")
+                        // BATCH-08: offline authority lifecycle is back-office (ADMIN). The device-facing /api/checkin/offline/{sync,lease,bundle}
+                        // stay public here like /api/checkin: X-Device-Key is the authentication.
+                        .requestMatchers("/api/checkin/offline/designations/**").hasRole("ADMIN")
                         // Buyer endpoints: any logged-in user-service account. Ownership of the specific
                         // reservation/ticket is enforced in the use cases (not-yours looks like not-found).
                         .requestMatchers(HttpMethod.POST, "/api/ticket-types/*/reservations").authenticated()
@@ -150,9 +156,15 @@ public class SecurityConfig {
     }
 
     @Bean
-    public AccessDeniedHandler accessDeniedHandler(ObjectMapper objectMapper) {
-        return (request, response, accessDeniedException) ->
-                writeError(response, objectMapper, HttpStatus.FORBIDDEN, "You do not have permission to access this resource");
+    public AccessDeniedHandler accessDeniedHandler(ObjectMapper objectMapper,
+                                                   org.springframework.beans.factory.ObjectProvider<com.ticketing.shared.web.AccessDeniedAuditor> auditor) {
+        return (request, response, accessDeniedException) -> {
+            var a = auditor.getIfAvailable();
+            if (a != null) {
+                a.accessDenied(request); // observes the 403, never changes it
+            }
+            writeError(response, objectMapper, HttpStatus.FORBIDDEN, "You do not have permission to access this resource");
+        };
     }
 
     private static void writeError(HttpServletResponse response, ObjectMapper objectMapper,

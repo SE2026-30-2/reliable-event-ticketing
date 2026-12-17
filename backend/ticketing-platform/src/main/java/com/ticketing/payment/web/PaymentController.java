@@ -35,6 +35,7 @@ public class PaymentController {
     private final ObjectProvider<OnlinePaymentUseCase> onlinePayment;
     private final com.ticketing.payment.application.service.GetBuyerPaymentApplicationService buyerPayments;
     private final com.ticketing.payment.application.service.PaymentCapabilities capabilities;
+    private final com.ticketing.shared.web.AuditRefusals refusals;
 
     @org.springframework.beans.factory.annotation.Value("${ticketing.require-verified-email:true}")
     private boolean requireVerifiedEmail;
@@ -84,7 +85,9 @@ public class PaymentController {
     @PostMapping("/api/payment/requests/{paymentRequestId}/refund")
     public PaymentRequestResponse refund(@PathVariable UUID paymentRequestId, @Valid @RequestBody RefundPaymentRequest request,
                                          @AuthenticationPrincipal Jwt jwt) {
-        return PaymentRequestResponse.from(online().refund(paymentRequestId, AuthenticatedUser.email(jwt), request.reason()));
+        // A refused refund (not found / not refundable) is audited as PAYMENT_REFUND_REQUESTED DENIED outside any transaction.
+        return PaymentRequestResponse.from(refusals.around("PAYMENT_REFUND_REQUESTED", "PAYMENT", paymentRequestId, null,
+                () -> online().refund(paymentRequestId, AuthenticatedUser.email(jwt), request.reason())));
     }
 
     private OnlinePaymentUseCase online() {

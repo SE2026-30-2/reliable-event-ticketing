@@ -58,7 +58,7 @@ class ReserveTicketApplicationServiceTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        service = new ReserveTicketApplicationService(ticketTypeRepositoryPort, ticketRepositoryPort, outboxEventPublisherPort, eventRepositoryPort, couponRepositoryPort, waitlistRepositoryPort, java.time.Clock.systemUTC(), locks);
+        service = new ReserveTicketApplicationService(ticketTypeRepositoryPort, ticketRepositoryPort, outboxEventPublisherPort, eventRepositoryPort, couponRepositoryPort, waitlistRepositoryPort, java.time.Clock.systemUTC(), locks, new com.ticketing.support.RecordingAuditPort());
         Field field = ReserveTicketApplicationService.class.getDeclaredField("reservationExpiryMinutes");
         field.setAccessible(true);
         field.set(service, 10L);

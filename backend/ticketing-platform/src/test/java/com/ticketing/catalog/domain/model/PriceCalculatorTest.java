@@ -82,6 +82,20 @@ class PriceCalculatorTest {
         assertThat(r.perTicketCents()).containsExactly(125L, 125L, 125L, 125L);
     }
 
+    /** TC-CPN-01 (BATCH-09 DEF-CPN-01): the window is [validFrom, validUntil) - the end instant is already expired, the start instant is valid. */
+    @Test
+    void couponWindowIsHalfOpenAtBothBoundaries() {
+        UUID eventId = UUID.randomUUID();
+        TicketType type = TicketType.builder().ticketTypeId(UUID.randomUUID()).eventId(eventId).build();
+        Instant from = Instant.parse("2026-12-20T00:00:00Z");
+        Instant until = Instant.parse("2026-12-21T00:00:00Z");
+        Coupon c = Coupon.builder().eventId(eventId).active(true).validFrom(from).validUntil(until).build();
+        c.assertUsableFor(type, from);                       // inclusive start
+        c.assertUsableFor(type, until.minusMillis(1));       // last valid instant
+        assertThatThrownBy(() -> c.assertUsableFor(type, until)).isInstanceOf(InvalidCouponException.class).hasMessageContaining("expired");
+        assertThatThrownBy(() -> c.assertUsableFor(type, from.minusMillis(1))).isInstanceOf(InvalidCouponException.class).hasMessageContaining("yet");
+    }
+
     @Test
     void couponValidityRules() {
         UUID eventId = UUID.randomUUID();
