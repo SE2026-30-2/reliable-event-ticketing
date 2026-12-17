@@ -13,7 +13,7 @@ COPY audit-service/src audit-service/src
 RUN --mount=type=cache,id=audit-service-maven,target=/root/.m2,sharing=locked \
     set -eu; \
     for attempt in 1 2 3 4; do \
-        if mvn -B -Dmaven.artifact.threads=1 -pl audit-service -am -DskipTests package; then break; fi; \
+        if mvn -B -Dmaven.artifact.threads=1 -Daether.connector.requestTimeout=60000 -Daether.connector.http.connectionMaxTtl=25 -pl audit-service -am -DskipTests package; then break; fi; \
         if [ "$attempt" -eq 4 ]; then exit 1; fi; \
         case "$attempt" in 1) delay=15 ;; 2) delay=30 ;; *) delay=60 ;; esac; \
         echo "Build failed (dependency download?); retrying in $delay seconds ($attempt/4)"; \

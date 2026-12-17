@@ -86,8 +86,11 @@ jobs:
 
       - name: Build and start the stack
         run: |
+          # .env.example only holds a placeholder; both backend services refuse to start without a real 32-byte key.
+          export NOTIFICATION_TOKEN_KEY="$(openssl rand -base64 32)"
           docker compose --env-file .env.example build identity-service
           docker compose --env-file .env.example build ticketing-platform
+          docker compose --env-file .env.example build audit-service
           docker compose --env-file .env.example build frontend
           docker compose --env-file .env.example up -d --no-build --wait --wait-timeout 300
 
