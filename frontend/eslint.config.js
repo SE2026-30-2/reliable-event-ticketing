@@ -18,4 +18,5 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+  { files: ['src/routes/waves/**'], rules: { 'react-refresh/only-export-components': 'off' } }, // route fragments export route arrays
 ])
