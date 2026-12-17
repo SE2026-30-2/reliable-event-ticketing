@@ -198,3 +198,30 @@ Chi tiết đầy đủ, trích dẫn BA, SQL và đường dẫn bằng chứng
 - DB: payments 351 (+21 đơn mua thật của fixture `LIVE-B07-BUY-*`), voided_tickets 350 và financial_cases 10 không đổi; thanh toán VNPay được bảo vệ không đổi; V1–V19 nguyên vẹn, V19 không bị sửa.
 
 **Không tự nghiệm thu BATCH-07. Dừng tại cổng Technical Lead.**
+
+## Phần bổ sung cuối — Final Closure & Acceptance Readiness (2026-12-16)
+
+Chi tiết: `26-Closure-Technical-Lead-Review.md` §27; handoff: `25-BATCH-08-Handoff.md`; bằng chứng: `docs/qa/batch-07/evidence/final-closure-focused-run.txt`.
+
+* **Chạy tập trung** trên cây làm việc hiện tại (có V20–V23 và audit), lệnh reactor theo AGENTS.md, **không chạy full regression**: 19 unit + 66 IT = **85 đạt, 0 lỗi** (DeviceApplicationServiceTest 4, SubmitCheckinApplicationServiceTest 15, Batch07AdmissionIT 24, Batch07ClosureConcurrencyIT 13, Batch07HttpIT 9, Wp1205AuditIT 17, MigrationV19 1, MigrationV22 2).
+* **A7-0056 đã ĐÓNG**: thêm test tham số hoá CLAIMED và UNCONFIRMED tại cổng (không đổi production). Kiểm kê mới: 61 TC = **59 PASS + 2 PASS_WITH_LIMITATION** (TC-SCN-08, TC-SCN-12: phần cứng); assertion bắt buộc 90 = **88 PASS + 2 giới hạn phần cứng (A7-0090, A7-0094)**.
+* **F7-12 / OI-B07-C09 đã ĐÓNG** nhờ V20/V21/V22 của SESSION-AUDIT: giữ nguyên người và thời điểm thu hồi gốc, thu hồi lặp không sinh sự kiện audit thứ hai, hàng cũ giữ NULL (không suy diễn). Chưa áp V20–V23 lên DB Development.
+* Tương thích audit: đã kiểm chứng (đăng ký, thu hồi, kết quả vào cổng, xung đột idempotency, SUCCESS nguyên tử, DENIED tách riêng); không sửa audit-contract/audit-service/relay/Kafka.
+* Số liệu 848 test cũ (2026-12-13) **không** còn bao phủ cây hiện tại; full regression thuộc WP12-10.
+* **Việc còn lại cho Owner/TL:** nghiệm thu phần cứng 2 assertion; xoay mật khẩu DB cục bộ; cho phép áp migration lên Dev; xoá `%USERPROFILE%\.eventhub-dev-tls`; cổng tích hợp + phê duyệt TL.
+* **Khuyến nghị: READY_FOR_FINAL_INTEGRATION_VERIFICATION** (đề xuất; BATCH-07 **chưa** được nghiệm thu). Không stage/commit/tag/push.
+
+## Phán quyết cuối của Technical Lead — ĐÓNG BATCH-07
+
+**Trạng thái cuối: `ACCEPTED_WITH_DEFERRED_HARDWARE_VERIFICATION`** (trong phạm vi Development đã duyệt). Nghĩa vụ tích hợp cuối đã được đáp ứng qua BATCH-12 WP12-10, triển khai AUTH-3 và cutover AUTH-6. F7-12 và A7-0056 đã đóng. A7-0090 (camera thật) và A7-0094 (thiết bị vật lý thứ hai trong LAN) **giữ nguyên là xác minh thiết bị vật lý hoãn lại**. Không mở lại triển khai, không sửa production, không chạy thêm hồi quy riêng.
+
+Bằng chứng tích hợp (trích từ báo cáo BATCH-12, không do BATCH-07 chạy lại):
+| Nghĩa vụ | Bằng chứng thực tế |
+|---|---|
+| WP12-10 hồi quy backend | `mvnw -B -ntp clean verify -Pintegration-tests` trên cây nghiệm thu: BUILD SUCCESS, 1159 test (498 surefire + 661 failsafe), 0 lỗi, 0 bỏ qua; gồm `Wp1205AuditIT` (20) và các test `Batch07*`. Nguồn: `docs/design/centralized-audit/phase12-batch12b-final-closure-report-vi.md` §3; `docs/qa/centralized-audit/phase12/wp1210-reactor-counts.txt` |
+| AUTH-3 triển khai Development | Dev chạy V1–V23 (V20–V23 đã áp, không có V24–V26), credential mới sinh ra ngoài git; smoke 74/74, trong đó check-in ACCEPTED rồi DUPLICATE và thu hồi thiết bị → DEVICE_REVOKED, ledger → relay → central có dữ liệu. Nguồn: `phase13-auth3-deployment-report-vi.md` §1, §4, §9 |
+| AUTH-6 cutover | Audit tập trung chạy trên Dev; đối soát ledger = central, 0 sự kiện trùng, 0 ingestion failure; baseline hồi quy 1159 giữ nguyên. Nguồn: `phase13-auth6-final-report-vi.md` §1, §4, §7 |
+
+Nghĩa vụ trước đây "chờ Owner" nay đã được xử lý qua cutover có kiểm soát: áp V20–V23 lên Dev và credential mới (AUTH-3). Việc đánh số migration do SESSION-AUDIT/BATCH-08 quản lý (V24–V26 là của BATCH-08, chưa áp).
+
+**Giữ nguyên hoãn / mở (không thuộc phạm vi đóng này):** A7-0090, A7-0094; OI-B07-05 và OI-B07-08 (BATCH-08); OI-B07-C10 (BATCH-14, XB-B14-02); OI-B07-07 (chính sách push/tag của Project Owner). Giới hạn trung thực của AUTH-3: kiểm tra Service Worker mới ở mức HTTP/asset, chưa chạy trình duyệt thật. 49 bản ghi lịch sử audit của identity/security event vẫn hoãn (`DEFERRED_HISTORICAL_TIMEZONE_UNRESOLVED`) — thuộc BATCH-12, không liên quan thiết bị/vào cổng BATCH-07.

@@ -24,3 +24,18 @@ CP-B08-03,doc 31 s5,"27,31",storage-loss wording,"TC-B08-S04, TC-B08-P2-IDB-04",
 CP-B08-04,doc 31 s5,-,withdrawn (prototype only),TC-B08-S38,WITHDRAWN (accepted)
 AC-CHK-01-06,06-Acceptance.md:515,31,state model 4.1,"TC-CHK-01-06, TC-B08-P2-AUT-01",DESIGNED
 AC-CHK-01-07,06-Acceptance.md:516,"31,33",activation/provisioning before offline,TC-CHK-01-07,DESIGNED
+P5-SYNC-POLICY,Phase 05 ruling 3,sync-contract-v2-frozen.json,boundary rule; sync never reactivates authority; PD-05,"Batch08OfflineSyncIT; LIVE-1,LIVE-4",IMPLEMENTED_VERIFIED
+P5-RECOVERY,"Phase 05 ruling 3 / E1,E2",sync-contract-v2-frozen.json,"revoked-device recovery-import, E2 closure only",Batch08OfflineSyncIT; LIVE-3,IMPLEMENTED_VERIFIED
+P5-AUDIT,Phase 05 ruling 4,37-Audit-Catalog-Delta,"AE-OFF via AuditPort, atomic, sanitised, no audit-only admission",Batch08OfflineAuditEmissionIT; Batch08OfflineAuditRealRecorderIT; LIVE-1 central timeline,IMPLEMENTED_VERIFIED (AE-OFF-012 not emitted; outage behaviour not exercised)
+P5-LIVE-E2E,Phase 05 ruling 7,-,"isolated live stack, no API mocks","LIVE-1..4 (Edge,Firefox); WebKit 2/4",PASS_WITH_LIMITATION
+P5-DATASET-V7,Phase 05 ruling 8,dataset-v7-fixtures.json,"API-only seeding, invariants",seed-offline-dataset-v7 validate; offline-lab,IMPLEMENTED_VERIFIED
+P5-WEBKIT,Phase 05 ruling 6,-,G-1..G-6 harness nuance; portable B-10b,PoC WebKit G passes; B-10b 3 browsers,PASS_WITH_LIMITATION (full PoC re-run on 3 browsers not repeated)
+P6-TIME-SAFETY,Phase 06 ruling 1,39,60 s tolerance is bundle-acceptance only,TC-B08-P6-TIME,IMPLEMENTED_VERIFIED
+P6-AUDIT-012,Phase 06 ruling 2,37/40,AE-OFF-012 once per distinct import; audit mandatory (default on),TC-B08-P6-AUDIT-012,IMPLEMENTED_VERIFIED
+P6-OUTAGE,Phase 06 ruling 3,40,"durable ledger, backlog once, rollback on ledger failure",TC-B08-P6-OUTAGE,IMPLEMENTED_VERIFIED (Edge)
+P6-MIGRATION,Phase 06 ruling 4,-,V25->V26 populated upgrade,TC-B08-P6-MIG-V26,IMPLEMENTED_VERIFIED
+P6-WEBKIT,Phase 06 ruling 5,40,F8-24 classification; desktop only,TC-B08-P6-WEBKIT,PASS_WITH_LIMITATION (hardware NOT_EXECUTED)
+P6-BUILD,Phase 06 ruling 6,40,Dockerfile-built artifact for final E2E,TC-B08-P6-BUILD; TC-B08-P6-LIVE-FINAL,IMPLEMENTED_VERIFIED
+P6-DATASET-LAB,Phase 06 ruling 7,dataset-v7-fixtures.json,D-15 protected; relationships validated,TC-B08-P6-DATASET-V7; TC-B08-P6-LAB,IMPLEMENTED_VERIFIED (refunds not seedable)
+P6-FINAL-REGRESSION,Phase 06 ruling 10,-,single integrated backend regression on the stable baseline before final acceptance,-,OBLIGATION_REGISTERED (NOT_EXECUTED)
+DEV-DEPLOY,Project Owner authorization (BATCH-08 Dev deployment),docs/design/batch-08/42-Dev-Deployment-Report-vi.md,D-15; AE-OFF,TC-B08-DEV-DEPLOY..DEV-DATASET-V7,VERIFIED_ON_DEV (hardware DEFERRED)

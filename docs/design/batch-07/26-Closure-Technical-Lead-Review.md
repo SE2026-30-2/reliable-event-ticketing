@@ -151,3 +151,38 @@ Disposition: **CLOSED with Owner action recommended (rotation).**
 - Fix: `@Transactional` on the JDBC adapter methods of the request path (`CheckinRecordRepositoryAdapter`, `CheckinDeviceRepositoryAdapter`, `CheckinHistoryJdbcAdapter`, `CheckinResponseMapper` read-only). Affected endpoints: `POST /api/checkin`, `GET /api/checkin/events/{id}/records`, `GET /api/checkin/device/{session,records}`.
 - Verification: `Batch07HttpIT#concurrentHttpScansNeverStarveTheConnectionPool` (pre-fix reproduction, post-fix 9/9 class), live Lab 19/19, p95 ≈ 136–186 ms, 0×5xx; final full regression green.
 - Limits: not claimed for other endpoints. Registered for **BATCH-14 (XB-B14-02)**: open-in-view policy, JDBC transaction participation and propagation, connection-acquisition patterns, Hikari metrics, mixed-workload contention, timeout/recovery. No infrastructure redesign performed.
+
+---
+
+## 27. Final Closure and Acceptance Readiness (2026-12-16)
+
+Scope: B07 docs/QA/tests only; **no production file edited by SESSION-B07 in this phase**. Evidence: `docs/qa/batch-07/evidence/final-closure-focused-run.txt` (focused run, current working tree, reactor command per AGENTS.md; **no full regression**).
+
+| Finding | Result | Evidence |
+|---|---|---|
+| C01 idempotency | VERIFIED: V19 (partial unique, no device_id), fingerprint = device+QR+client time; identical retry no duplicate; conflicting fingerprint → 409 + one `ADMISSION_IDEMPOTENCY_CONFLICT` DENIED event (id derived from key+device+fingerprint, so repeated identical conflict adds none); independent duplicate scan = `DUPLICATE` outcome (`ADMISSION_DUPLICATE`), distinct from replay | Batch07ClosureConcurrencyIT idempotency matrix, MigrationV19CheckinIdempotencyIT, Wp1205AuditIT |
+| C02 concurrency | VERIFIED deterministic, both orders (transfer, void, revoke, cancel); no universal deadlock-freedom claim (lock order L0→A→G→L1→L2→L5→L3→L4→L6→L7 is documented, tested for these pairs only) | Batch07ClosureConcurrencyIT 13/13 |
+| C03 revocation | VERIFIED: V20 `revoked_by` (email subject), V21 `revoked_by_user_id` (stable UUID), original timestamp+actor preserved on repeat, legacy NULL stays unknown (not back-filled), CHECK constraints reject actor on ACTIVE; `DEVICE_REVOKED` audit event only on the actual transition, same tx (`recordOnce`, id from device+REVOKED); repeat records nothing | Batch07AdmissionIT V20_*/V21_* (24/24), Wp1205AuditIT 17/17, DeviceApplicationServiceTest |
+| C04 financial | **A7-0056 CLOSED**: `anActiveRefundClaimInStateBlocksTheGate[CLAIMED]` and `[UNCONFIRMED]` (real `payment_requests` rows; `RefundClaimGuardAdapter` active; hold blocks gate, no ACCEPTED; REJECTED releases → ACCEPTED). SUBMITTING/CONFIRMED/REJECTED + transfer/void/refund restrictions + event-cancellation exception already covered (PaymentRecoveryIT, Batch06LifecycleIT D15_*; not re-run this phase). D-15 untouched | Batch07ClosureConcurrencyIT |
+| C05 history/auth | Reused: Batch07HttpIT 9/9 + `batch07-history.live.spec.mjs` 5/5 (2026-12-13; frontend not re-run: no frontend change) | prior evidence still applicable |
+| C06 flaky | `TC_EVT_06_S1` = fixture defect (`OffsetDateTime.toString()` drops `:00`), reproduced deterministically; production unchanged; not re-run this phase | flaky-TC_EVT_06_S1-reproduction.txt |
+| C07 hardware | A7-0090 and A7-0094 remain DEFERRED_HARDWARE (see procedure below) | — |
+| C08 data/env | Not re-measured this phase; no migration applied to Development, no credential rotated, no data deleted. V20–V23 are **not applied** to the shared Dev DB. Rotation procedure (CLOSURE-11) pending Owner. | — |
+
+### Audit compatibility (read-only verification, nothing in audit-contract/audit-service/relay/Kafka touched)
+* Registration `DEVICE_REGISTERED` (same tx; key, hash, label never copied); revocation as above; admission: one event per new `checkin_records` row, same tx, id from record id (replay/lost race creates none); ACCEPTED = SUCCESS (mandatory, atomic with the admission decision, audit insert last statement, no business lock taken), DUPLICATE/REJECTED/unauthenticated = DENIED; idempotency conflict recorded durably in its own short tx and swallowed on failure so the 409 never changes.
+* Audit/Kafka unavailable: Kafka is inert (`localhost:1`) in these ITs and admission still passes; the ledger is local, so relay failure cannot block admission. Source-ledger write failure for a *mandatory SUCCESS* rolls the tx back by design (AE-ADM-001) — an accepted design decision of SESSION-AUDIT, not a B07 defect; flagged here for TL.
+* Observation for SESSION-AUDIT (no defect filed): device-authored events carry `AuditActor.device(deviceId)`; user actor id/email for revocation comes from `audit.currentActor()`.
+
+### Hardware acceptance procedure (A7-0090, A7-0094)
+1. A7-0090: on a physical phone (HTTPS demo per `scanner-lan-https-demo-vi.md`) open the scanner; deny camera permission → UI shows the camera-denied state and manual entry remains usable; revoke permission mid-session → same; device without camera → same. Record device model/browser/OS, screenshots with no QR/key visible.
+2. A7-0094: second physical device on the LAN reaches only the three exposed routes through the proxy; every other path refused; no admin API reachable; record proxy log excerpt without tokens.
+3. Owner/TL signs the result; until then both stay PASS_WITH_LIMITATION. Remove `%USERPROFILE%\.eventhub-dev-tls` afterwards.
+
+### Recommendation
+**READY_FOR_FINAL_INTEGRATION_VERIFICATION** (proposed, not accepted). Conditions: integrated gate (WP12-10 full regression) on the merged tree incl. V20–V23; TL acceptance; Owner hardware sign-off for 2 assertions; Dev DB migration/credential actions authorised by Owner.
+
+---
+
+## 28. Technical Lead final ruling (2026-12-17)
+Final status **ACCEPTED_WITH_DEFERRED_HARDWARE_VERIFICATION** (Development scope). Integration obligations satisfied by BATCH-12 WP12-10 (1159 tests, 0 failures), AUTH-3 deployment (smoke 74/74 incl. admission and revocation) and AUTH-6 cutover; see `final-report-vi.md` (last section) for the evidence table and sources. F7-12 and A7-0056 closed. A7-0090 / A7-0094 remain deferred physical-device verification (procedure in §27). No implementation reopened; no production change; no additional regression.

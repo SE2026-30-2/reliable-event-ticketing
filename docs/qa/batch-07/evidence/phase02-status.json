@@ -1,13 +1,14 @@
 {
   "tc_counts": {
-    "PASS": 58,
-    "PASS_WITH_LIMITATION": 3
+    "PASS": 59,
+    "PASS_WITH_LIMITATION": 2
   },
   "assertions": 96,
   "backend": {
     "passed": 848,
     "failed": 0,
-    "skipped": 0
+    "skipped": 0,
+    "note": "848 = full regression of 2026-12-13 (pre-audit tree, c29082601bfe9094). Final-closure 2026-12-16: focused re-run on current tree 66 IT + 19 unit passed, 0 failed; no full reactor regression (deferred WP12-10)."
   },
   "ac_status": {
     "AC-CHK-01-01": "CLOSED",
@@ -25,7 +26,7 @@
     "AC-CHK-03-02": "CLOSED",
     "AC-CHK-03-03": "CLOSED",
     "AC-CHK-04-01": "CLOSED_WITH_LIMITATION",
-    "AC-CHK-04-02": "CLOSED_WITH_LIMITATION",
+    "AC-CHK-04-02": "CLOSED",
     "AC-CHK-04-03": "CLOSED",
     "AC-CHK-05-01": "CLOSED",
     "AC-CHK-05-02": "CLOSED",

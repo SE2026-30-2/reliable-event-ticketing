@@ -1,11 +1,11 @@
 {
   "schema": "batch07-manifest/2",
   "batch": "BATCH-07",
-  "phase": "02 (implementation, pending Technical Lead acceptance)",
-  "head": "01ad01f",
+  "phase": "final (accepted by Technical Lead within Development scope)",
+  "head": "e686de8",
   "hash_policy": "sha256 over LF-normalised bytes",
   "ba_baseline": "unchanged",
-  "generated_at_utc": "2026-12-13T09:36:53Z",
+  "generated_at_utc": "2026-12-16T18:34:04Z",
   "files": [
     {
       "path": "docs/design/batch-07/00-Baseline-and-Handoff.md",
@@ -109,11 +109,11 @@
     },
     {
       "path": "docs/design/batch-07/25-BATCH-08-Handoff.md",
-      "sha256": "118807b25292ff75406b27f7bce1b604c194e134f5a398900fa02c4a91e39ee2"
+      "sha256": "a60afec4ffaaaed8c4c95b7fde9611f52b560cfa2cf05c2caf6fbf478910bf6b"
     },
     {
       "path": "docs/design/batch-07/26-Closure-Technical-Lead-Review.md",
-      "sha256": "a5311a4b23dbf526960a845f489ba7ecd03e87c701fe6bd83e0e57c65fa4dae3"
+      "sha256": "c6fb67956e750fd22efdc269c42f616d1ff4cb8e1e57af63cf1d4a294e832824"
     },
     {
       "path": "docs/design/batch-07/README.md",
@@ -121,7 +121,7 @@
     },
     {
       "path": "docs/design/batch-07/final-report-vi.md",
-      "sha256": "bb0b8353158eaa9d4c6c59dfe3e93efdf15625418ac1da5fd9bc541f7f667f30"
+      "sha256": "8984c364b83ff87e90dc98cce0d1c5f9c69ccf0123c3ca957df116f93bfccd78"
     },
     {
       "path": "docs/design/batch-07/scanner-lan-https-demo-vi.md",
@@ -129,7 +129,7 @@
     },
     {
       "path": "docs/qa/batch-07/acceptance-criteria-matrix.csv",
-      "sha256": "c25cfdac5c766ad3da35d03709fb6fded3eb77aa807cfb28a1901b7f37979061"
+      "sha256": "4d5edfb842ac4ca8f95f47ff15868465b4e51fa7ec20f92fcff20b1a3c54a8e9"
     },
     {
       "path": "docs/qa/batch-07/admission-result-contract.json",
@@ -137,7 +137,7 @@
     },
     {
       "path": "docs/qa/batch-07/assertion-coverage-matrix.csv",
-      "sha256": "1f6ea7d29d74360084b866c2866b42773f8286dabaedca1435337a830afb11c4"
+      "sha256": "d7219244acb4f5b4a49bc0c33812b719f4ac7d9c4a14c3ecd7d40c727ebf836c"
     },
     {
       "path": "docs/qa/batch-07/concurrency-risk-matrix.csv",
@@ -216,6 +216,10 @@
       "sha256": "29358720b4bb9a06f7922970656dc99c371b3f539a5b2ecc99937db6d838a4e4"
     },
     {
+      "path": "docs/qa/batch-07/evidence/final-closure-focused-run.txt",
+      "sha256": "fe299c4c7defae238c174bd6b735c184093ce3cd54721d571a00e092ccfda257"
+    },
+    {
       "path": "docs/qa/batch-07/evidence/fixture-provenance.txt",
       "sha256": "d5bad353a4f74843e964f31f2c0d8d9e789a2fbd1eee18ebf2dfed4d41ffaaf2"
     },
@@ -237,7 +241,7 @@
     },
     {
       "path": "docs/qa/batch-07/evidence/phase02-status.json",
-      "sha256": "236461335aa2e2831d5ef088f002ad5ff675dabbee1bac292b1f4f6541da99be"
+      "sha256": "e2f40eafb5ae2b37ccee025c9c3569b21d5205213592e83eaf8c3d82694ecc18"
     },
     {
       "path": "docs/qa/batch-07/evidence/pool-starvation-reproduction.txt",
@@ -265,7 +269,7 @@
     },
     {
       "path": "docs/qa/batch-07/findings.csv",
-      "sha256": "4704185493e47c7c17c4d14a29221ee4f40228a9ca18da2a3e5be69128745f47"
+      "sha256": "ac4d5b5bad7b6b5439578afc0f64fe12e2cda719a8d4f09e5152906131f07ca2"
     },
     {
       "path": "docs/qa/batch-07/implementation-evidence.csv",
@@ -273,11 +277,11 @@
     },
     {
       "path": "docs/qa/batch-07/open-issues.csv",
-      "sha256": "97f41d416045b004cb1b4513e98030eea8c1f81a40c51e98eadf97e93888afbc"
+      "sha256": "39bca055236bd0a67a731c7df377a7b2f7980eeeab13b3e159459aa7111a9727"
     },
     {
       "path": "docs/qa/batch-07/progress.json",
-      "sha256": "f3309a61e4cd166f0fd19a6114594b97647c3d2c01d7aa82342a107b5decd09e"
+      "sha256": "6080b2fee5578523ce598e9be185504348b1e941b49fb92bb4e75d105892de4d"
     },
     {
       "path": "docs/qa/batch-07/requirements-inventory.csv",
@@ -289,11 +293,11 @@
     },
     {
       "path": "docs/qa/batch-07/test-execution-results.csv",
-      "sha256": "916041dc29030c4bf3c1a082fccedb75e38776d5a7d02fbaa3ea3105335fa325"
+      "sha256": "5faff70bc5187792f74002c6e0583013b1000e0357e66ae9fa4ccf472040c1e8"
     },
     {
       "path": "docs/qa/batch-07/validation-report.json",
-      "sha256": "e394cc97436644c351e0729ab7e91cf4a4bfca0a3ea9d21e552df8d24d54d13f"
+      "sha256": "bfa4a58110996686c6533b5b2403bcd6a6ac5c8d167ec8ddd4d60fca241cbea1"
     }
   ]
 }

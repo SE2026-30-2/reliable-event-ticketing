@@ -1,7 +1,7 @@
 {
   "schema": "batch07-validation/2",
   "scope": "STRUCTURAL INTEGRITY + traceability only - not an acceptance decision",
-  "generated_at_utc": "2026-12-13T09:36:53Z",
+  "generated_at_utc": "2026-12-16T18:34:04Z",
   "checks": [
     {
       "check": "every assertion -> existing TC",
@@ -54,9 +54,9 @@
       "detail": "[]"
     },
     {
-      "check": "migrations V1..V19 only; V19 present",
+      "check": "migrations contiguous V1..Vn, V19 present; V20-V23 owned by SESSION-AUDIT (not by B07)",
       "result": "PASS",
-      "detail": ""
+      "detail": "[22, 23, 24, 25, 26]"
     },
     {
       "check": "V1-V18 unmodified",

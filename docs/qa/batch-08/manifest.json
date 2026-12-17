@@ -1,8 +1,8 @@
 {
   "schema": "batch08-manifest/1",
   "batch": "BATCH-08",
-  "phase": "PHASE_03_PREREQUISITES",
-  "head": "01ad01fff18f9706ccfa13cce5d891aa7fbad530",
+  "phase": "PHASE_03_POC_AND_INCREMENTAL_IMPLEMENTATION",
+  "head": "e686de8d30b041d60a3f7c389b4629e34deaedda",
   "hash_policy": "sha256 over bytes with CRLF normalised to LF (same as BATCH-07 manifest)",
   "ba_baseline": {
     "requirements.json": "19f3ad2a90a410e93a017c5a9b1d27df50119d44ac776da35e530f23b6a5e401",
@@ -10,7 +10,7 @@
     "20-Policy-Decisions.md": "3e55edd7109196fe8c32ff2d5e53684a8401a8255a600c4b65d2a5198763e36b",
     "06-Acceptance.md": "0b9f02b9c87a51aca5a1dee2f977c2c86e26f0983c79f6afd30152eb64658fee"
   },
-  "note": "Phase 03 prerequisites (doc 35) added; QA delta integrated (111 TC); BATCH-07 not accepted; nothing executed.",
+  "note": "Phase 03: PoC wave 1 executed (Edge desktop + isolated PostgreSQL model); offline client modules added; 17 TCs PASS_WITH_LIMITATION; production code untouched.",
   "files": [
     {
       "path": "docs/design/batch-08/00-Baseline-and-Handoff.md",
@@ -157,6 +157,10 @@
       "sha256": "f0f89fd587f0cf25c7b8dbd8ed870499f61354b7da46634363f82209105ee8fb"
     },
     {
+      "path": "docs/design/batch-08/36-Phase-03-PoC-and-Implementation-Report-vi.md",
+      "sha256": "af39bd23e135b02b243b9b1ff49c231f934b2d63671cc2865aa0ff785c4d479e"
+    },
+    {
       "path": "docs/design/batch-08/README.md",
       "sha256": "306e05576f8c58178054e8fc8ac5196cafd24c64401f8eaf42e52ef778d85c09"
     },
@@ -194,7 +198,7 @@
     },
     {
       "path": "docs/qa/batch-08/decision-register.csv",
-      "sha256": "15fa6867a0833c06d11d6adf813c43e499296247bcf4780bf5165ca678bf986f"
+      "sha256": "167b468293970471ecbe785f1239bcc0c5e2b2574b7f26625b8bac56b341fbb2"
     },
     {
       "path": "docs/qa/batch-08/dependency-register.csv",
@@ -206,7 +210,7 @@
     },
     {
       "path": "docs/qa/batch-08/findings.csv",
-      "sha256": "7ad3fe2ac7089357939bfd1e88ec57daf661c53a10cd49cfd219375a500e9439"
+      "sha256": "d4abb25aa17050e4e6dbc9215f68ee63f3f04e433870b4fe48958b65d3a4d4e8"
     },
     {
       "path": "docs/qa/batch-08/implementation-evidence.csv",
@@ -222,11 +226,11 @@
     },
     {
       "path": "docs/qa/batch-08/poc-plan.json",
-      "sha256": "bf2ee1992c06705cb91d68a802982b4e5d218ff161004ff228b01b96fd33cdbb"
+      "sha256": "425945abff83ef2ad3efd6127d9a5dff4401ae3374b6f9aa8dee122ab6bfa112"
     },
     {
       "path": "docs/qa/batch-08/progress.json",
-      "sha256": "6de7bef6a4b4babc2280a75579c07b9b182384ead129e0dfc3384ca2c5addac6"
+      "sha256": "b1b698958cb6a8351342229ed77ece8a9e46b48f04e8c9f5241495604b6ea55a"
     },
     {
       "path": "docs/qa/batch-08/requirement-traceability.csv",
@@ -246,11 +250,71 @@
     },
     {
       "path": "docs/qa/batch-08/test-cases.json",
-      "sha256": "6101c34aac14f044c71109a96fb9093fe5f2fdc3c41481286601a3aacc7453f8"
+      "sha256": "275391882fc258c94f5b65d8cee9cdc37b87d4abc2c1e2447c26336b3f790fba"
     },
     {
       "path": "docs/qa/batch-08/test-execution-results.csv",
-      "sha256": "975e8157acd9f515852565ca26ad8df213c122cf36c614da24a6dd426a932b1d"
+      "sha256": "5431c27c4b0d2e571ed8c063ba31d4bdecfacde47f8f0f64ef490f6e0b324904"
+    },
+    {
+      "path": "frontend/playwright.poc-batch08.config.mjs",
+      "sha256": "438be89fe3da0ddb9182ba8e91eb9b1ed787683b2894c0e4bf8dfd6f2e9a1609"
+    },
+    {
+      "path": "frontend/src/offline/admission.js",
+      "sha256": "936b5d47cd16e1233fca5f53cf02d5ccc3f34ba169e9675a4facb7c9ceefff87"
+    },
+    {
+      "path": "frontend/src/offline/authority.js",
+      "sha256": "08681fe91799edf25ed45d1c5ed9941e673f4aace3846cd3ba83b8544be622e1"
+    },
+    {
+      "path": "frontend/src/offline/clockPolicy.js",
+      "sha256": "4a07fcac553814332099bbffa9d32e5cdf50292c6eb62665156c9bde36196e5c"
+    },
+    {
+      "path": "frontend/src/offline/queue.js",
+      "sha256": "a41690274232ccd7bf7a18518d7402407290dd0752579ffde98eec76596e4b0e"
+    },
+    {
+      "path": "frontend/src/offline/syncCore.js",
+      "sha256": "8cfcb39445c275b6c404d4407a5a23b88963bf7275c62791beaba346b1720840"
+    },
+    {
+      "path": "frontend/src/offline/tabGuard.js",
+      "sha256": "c2a82ba238bc0e4b2ff886423757bb5930294efe1455f5255ad9a054d11809fc"
+    },
+    {
+      "path": "frontend/src/offline/trustBundle.js",
+      "sha256": "498f93c4b3b415a0980f0c6a948a7f24f502a18603ce6cde389cfd9dcb0bd395"
+    },
+    {
+      "path": "frontend/tests/offline.test.mjs",
+      "sha256": "477321119c00f4abb920c7dc6e7861d20c40330b47bdf527a04f813fc75a97a3"
+    },
+    {
+      "path": "frontend/tests/offlineFixtures.mjs",
+      "sha256": "7d6890f3009a6a6365f0f9c6ee28c630b708ed903752c3cc015ddef140aa6422"
+    },
+    {
+      "path": "frontend/tests/poc-batch08/lab/lab.html",
+      "sha256": "3dca8c000f0ebc5f251f1da981a5c6834f4b2a4b0b59367e45b85cbfdb975881"
+    },
+    {
+      "path": "frontend/tests/poc-batch08/poc-batch08.spec.mjs",
+      "sha256": "61542d83d77c5e3a0cb94e38677ad3836c838f69994a79a258e6f7deb750cc7c"
+    },
+    {
+      "path": "frontend/tests/poc-batch08/server.mjs",
+      "sha256": "ba45f3b060710df6774eea03f592a852283b8170bf60be7bd1272110fb1ed107"
+    },
+    {
+      "path": "poc/batch-08/pg-gate/pg-poc-evidence.json",
+      "sha256": "317f15a8c9a4eab851b3128c5d36722375cf2fc70d813e9710398a38965e13d6"
+    },
+    {
+      "path": "poc/batch-08/pg-gate/run_pg_poc.py",
+      "sha256": "357a9a9834e6b6316ed18a6ed2d7cd9ef395ab5dce91f583757d4cbe45e973f8"
     }
   ],
   "qa_files": [
@@ -342,5 +406,39 @@
       "path": "docs/qa/batch-08/test-cases.json",
       "sha256": "51522fb08d3a15da8cf7f190824fc7f601bebfb7ab124b863e8db9590beb07d8"
     }
-  ]
+  ],
+  "phase05_update": {
+    "updated_at_utc": "2026-12-17T01:00:00Z",
+    "status": "EXECUTED_AWAITING_TL_REVIEW",
+    "not_self_approved": true,
+    "registers_updated": [
+      "requirement-traceability.csv",
+      "decision-register.csv",
+      "findings.csv",
+      "test-execution-results.csv",
+      "progress.json"
+    ],
+    "evidence": "test-execution-results.csv TC-B08-P5-*"
+  },
+  "phase06_update": {
+    "updated_at_utc": "2026-12-17T03:00:00Z",
+    "status": "READY_FOR_FINAL_INTEGRATION_VERIFICATION (recommended, not self-approved)",
+    "evidence": "test-execution-results.csv TC-B08-P6-*"
+  },
+  "phase07_update": {
+    "added": [
+      "evidence/dev-deploy/baseline-after.txt",
+      "evidence/dataset/seed-manifest-v7-dev.json",
+      "docs/design/batch-08/42-Dev-Deployment-Report-vi.md"
+    ],
+    "changed": [
+      "backend/ticketing-platform/scripts/seed-offline-dataset-v7.mjs",
+      "tools/scanner-lab/offline-lab.mjs",
+      "frontend/tests/b08LiveSupport.mjs",
+      "frontend/tests/batch08-live.live.spec.mjs",
+      "frontend/tests/batch08-lab.live.spec.mjs",
+      "frontend/playwright.b08-live.config.mjs"
+    ],
+    "note": "test/tooling only; no production code changed after the acceptance snapshot"
+  }
 }
