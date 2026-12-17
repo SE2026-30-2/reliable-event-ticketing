@@ -309,3 +309,6 @@ output/local-runtime/
 
 # Machine-specific Development override (existing data volumes / local image tags); template is docker/dev/compose.local.example.yml
 docker/dev/compose.local.yml
+
+# Non-secret Spring profile needed by tests and the historical audit import
+!**/src/main/resources/application-backfill.properties

@@ -20,6 +20,7 @@ jobs:
         service:
           - identity-service
           - ticketing-platform
+          - audit-service
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -30,11 +31,11 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-          cache-dependency-path: backend/${{ matrix.service }}/pom.xml
+          cache-dependency-path: backend/**/pom.xml
 
       - name: Run tests
-        working-directory: backend/${{ matrix.service }}
-        run: bash ./mvnw -B -ntp verify
+        working-directory: backend
+        run: bash ./mvnw -B -ntp -pl ${{ matrix.service }} -am verify
 
   frontend:
     name: Frontend checks
