@@ -33,7 +33,7 @@ these documents is implemented.
 - [Implementation task register](implementation-tasks.json): GROUP-A through GROUP-C
   task breakdown and links to FR, AC, findings, and planned verification.
 - GROUP-0 corrections and baseline observations:
-  [audit artifact corrections](../../../docs/qa/ba-v2.1/remediation/BATCH-02/audit-artifact-corrections.md).
+  [audit artifact corrections](https://github.com/SE2026-30-2/reliable-event-ticketing/tree/038e6ac/output/system-audit/ba-v2.1/remediation/BATCH-02/audit-artifact-corrections.md).
 
 ## Status semantics
 
