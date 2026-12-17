@@ -20,7 +20,7 @@ function CopyId({ label, value }) {
 }
 
 function RefundDialog({ payment, api, close, complete, uncertain }) {
-  const [busy, setBusy] = useState(false), [error, setError] = useState(''), [reason, setReason] = useState(''), [touched, setTouched] = useState(false);
+  const [busy, setBusy] = useState(false), [error, setError] = useState(''), [failed, setFailed] = useState(false), [reason, setReason] = useState(''), [touched, setTouched] = useState(false);
   const lock = useRef(false);
   const problem = reasonProblem(reason);
   async function submit(event) {
@@ -32,11 +32,12 @@ function RefundDialog({ payment, api, close, complete, uncertain }) {
       const result = await api.refund(payment.paymentRequestId, reason.trim());
       const inFlight = ['CLAIMED', 'SUBMITTING', 'UNCONFIRMED'].includes(result?.refundState);
       if (!result || result.paymentRequestId !== payment.paymentRequestId || result.reservationId !== payment.reservationId || (result.status !== 'REFUNDED' && !inFlight) || result.amountCents !== payment.amountCents || result.provider !== payment.provider) {
-        throw new Error('unconfirmed');
+        throw new Error('Máy chủ chưa xác nhận hoàn tiền đúng giao dịch. Hãy tra cứu lại trạng thái trước khi thử tiếp.');
       }
       complete(result);
     } catch (failure) {
       setError(paymentError(failure));
+      setFailed(true);
       uncertain();
     } finally { setBusy(false); }
   }
@@ -46,10 +47,10 @@ function RefundDialog({ payment, api, close, complete, uncertain }) {
       <dl className="ap-refund-summary"><dt>Mã thanh toán</dt><dd>{payment.paymentRequestId}</dd><dt>Mã đặt chỗ</dt><dd>{payment.reservationId}</dd><dt>Cổng thanh toán</dt><dd>{providerLabels[payment.provider]}</dd><dt>Số tiền hoàn toàn bộ</dt><dd className="ap-amount">{money(payment.amountCents)}</dd></dl>
       <p className="ad-muted">Hoàn toàn bộ qua VNPay. Trạng thái các vé liên quan sẽ được cập nhật sau khi xử lý hoàn tiền.</p>
       <label htmlFor="ap-refund-reason">Lý do hoàn tiền (bắt buộc)</label>
-      <textarea id="ap-refund-reason" value={reason} maxLength={REASON_MAX + 50} rows={3} disabled={busy} aria-required="true" aria-invalid={touched && !!problem} aria-describedby="ap-refund-reason-help" onChange={(e) => { setReason(e.target.value); setError(''); }} onBlur={() => setTouched(true)} />
+      <textarea id="ap-refund-reason" value={reason} maxLength={REASON_MAX + 50} rows={3} disabled={busy || failed} aria-required="true" aria-invalid={touched && !!problem} aria-describedby="ap-refund-reason-help" onChange={(e) => { setReason(e.target.value); if (!failed) setError(''); }} onBlur={() => setTouched(true)} />
       <small id="ap-refund-reason-help" className={touched && problem ? 'au-message error' : 'ad-muted'}>{touched && problem ? problem : `${reason.trim().length}/${REASON_MAX} ký tự. Lý do được lưu để kiểm toán.`}</small>
       {error && <p role="alert" className="au-message error">{error}</p>}
-      <div className="em-form-actions"><button type="button" disabled={busy} onClick={close}>{error ? 'Đóng và tra cứu lại' : 'Hủy'}</button><button type="submit" className="danger" disabled={busy || !!error}>{busy ? 'Đang hoàn tiền…' : 'Xác nhận hoàn tiền'}</button></div>
+      <div className="em-form-actions"><button type="button" disabled={busy} onClick={close}>{failed ? 'Đóng và tra cứu lại' : 'Hủy'}</button><button type="submit" className="danger" disabled={busy || failed}>{busy ? 'Đang hoàn tiền…' : 'Xác nhận hoàn tiền'}</button></div>
     </form>
   </Dialog>;
 }
@@ -168,7 +169,8 @@ function Workspace({ preview }) {
     if (lookupLock.current) return;
     const id = query.trim();
     setPayment(null); setNotice(''); setError(''); setModal(null);
-    if (!isUuid(id)) { setError('Vui lòng nhập mã đặt chỗ đúng định dạng UUID (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx).'); return; }
+    const targetLabel = lookupType === 'payment' ? 'mã thanh toán' : 'mã đặt chỗ';
+    if (!isUuid(id)) { setError(`Vui lòng nhập ${targetLabel} đúng định dạng UUID (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx).`); return; }
     lookupLock.current = true; setLoading(true);
     controller.current = new AbortController();
     const signal = controller.current.signal;
@@ -191,14 +193,14 @@ function Workspace({ preview }) {
           <form onSubmit={lookup} aria-busy={loading}>
             <fieldset className="ap-search-type" disabled={loading}><legend className="ap-sr-only">Loại mã tra cứu</legend><label><input type="radio" name="lookupType" value="reservation" checked={lookupType === 'reservation'} onChange={() => { setLookupType('reservation'); setQuery(''); setPayment(null); setError(''); setNotice(''); setModal(null); setNeedsLookup(true); }} />Tìm theo mã đặt chỗ (Reservation ID)</label><label><input type="radio" name="lookupType" value="payment" checked={lookupType === 'payment'} onChange={() => { setLookupType('payment'); setQuery(''); setPayment(null); setError(''); setNotice(''); setModal(null); setNeedsLookup(true); }} />Tìm theo mã thanh toán (Payment ID)</label></fieldset>
             <label className="ap-sr-only" htmlFor="ap-query">{lookupType === 'payment' ? 'Mã thanh toán' : 'Mã đặt chỗ'}</label><div className="ap-search-row"><div className="ap-input"><input id="ap-query" value={query} onChange={(e) => { setQuery(e.target.value); setPayment(null); setNotice(''); setError(''); setModal(null); setNeedsLookup(true); }} disabled={loading} placeholder={lookupType === 'payment' ? 'Nhập mã thanh toán (UUID)' : 'Nhập mã đặt chỗ (UUID)'} autoComplete="off" spellCheck={false} aria-describedby="ap-search-help" /><button type="button" aria-label="Xóa mã tra cứu" disabled={loading || !query} onClick={() => { setQuery(''); setPayment(null); setError(''); setNotice(''); }}>×</button></div><button className="primary" disabled={loading} type="submit">{loading ? <><span className="em-spinner" />Đang tra cứu…</> : '⌕ Tra cứu'}</button></div>
-            <p className="ap-help" id="ap-search-help">Nhập chính xác mã đặt chỗ để xem thông tin giao dịch và trạng thái thanh toán.</p>
+            <p className="ap-help" id="ap-search-help">Nhập chính xác {lookupType === 'payment' ? 'mã thanh toán' : 'mã đặt chỗ'} để xem thông tin giao dịch và trạng thái thanh toán.</p>
             <details className="ap-api-note"><summary>Phạm vi tra cứu</summary><p>ADMIN có thể tra cứu đơn của mọi tài khoản bằng mã đặt chỗ hoặc mã thanh toán, gồm giao dịch VNPay, miễn phí và mock.</p></details>
           </form>
         </section>
         {loading && <p role="status" className="au-message">Đang tải thông tin giao dịch…</p>}
         {error && <div role="alert" className="au-message error">{error}</div>}
         {notice && <p role="status" className="au-message">{notice}</p>}
-        {!loading && !error && !payment && <div className="ap-empty"><Icon name="money" /><p>Nhập mã đặt chỗ để bắt đầu tra cứu giao dịch.</p></div>}
+        {!loading && !error && !payment && <div className="ap-empty"><Icon name="money" /><p>Nhập {lookupType === 'payment' ? 'mã thanh toán' : 'mã đặt chỗ'} để bắt đầu tra cứu giao dịch.</p></div>}
         {payment && <>
           <section className="ap-panel" aria-labelledby="ap-detail-title"><div className="ap-panel-title"><h2 id="ap-detail-title"><Icon name="ticket" />Thông tin giao dịch</h2><span className={`em-badge ap-status ${payment.status.toLowerCase()}`}>{statusLabels[payment.status] || payment.status}</span></div>
             <div className="ap-payment-grid"><div className="ap-payment-meta">

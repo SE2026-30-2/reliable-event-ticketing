@@ -92,6 +92,11 @@ test('refund waits for server confirmation, blocks double submit and prevents di
 test('admin can look up a customer payment by payment ID', async ({ page }) => {
   const calls = await setup(page);
   await page.getByRole('radio', { name: /Payment ID/ }).check();
+  await expect(page.locator('#ap-search-help')).toContainText('mã thanh toán');
+  await expect(page.locator('.ap-empty')).toContainText('mã thanh toán');
+  await page.getByRole('textbox', { name: 'Mã thanh toán', exact: true }).fill('invalid-payment-id');
+  await page.getByRole('button', { name: '⌕ Tra cứu', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('mã thanh toán');
   await page.getByRole('textbox', { name: 'Mã thanh toán', exact: true }).fill(paymentRequestId);
   await page.getByRole('button', { name: '⌕ Tra cứu', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Thông tin giao dịch' })).toBeVisible();
@@ -103,7 +108,7 @@ test('a response for a different reservation cannot enable a refund', async ({ p
   await setup(page, { payment: { reservationId: paymentRequestId } });
   await page.getByRole('textbox', { name: 'Mã đặt chỗ', exact: true }).fill(reservationId);
   await page.getByRole('button', { name: '⌕ Tra cứu', exact: true }).click();
-  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('Phản hồi tra cứu không khớp mã giao dịch.');
   await expect(page.getByRole('button', { name: '↶ Hoàn tiền', exact: true })).toHaveCount(0);
 });
 
@@ -161,7 +166,10 @@ for (const outcome of ['network', 'pending', 'wrong-payment', 'wrong-amount', 'w
     await page.getByRole('dialog').getByLabel('Lý do hoàn tiền (bắt buộc)').fill('Khách yêu cầu hoàn tiền');
     await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận hoàn tiền', exact: true }).click();
     await expect(page.getByRole('alert')).toContainText('tra cứu lại');
+    if (outcome === 'network') await expect(page.getByRole('alert')).toContainText('Không nhận được phản hồi');
+    else await expect(page.getByRole('alert')).toContainText('chưa xác nhận hoàn tiền đúng giao dịch');
     await expect(page.locator('.ap-panel-title')).toContainText('Thanh toán thành công');
+    await expect(page.getByRole('dialog').getByLabel('Lý do hoàn tiền (bắt buộc)')).toBeDisabled();
     await expect(page.getByRole('dialog').getByRole('button', { name: 'Xác nhận hoàn tiền', exact: true })).toBeDisabled();
     await page.getByRole('button', { name: 'Đóng và tra cứu lại' }).click();
     await expect(page.getByRole('button', { name: '↶ Hoàn tiền', exact: true })).toBeDisabled();

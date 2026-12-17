@@ -10,7 +10,10 @@ export function paymentError(error) {
   if (status === 400) return 'Dữ liệu chưa hợp lệ. Kiểm tra lý do (bắt buộc, tối đa 500 ký tự) và các trường bắt buộc.';
   if (status === 409) return 'Giao dịch không còn đủ điều kiện hoàn tiền, đang chờ xác nhận từ VNPay hoặc thao tác không được phép. Hãy tra cứu lại trạng thái.';
   if (status === 429) return 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.';
-  if (!error.response) return 'Không nhận được phản hồi từ máy chủ. Hãy tra cứu lại trạng thái trước khi thử hoàn tiền lần nữa.';
+  if (!error.response) {
+    if (!error.isAxiosError && !error.code && error.message) return error.message;
+    return 'Không nhận được phản hồi từ máy chủ. Hãy tra cứu lại trạng thái trước khi thử hoàn tiền lần nữa.';
+  }
   return error.response.data?.message || error.response.data?.detail || 'Không thể xử lý giao dịch. Vui lòng thử lại sau.';
 }
 

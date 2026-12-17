@@ -194,7 +194,7 @@ export default function Checkin() {
           <button type="button" className="ci-secondary" onClick={disconnect} disabled={busy}>Ngắt kết nối thiết bị</button>
         </div> : <form onSubmit={connect}><label>Khóa thiết bị<div className="ci-key-row"><input type="password" autoComplete="off" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Dán khóa thiết bị do ban tổ chức cấp" disabled={connecting} /><button disabled={connecting} type="submit">{connecting ? 'Đang kiểm tra…' : 'Kết nối'}</button></div></label>
           <p className="ci-hint">Khóa chỉ được giữ trong bộ nhớ của tab này và mất khi tải lại trang.</p></form>}
-        <span className={`ci-connection ${online ? 'on' : 'off'}`}><i />{online ? 'Có mạng' : 'Mất mạng'}<small>{online ? 'Kết quả do máy chủ xác nhận' : 'Chưa thể soát vé · không cho vào cửa'}</small></span>
+        <span className={`ci-connection ${online ? 'on' : 'off'}`}><i />{online ? 'Có mạng' : 'Mất mạng'}<small>{online ? 'Kết quả do máy chủ xác nhận' : off.ready ? 'Chế độ ngoại tuyến · quyết định tạm thời' : 'Chưa thể soát vé · không cho vào cửa'}</small></span>
       </div></section></div>
     {message && <div className="ci-message" role="status">{message}<button aria-label="Đóng thông báo" onClick={() => setMessage('')}>×</button></div>}
     <div className="ci-workspace"><section className="ci-main">

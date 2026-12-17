@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/useAuth';
 import { adminDeviceService, deviceError } from '../../services/adminDeviceService';
 import { Dialog, Field, Icon } from '../EventManagementPage/managementUi';
 import { createPreviewService, eventName, filterDevices, withoutKey } from './deviceUtils';
+import OfflineAuthorityPanel from './OfflineAuthorityPanel';
 import '../EventManagementPage/event-management.css';
 import '../AdminUsersPage/admin-users.css';
 import './admin-devices.css';
@@ -125,6 +126,7 @@ function Workspace({ preview, isAdmin }) {
             <footer className="au-footer ad-footer"><p>Hiển thị {filtered.length ? current * size + 1 : 0}–{Math.min((current + 1) * size, filtered.length)} của <strong>{filtered.length}</strong> thiết bị</p><nav aria-label="Phân trang thiết bị"><button aria-label="Trang trước" disabled={current === 0} onClick={() => setPage(current - 1)}>‹</button><span>Trang {current + 1} / {pages}</span><button aria-label="Trang sau" disabled={current === pages - 1} onClick={() => setPage(current + 1)}>›</button></nav><select aria-label="Số thiết bị mỗi trang" value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(0); }}>{[10, 20, 50].map((n) => <option key={n} value={n}>{n} / trang</option>)}</select></footer>
           </>}
         </section>
+        {isAdmin && <OfflineAuthorityPanel devices={devices} preview={preview} />}
       </div>
     {modal?.kind === 'create' && <CreateDevice isAdmin={isAdmin} api={api} events={events} eventsLoading={eventsLoading} eventsError={eventsError} close={() => setModal(null)} complete={(result) => { setDevices((items) => [withoutKey(result), ...items.filter((item) => item.deviceId !== result.deviceId)]); setModal({ kind: 'key', device: result }); }} />}
     {modal?.kind === 'key' && <KeyDialog device={modal.device} close={() => { setNotice('Đã tạo thiết bị. API key không thể xem lại.'); setModal(null); }} />}

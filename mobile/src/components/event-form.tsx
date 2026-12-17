@@ -13,7 +13,7 @@ import {
   Field,
   Heading,
 } from "@/components/ui-kit";
-import { endpoints, patch, post } from "@/lib/api";
+import { patch, post } from "@/lib/api";
 import { messageOf, type Event } from "@/lib/types";
 
 export function EventForm({
@@ -101,8 +101,12 @@ export function EventForm({
       );
       return;
     }
-    if (!bannerAsset && banner.trim() && !/^https?:\/\//i.test(banner.trim())) {
-      setError("Ảnh bìa phải là địa chỉ http hoặc https.");
+    if (
+      !bannerAsset &&
+      banner.trim() &&
+      !/^(https?:\/\/|\/api\/event-images\/[0-9a-f-]{36}$)/i.test(banner.trim())
+    ) {
+      setError("Ảnh bìa phải là địa chỉ http, https hoặc đường dẫn ảnh đã tải lên.");
       return;
     }
     let schedule;
@@ -132,7 +136,7 @@ export function EventForm({
         );
         if (!/^\/api\/event-images\/[0-9a-f-]{36}$/i.test(uploaded?.url))
           throw new Error("Máy chủ chưa trả đường dẫn ảnh hợp lệ.");
-        body.bannerUrl = `${endpoints.ticketing}${uploaded.url}`;
+        body.bannerUrl = uploaded.url;
         setBanner(body.bannerUrl);
         setBannerAsset(null);
       }
@@ -173,14 +177,14 @@ export function EventForm({
         label="Tên sự kiện"
         value={name}
         onChangeText={setName}
-        maxLength={255}
+        maxLength={160}
         editable={!busy && !final}
       />
       <Field
         label="Địa điểm"
         value={venue}
         onChangeText={setVenue}
-        maxLength={255}
+        maxLength={200}
         editable={!busy && !final}
       />
       <FilterOptions
@@ -212,7 +216,7 @@ export function EventForm({
         editable={!busy && !final}
         onChangeText={setDescription}
         multiline
-        maxLength={5000}
+        maxLength={4000}
       />
       <Field
         label="Ngày giờ mở bán (tùy chọn, kèm múi giờ)"

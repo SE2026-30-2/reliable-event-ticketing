@@ -16,10 +16,19 @@ import {
   InfoRow,
   Notice,
 } from "@/components/ui-kit";
+import { ConfirmButton } from "@/components/confirm-button";
+import { FilterOptions } from "@/components/filter-options";
 import { useResource } from "@/hooks/use-resource";
 import { post } from "@/lib/api";
 import {
+  buyerDetail,
+  buyerDetailKey,
+  cancelReservation,
   findPayment,
+  getPaymentCapabilities,
+  getReservationDetail,
+  methodLabel,
+  MOCK_NOTICE,
   reservationTickets,
   syncPayment,
   terminalPayment,
@@ -30,16 +39,27 @@ function CheckoutContent() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const load = useCallback(
     async (signal: AbortSignal) => {
-      const [tickets, payment] = await Promise.all([
+      const started = Date.now();
+      const [tickets, payment, detail, methods] = await Promise.all([
         reservationTickets(id, signal),
         findPayment(id, signal),
+        getReservationDetail(id, signal),
+        getPaymentCapabilities(signal),
       ]);
-      return { tickets, payment };
+      const ended = Date.now();
+      const parsedServer = detail?.serverTime
+        ? Date.parse(detail.serverTime)
+        : NaN;
+      const clockOffsetMs = Number.isFinite(parsedServer)
+        ? parsedServer - Math.round((started + ended) / 2)
+        : 0;
+      return { tickets, payment, detail, methods, clockOffsetMs };
     },
     [id],
   );
   const resource = useResource(load);
   const [updated, setUpdated] = useState<Payment | null>(null);
+  const [selectedMethod, setSelectedMethod] = useState("");
   const payment = updated || resource.data?.payment;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -97,15 +117,49 @@ function CheckoutContent() {
     }, 5000);
     return () => clearInterval(timer);
   }, [payment?.txnRef, payment?.status]);
+  const tickets = resource.data?.tickets || [];
+  const detail = resource.data?.detail || null;
+  const methods = resource.data?.methods ?? null;
+  const clockOffsetMs = resource.data?.clockOffsetMs ?? 0;
+  const totalCents =
+    detail?.totalCents ??
+    tickets.reduce((sum, ticket) => sum + ticket.priceCents, 0);
+  const chosenMethod =
+    selectedMethod && methods?.some((m) => m.code === selectedMethod)
+      ? selectedMethod
+      : methods?.[0]?.code || "";
+  const noMethods = Array.isArray(methods) && methods.length === 0 && totalCents > 0;
+  const usingMock =
+    totalCents > 0 &&
+    (chosenMethod === "MOCK" ||
+      payment?.provider === "MOCK" ||
+      payment?.providerEnvironment === "MOCK");
+  const expiresAt = detail?.expiresAt || tickets[0]?.reservationExpiresAt;
+  const remaining = expiresAt
+    ? Math.max(
+        0,
+        Math.floor((Date.parse(expiresAt) - (now + clockOffsetMs)) / 1000),
+      )
+    : 0;
+  const canPay = detail
+    ? detail.canPay && remaining > 0
+    : tickets.length > 0 &&
+      tickets.every((ticket) => ticket.status === "RESERVED") &&
+      remaining > 0;
+  const canCancel = Boolean(
+    detail?.canCancel && payment?.status !== "PENDING" && remaining > 0,
+  );
   async function create() {
-    if (lock.current) return;
+    if (lock.current || noMethods) return;
     lock.current = true;
     setBusy(true);
     setError("");
     try {
-      const result = await post<Payment>("/api/payment/requests", {
+      const payload: { reservationId: string; method?: string } = {
         reservationId: id,
-      });
+      };
+      if (chosenMethod && totalCents > 0) payload.method = chosenMethod;
+      const result = await post<Payment>("/api/payment/requests", payload);
       if (!result?.paymentRequestId || !result.status)
         throw new Error(
           "Chưa xác nhận được giao dịch. Hãy kiểm tra trạng thái trước khi thử lại.",
@@ -115,6 +169,23 @@ function CheckoutContent() {
     } catch (error) {
       setUncertain(true);
       setError(messageOf(error));
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  async function cancelHold() {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await cancelReservation(id);
+      setUpdated(null);
+      resource.reload();
+    } catch (error) {
+      setError(messageOf(error));
+      resource.reload();
     } finally {
       lock.current = false;
       setBusy(false);
@@ -137,15 +208,8 @@ function CheckoutContent() {
     }
     await refresh();
   }
-  const tickets = resource.data?.tickets || [];
-  const expiresAt = tickets[0]?.reservationExpiresAt;
-  const remaining = expiresAt
-    ? Math.max(0, Math.floor((Date.parse(expiresAt) - now) / 1000))
-    : 0;
-  const canPay =
-    tickets.length > 0 &&
-    tickets.every((ticket) => ticket.status === "RESERVED") &&
-    remaining > 0;
+  const paymentDetail = payment ? buyerDetail(payment) : null;
+  const paymentDetailKey = payment ? buyerDetailKey(payment) : null;
   return (
     <Screen>
       <Title>Thanh toán</Title>
@@ -197,25 +261,22 @@ function CheckoutContent() {
           </Card>
         </>
       )}
-      {payment ? (
+      {payment && paymentDetail ? (
         <Card>
           <Badge>{payment.status}</Badge>
-          <Heading>
-            {payment.status === "COMPLETED"
-              ? "Thanh toán thành công"
-              : payment.status === "PENDING"
-                ? "Đang chờ thanh toán"
-                : "Kết quả thanh toán"}
-          </Heading>
+          <Heading>{paymentDetail.title}</Heading>
+          <Body>{paymentDetail.message}</Body>
+          {(payment.provider === "MOCK" ||
+            payment.providerEnvironment === "MOCK") &&
+            payment.amountCents > 0 && <Notice>{MOCK_NOTICE}</Notice>}
           <Body>Tổng thanh toán: {money(payment.amountCents)}</Body>
-          <Body>Nhà cung cấp: {payment.provider}</Body>
+          <Body>Nhà cung cấp: {methodLabel(payment.provider)}</Body>
           <Body muted>
             Mã giao dịch: {payment.txnRef || payment.paymentRequestId}
           </Body>
           {!!payment.completedAt && (
             <Body>{dateTime(payment.completedAt)}</Body>
           )}
-          {!!payment.failureReason && <Body>{payment.failureReason}</Body>}
           {payment.status === "PENDING" && (
             <>
               <Body muted>
@@ -231,15 +292,8 @@ function CheckoutContent() {
               )}
             </>
           )}
-          {payment.status === "COMPLETED" && (
-            <Body muted>
-              Vé đang được phát hành. Tải lại Vé của tôi nếu chưa thấy mã QR.
-            </Body>
-          )}
-          {payment.status === "REFUND_REQUIRED" && (
-            <Body>Giao dịch cần được quản trị viên đối soát và hoàn tiền.</Body>
-          )}
-          {["FAILED", "EXPIRED"].includes(payment.status) &&
+          {(paymentDetailKey === "FAILED" ||
+            ["FAILED", "EXPIRED"].includes(payment.status)) &&
             tickets[0]?.eventId && (
               <Button
                 secondary
@@ -262,12 +316,33 @@ function CheckoutContent() {
                 ? "Thanh toán qua nhà cung cấp được cấu hình trên hệ thống. Vé miễn phí cũng cần xác nhận."
                 : "Không có vé đang giữ hoặc đã hết hạn giữ vé."}
             </Body>
+            {canPay && totalCents > 0 && methods && methods.length > 1 && (
+              <FilterOptions
+                label="Phương thức thanh toán"
+                value={chosenMethod}
+                disabled={busy}
+                options={methods.map((m) => [m.code, methodLabel(m.code)])}
+                onChange={setSelectedMethod}
+              />
+            )}
+            {canPay && usingMock && <Notice>{MOCK_NOTICE}</Notice>}
+            {canPay && noMethods && (
+              <Feedback message="Hiện chưa có cổng thanh toán khả dụng. Vui lòng thử lại sau." />
+            )}
             {canPay && (
               <Button
                 title="Xác nhận thanh toán"
                 busy={busy}
-                disabled={uncertain}
+                disabled={uncertain || noMethods}
                 onPress={create}
+              />
+            )}
+            {canCancel && (
+              <ConfirmButton
+                title="Hủy giữ chỗ"
+                description="Hủy giữ chỗ hiện tại và trả lại vé vào kho?"
+                disabled={busy}
+                onConfirm={cancelHold}
               />
             )}
           </Card>

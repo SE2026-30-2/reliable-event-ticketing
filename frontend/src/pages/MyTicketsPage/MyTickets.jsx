@@ -5,6 +5,8 @@ import Footer from "../../components/layout/Footer";
 import TicketQr from "../../components/tickets/TicketQr";
 import { ticketService } from "../../services/ticketService";
 import { eventService } from "../../services/eventService";
+import { imageUrl } from "../../utils/eventPresentation";
+import { TICKETING_SERVICE_URL } from "../../services/axiosClient";
 
 function formatDateRange(validFrom, validUntil) {
     if (!validFrom) return "Chưa xác định";
@@ -131,7 +133,7 @@ export default function MyTickets() {
                     id: t.ticketId, // Standardize ID
                     eventName: evt.name || "Sự kiện #" + (t.eventId?.slice(0, 8) || ""),
                     venue: evt.venue || "Địa điểm chưa cập nhật",
-                    bannerUrl: evt.bannerUrl || "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?q=80&w=800",
+                    bannerUrl: imageUrl(evt.bannerUrl, "thumbnail", TICKETING_SERVICE_URL) || "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?q=80&w=800",
                     eventDate: formatDateRange(t.validFrom, t.validUntil),
                     ticketType: t.ticketTypeName || "Vé tham dự",
                     code: t.ticketId ? t.ticketId.slice(0, 8).toUpperCase() : "—"
