@@ -25,3 +25,14 @@ Keyset only: `limit` default 50, max 200, opaque `cursor` over `(occurredAt, eve
 
 ## Not provided
 Any write to `audit_events` via API; reading source databases; update/delete of events.
+
+## Implementation status (WP12-08, 2026-12-16)
+
+Implemented in `backend/audit-service` (packages `query`, `security`), uncommitted, awaiting Technical Lead acceptance. Differences from this baseline, all deliberate and reported in `phase09-wp1208-query-export-report-vi.md`:
+
+- Authority: JWT signature via Identity JWKS, but the ADMIN decision comes from Identity `POST /internal/v1/authority/check` on every request (uncached, fail closed: 401/403 -> 403, otherwise 503). A stale `roles` claim never grants access; the `uid` claim is never used as the actor id.
+- Replay is `POST /api/admin/audit/replay` with `{"eventIds":[...<=1000]}`; only events with an OPEN `MISSING_IN_CENTRAL` item are eligible. There is no resolve/close/acknowledge endpoint (no destructive resolution). A review/acknowledgement workflow is NOT implemented.
+- Self events (AUDIT_SENSITIVE_READ, AUDIT_REPLAY_REQUESTED, AUDIT_EXPORT_CREATED) carry no payload fields because the approved allowlist has none; row count and filters are therefore not stored (contract change required to add them).
+- Export cap `audit.query.export-max-rows` (default 10000) is a placeholder pending workload justification; over cap -> 422, never truncated.
+- Unanchored searches require `from`/`to` (<= 31 days); `asOf.completeness` is always `NOT_ASSERTED`.
+- Migration `V3__audit_query_support.sql` (sequence + indexes) is NOT applied to any shared Development database.

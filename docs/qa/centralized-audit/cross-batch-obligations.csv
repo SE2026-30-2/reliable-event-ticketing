@@ -20,4 +20,4 @@ XA-18,BATCH-12,"Explicit topic provisioning (audit.events.identity.v1 / .ticketi
 XA-19,BATCH-12/14,Kafka SASL/SCRAM + ACL feasibility experiment E-08 and decision D-A15,TL / Infra,DECISION
 XA-20,BATCH-12,Java canonicalizer verified against canonicalization-vectors.json before any compatibility claim,B12,VERIFICATION
 XA-21,BATCH-12,nginx /api/admin/audit/ and /internal/ isolation; compose; init.sql; provisioning script,B12 / TL,IMPLEMENTATION
-XA-22,BATCH-14,Policy for noisy unauthenticated check-in traffic (D-A09 condition) - mandatory events are never sampled,TL / B14,DECISION
+XA-22,BATCH-14,Policy for noisy unauthenticated check-in traffic (D-A09 condition) - mandatory events are never sampled. DECIDED by TL 2026-12-16: bounded anonymous traffic + explicit rate limiting + no silent sampling of mandatory audit events; implementation still owed,TL / B14,DECISION_MADE_IMPLEMENTATION_OPEN

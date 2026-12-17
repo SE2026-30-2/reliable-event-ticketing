@@ -30,3 +30,6 @@ PostgreSQL; independent Audit Service; exactly three backend apps; Kafka; transa
 
 ## New items raised by Round 2 (not decisions yet)
 XA-22 policy for noisy unauthenticated traffic (D-A09 condition); E-08/D-A15 Kafka authentication; D-A13 workload justification; B-01 R2-01..R2-15 text.
+
+## Phase 02 status (BATCH-12)
+D-A05 resolved (ADMIN-only; Owner directive, TL Phase 01). D-A07, D-A10, D-A14, D-A15, D-A16, D-A18 remain OPEN with wording unchanged; evidence-based packets with alternatives, recommendation, consequences and blockers: doc 36 section 4.

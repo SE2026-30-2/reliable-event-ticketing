@@ -91,3 +91,8 @@ Counts: APPROVED 9 (A01, A02, A03, A04, A06, A08, A09, A12, A17), APPROVED_WITH_
 | E-11 | nginx route precedence | nginx container with the proposed config: /api/admin/audit/, /api/admin/payments, /api/user, /internal, SPA fallback | Table of paths -> upstream matches doc 32 | Blocks WP12-I |
 | E-12 | Deterministic transition event id | name-based UUID from the JDK (v3) or equivalent without a new dependency; concurrent revoke test after B07 CLOSURE-05 | Exactly one event per transition | Blocks AE-DEV-002 |
 All experiments are **NOT_EXECUTED** in this phase.
+
+## 8. Phase 02 addendum (BATCH-12)
+- Sections 2 and 5 (R2 text "not supplied", PENDING_TEXT skeleton) are **superseded**: the official R2-01..R2-15 text was supplied and dispositioned in doc 34 section 1. The blocker B-01 is closed. Original text kept above as prior evidence.
+- Experiment plan additions (new IDs; existing IDs unchanged): **E-13** PostgreSQL atomicity of business write + source ledger, REQUIRES_NEW semantics, pool behaviour; **E-14** idempotent persistence, fingerprint conflict, append-only, replay. Results: doc 36 section 3 and `docs/qa/centralized-audit/experiment-results-phase02.csv`.
+- Status after Phase 02: E-01 EXECUTED (overhead quantified); E-02, E-05, E-06, E-09, E-13, E-14 PASS; E-07 observed, acceptance withheld (D-A14); E-03, E-04, E-08, E-10, E-11, E-12 NOT_EXECUTED.

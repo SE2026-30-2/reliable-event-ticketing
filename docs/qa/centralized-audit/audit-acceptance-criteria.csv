@@ -49,3 +49,15 @@ AC-47,Ledger inserts add no shared-row lock and preserve the B07 lock order L0>A
 AC-48,"nginx routes /api/admin/audit/** to audit-service, keeps /api/user/** and /api/** unchanged, and returns 404 for /internal/**",IT: nginx container
 AC-49,"Export, replay and sensitive reads (event detail, correlation trace) each create a self-audit event",IT
 AC-50,"Synchronous export enforces row cap, statement timeout and count+checksum trailer; final limits are justified by a workload measurement",IT + measurement
+AC-51,AE-IDN-009 EMAIL_VERIFIED is written in the verification transaction with userId only; token and email never appear,IT + sanitization
+AC-52,AE-IDN-010 PASSWORD_RESET_REQUESTED never reveals whether the account exists and carries no email or token,IT + enumeration test
+AC-53,"AE-CAT-001 TICKET_TYPE_CREATED mandatory in the business tx with ticketTypeId, price (minor units), capacity; DENIED recorded without a SUCCESS claim",IT
+AC-54,"AE-CAT-002/003 COUPON_CREATED/UPDATED mandatory with couponId, discount type/value, limits; plaintext code excluded if secret",IT + sanitization
+AC-55,AE-CAT-004 GUESTS_INVITED records eventId and invited count only; no guest email or name,IT + sanitization
+AC-56,"AE-CAT-005 EVENT_IMAGE_UPLOADED records imageId, content type, size; no bytes or storage keys",IT
+AC-57,AE-CAT-006 TICKET_RESENT records ticketId and delivery id; no email address or QR payload,IT + sanitization
+AC-58,AE-CAT-007 WAITLIST_JOINED/LEFT/PROMOTED records entryId and ticketTypeId; SYSTEM actor for promotion,IT
+AC-59,AE-PAY-005 FINANCIAL_CASE_ACKNOWLEDGED mandatory with caseId and authenticated ADMIN actor; free text excluded,IT
+AC-60,"AE-RPT-001 REPORT_EXPORTED mandatory for attendees.csv/payments.csv with eventId, report type, row count, file hash; no exported rows",IT
+AC-61,Business rollback never leaves a SUCCESS event; failing mandatory ledger insert rolls the business mutation back (E-13),IT (Testcontainers)
+AC-62,"Replay and concurrent delivery produce one central row per event_id; conflicting fingerprint produces one idempotent failure row keyed (event_id, kind, incoming_fingerprint) and never alters the original (E-14)",IT (Testcontainers + Kafka)

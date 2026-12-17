@@ -40,3 +40,7 @@ Safeguards against two permanent records for one transition:
 
 ## 6. Obligations
 XA-01, XA-02, XA-03, XA-04, XA-05, XA-16, XA-17. Tests: TC-AUD-025..029, 045; AC-14, AC-20, AC-21, AC-46, AC-47.
+
+## 7. Phase 02 update
+- B07 sources and `V19__checkin_idempotency_scoping.sql` are committed (`e686de8`); earlier "V19 untracked" wording is superseded. Committed is not accepted.
+- F7-12 remains a B07 responsibility. Finalized plan (V20 `revoked_by` nullable, conditional UPDATE preserving the original actor and timestamp, actor from the verified JWT, audit event only on `transitioned()`, id from `UUID.nameUUIDFromBytes`, A7-0056 CLAIMED/UNCONFIRMED fixtures): doc 36 section 5. Hardware deferrals A7-0090/A7-0094 unchanged. Nothing applied.
