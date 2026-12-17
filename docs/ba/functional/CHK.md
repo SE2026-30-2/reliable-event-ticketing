@@ -1,6 +1,6 @@
 # FSD — Online Check-in
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -26,8 +26,14 @@
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-CHK-04-01 / TC-CHK-04-01 | Device active A, QR issued event A, server time trong window | scan | 200 ACCEPTED, entryNo1, audit. |
-| AC-CHK-04-02 / TC-CHK-04-02 | QR bị sửa, sai event, revoked ticket, invalid key (test riêng) | scan | INVALID_SIGNATURE/WRONG_EVENT/TICKET_VOIDED/DEVICE_NOT_FOUND, không ACCEPTED. |
-| AC-CHK-04-03 / TC-CHK-04-03 | now=validFrom hoặc validUntil; event CANCELLED hoặc DRAFT/COMPLETED | scan từng case | đầu có thể ACCEPTED nếu đủ điều kiện; cuối EXPIRED_WINDOW; canceled EVENT_CANCELLED; draft/closed EVENT_NOT_ACTIVE. |
+| AC-CHK-04-02 / TC-CHK-04-02 | QR bị sửa nội dung hoặc chữ ký | scan | INVALID_SIGNATURE; không ACCEPTED. |
+| AC-CHK-04-03 / TC-CHK-04-03 | Giờ server đúng bằng validFrom, vé đủ điều kiện | scan | ACCEPTED. |
+| AC-CHK-04-04 / TC-CHK-04-04 | QR hợp lệ của event khác phạm vi thiết bị | scan | WRONG_EVENT; không ACCEPTED. |
+| AC-CHK-04-05 / TC-CHK-04-05 | Vé đã bị VOID | scan | TICKET_VOIDED; không ACCEPTED. |
+| AC-CHK-04-06 / TC-CHK-04-06 | X-Device-Key không tồn tại | scan | DEVICE_NOT_FOUND; không ACCEPTED. |
+| AC-CHK-04-07 / TC-CHK-04-07 | Giờ server đúng bằng validUntil | scan | EXPIRED_WINDOW; không ACCEPTED. |
+| AC-CHK-04-08 / TC-CHK-04-08 | Event đã CANCELLED | scan | EVENT_CANCELLED; không ACCEPTED. |
+| AC-CHK-04-09 / TC-CHK-04-09 | Event đang DRAFT hoặc đã COMPLETED | scan | EVENT_NOT_ACTIVE; không ACCEPTED. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.
@@ -130,3 +136,28 @@
 - **WEB**: Hiển thị action đúng quyền/trạng thái, input validation, loading/empty/error, không lặp thao tác; AC quan sát được.
 - **MOBILE**: Cùng behavior Web/API; native offline/storage/camera/payment/share phải kiểm tra thật nếu áp dụng.
 - **QA**: Thực thi các TC liên kết, lưu build SHA, fixture, actual, oracle và bằng chứng; chưa chạy.
+
+## FEAT-CHK-10 — Xem lịch sử lượt quét
+
+| Thuộc tính | Đặc tả |
+| --- | --- |
+| Requirement / Story | FR-CHK-10 / US-CHK-10 |
+| Actor / outcome | Organizer/Admin, Staff / BO-06 |
+| Priority / origin | Should / RECONSTRUCTED_FROM_AS_BUILT_CODE |
+| Precondition | Chủ event hoặc ADMIN; thiết bị ACTIVE với khóa của chính nó |
+| Input | eventId, outcome, deviceId, from, to, page, size; X-Device-Key, limit |
+| Target behavior | Chủ event hoặc ADMIN xem lịch sử lượt quét của event, lọc theo kết quả, thiết bị và thời gian; size tối đa 100. Thiết bị chỉ xem phạm vi và tối đa 50 lượt gần nhất của chính nó; khóa thiếu, sai hoặc đã thu hồi bị từ chối. Khóa thiết bị không bao giờ được trả lại. |
+| Success postcondition | 200; lịch sử đúng phạm vi. |
+| Failure guarantee | 401/404; không lộ dữ liệu ngoài phạm vi. |
+| Interface audit lead | GET /api/checkin/events/{eventId}/records; GET /api/checkin/device/session; GET /api/checkin/device/records |
+| Policy IDs | PD-13, PD-15 |
+| Applicable layers | DB, BE, API, WEB, QA |
+| Source candidate | [CheckinHistoryController.java](../../../backend/ticketing-platform/src/main/java/com/ticketing/checkin/web/CheckinHistoryController.java) |
+| Implementation / verification | Xem [sổ trạng thái](../29-Implementation-Status.md) |
+
+### Acceptance scenarios
+| AC / TC | Given | When | Then |
+| --- | --- | --- | --- |
+| AC-CHK-10-01 / TC-CHK-10-01 | Chủ event có các lượt quét | xem lịch sử với outcome=DUPLICATE | 200; chỉ các lượt DUPLICATE của event đó, có phân trang. |
+| AC-CHK-10-02 / TC-CHK-10-02 | Organizer B đọc lịch sử event của Organizer A | GET records | 404; không lộ dữ liệu. |
+| AC-CHK-10-03 / TC-CHK-10-03 | Thiết bị đã thu hồi | GET device records | 401 DEVICE_NOT_AUTHORIZED. |

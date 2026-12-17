@@ -1,6 +1,6 @@
 # BA-09 — Screen inventory, Web/Mobile behavior & data contract
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 ## UX requirements shared across screens
 - Screen/page inventory is a logical target, not a claim that routes already exist. Existing source screen names are audit leads from mobile parity and frontend tree. Reuse current navigation/components; no requirement for 24 separate pages.
@@ -55,6 +55,9 @@ flowchart TD
 | SCR-22 | Admin users | ADMIN | page,size,userId,roles[],status | Valid role enum, nonempty, last ADMIN guard; current authority | Search/list/detail, confirm role update/lock/unlock | 400/403/404/409; no credential; refresh status after action | IDN-10..12 | AdminUsersPage; admin |
 | SCR-23 | Admin payment & refund | ADMIN | paymentRequestId or reservationId, reason, amount/status/provider, alert and evidence-backed disposition | UUID; reason1..500; eligibility PD-12; no amount override; current admin | Lookup, acknowledge alert, investigate, record disposition, confirm eligible full refund, re-query unresolved | Durable alert at5min; ADMIN queue after24h; targets ack≤24h/action≤48h; no blind retry; never label confirmed before provider | PAY-06,07,09,10,EVT-10 | AdminPaymentsPage; admin |
 | SCR-24 | Event cancellation handling | Organizer/Admin/affected buyer | eventId,reason, affected status summaries | reason1..500; DRAFT/PUBLISHED before end; confirm irreversible | Cancel, view obligations, admin lookup/refund, buyer view canceled status | Event remains CANCELLED on SMTP failure; no auto bulk refund; existing rights blocked at gate; explicit status pending refund | EVT-03,10,NTF-02 | Management + buyer history; existing screens can extend |
+| SCR-25 | Audit center | ADMIN | from,to,domain,action,outcome,actor,resource; detail; failures, reconciliation | range<=31d khi không có mỏ neo; limit<=200; justification10..1000 | Search, timeline, detail, export, review, replay | 400/403/409/422/503; ghi rõ dữ liệu chưa khẳng định đầy đủ | AUD-01..05 | AuditCenter; không có mobile |
+| SCR-26 | Scan history | Organizer/Admin, Staff | eventId,outcome,deviceId,from,to,page,size | size<=100; thiết bị chỉ 50 lượt của mình | Lọc, phân trang | 401/404; rỗng | CHK-10 | Checkin history; không có mobile |
+| SCR-27 | Notification status | Organizer/Admin | eventId,status,type,page,size | size1..100 | Lọc, phân trang | 400/404; người nhận đã che; SENT chưa phải đã vào hộp thư | NTF-03 | Event management; không có mobile |
 
 
 ## Channel-specific obligations

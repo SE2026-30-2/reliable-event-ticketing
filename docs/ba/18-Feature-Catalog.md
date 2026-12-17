@@ -1,8 +1,8 @@
 # BA-18 — Master feature catalog
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
-**70 FR**: 58 giữ ID, 6 scope gaps đã đưa vào release, 6 bổ sung do BA quyết định. Tất cả thuộc full release; Must là MVP critical, Should là thứ tự triển khai, không tự loại bỏ.
+**77 FR**: 58 giữ ID, 6 scope gaps đã đưa vào release, 6 bổ sung do BA quyết định (v2.0), 7 bổ sung từ tính năng đã xây (v2.2, CR-BA-001). Tất cả thuộc full release; Must là MVP critical, Should là thứ tự triển khai, không tự loại bỏ.
 
 ## IDN — Identity & Account
 
@@ -114,6 +114,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | FEAT-CHK-06 | FR-CHK-06 | Xác thực offline tạm thời | Staff | Must | BO-04 | RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES |
 | FEAT-CHK-07 | FR-CHK-07 | Đồng bộ hàng đợi | Staff | Must | BO-04 | RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES |
+| FEAT-CHK-10 | FR-CHK-10 | Xem lịch sử lượt quét | Organizer/Admin, Staff | Should | BO-06 | RECONSTRUCTED_FROM_AS_BUILT_CODE |
 
 ## CPN — Coupon & Bundle
 
@@ -143,6 +144,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | FEAT-NTF-01 | FR-NTF-01 | Gửi email vé và thông báo | Hệ thống | Must | BO-02 | RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES |
 | FEAT-NTF-02 | FR-NTF-02 | Thông báo hủy sự kiện | Hệ thống/Organizer | Must | BO-02 | NEW_BA_DECISION |
+| FEAT-NTF-03 | FR-NTF-03 | Theo dõi trạng thái gửi thông báo | Organizer/Admin | Should | BO-02 | RECONSTRUCTED_FROM_AS_BUILT_CODE |
 
 ## RPT — Reporting & Analytics
 
@@ -153,3 +155,13 @@
 | FEAT-RPT-03 | FR-RPT-03 | Theo dõi check-in | Organizer/Admin | Should | BO-05 | RECONSTRUCTED_FROM_REPO_WITH_TARGET_RULES |
 | FEAT-RPT-04 | FR-RPT-04 | Ghi nhận lượt xem | Guest/Buyer | Should | BO-05 | DOCUMENTED_SCOPE_GAP |
 | FEAT-RPT-05 | FR-RPT-05 | Phân tích theo khoảng ngày | Organizer/Admin | Should | BO-05 | DOCUMENTED_SCOPE_GAP |
+
+## AUD — Central Audit
+
+| Feature | FR | Title | Actor | Priority | Outcome | Origin |
+| --- | --- | --- | --- | --- | --- | --- |
+| FEAT-AUD-01 | FR-AUD-01 | Tra cứu nhật ký kiểm toán tập trung | ADMIN | Must | BO-06 | RECONSTRUCTED_FROM_AS_BUILT_CODE |
+| FEAT-AUD-02 | FR-AUD-02 | Xem chi tiết và dòng thời gian kiểm toán | ADMIN | Must | BO-06 | RECONSTRUCTED_FROM_AS_BUILT_CODE |
+| FEAT-AUD-03 | FR-AUD-03 | Xuất nhật ký kiểm toán | ADMIN | Should | BO-06 | RECONSTRUCTED_FROM_AS_BUILT_CODE |
+| FEAT-AUD-04 | FR-AUD-04 | Theo dõi đối soát và ghi nhận xem xét sai lệch | ADMIN | Must | BO-06 | RECONSTRUCTED_FROM_AS_BUILT_CODE |
+| FEAT-AUD-05 | FR-AUD-05 | Phát lại bản ghi kiểm toán bị thiếu | ADMIN | Should | BO-06 | RECONSTRUCTED_FROM_AS_BUILT_CODE |

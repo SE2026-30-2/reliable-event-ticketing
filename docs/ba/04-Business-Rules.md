@@ -1,6 +1,6 @@
 # BA-04 — Business rules and invariants
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 | Rule | Normative rule | Policy | Trace |
 | --- | --- | --- | --- |
@@ -34,6 +34,9 @@
 | BRule-028 | Retention minimizes PII, preserves unresolved payment. | PD-15 | NFR-05,NFR-10,NFR-12 |
 | BRule-029 | Analytics unique per viewId, calendar buckets timezone, no buyer flow dependency. | PD-14 | FR-RPT-04,FR-RPT-05 |
 | BRule-030 | Field validation server mandatory, owner/price not accepted from client. | PD-18 | FR-RES-01,FR-PAY-01 |
+| BRule-031 | Đọc nhạy cảm, xuất và replay kiểm toán phải được ghi nhận trước khi thực hiện; không ghi được thì từ chối. | PD-13,PD-15 | FR-AUD-02,FR-AUD-03,FR-AUD-05 |
+| BRule-032 | Không cắt bớt im lặng kết quả xuất kiểm toán; kết quả tra cứu không khẳng định đã đầy đủ. | PD-15 | FR-AUD-01,FR-AUD-03 |
+| BRule-033 | Bằng chứng kiểm toán chỉ được thêm; xem xét sai lệch không sửa, đóng hay xóa dữ liệu; replay không lặp lại nghiệp vụ. | PD-13 | FR-AUD-04,FR-AUD-05 |
 
 ## Invariants
 - `0 <= reservedCount`, `0 <= issuedCount`, `reservedCount + issuedCount <= quota`; `remaining = quota - reservedCount - issuedCount`.

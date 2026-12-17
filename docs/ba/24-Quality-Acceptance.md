@@ -1,6 +1,6 @@
 # BA-24 — Quality attributes & critical verification protocols
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 ## Quality scenarios
 Source/stimulus/environment, response and measure are specified in SRS and requirements.json. They are selected course benchmarks, not observed production SLOs. Evidence must include build SHA, environment, data fixture, actual and expected, pass/fail/blocked, raw outputs. Unit tests are not sufficient for DB concurrency, queue delivery, native camera/storage or real provider integration.
@@ -33,4 +33,4 @@ Source/stimulus/environment, response and measure are specified in SRS and requi
 - [CI at source snapshot](https://github.com/SE2026-30-2/reliable-event-ticketing/actions/runs/46359503835): recorded success; not proof of every new AC. VNPay real integration IT in historical local README not run. Native device UAT not evidenced here.
 
 ## Release acceptance
-All 70 FR in full release need verified applicable layer evidence; all 12 NFR and high-risk protocols must be executed or explicitly BLOCKED with impact. No critical authorization, monetary or inventory invariant defect accepted silently. Test failures create defects and implementation backlog. Do not count skipped tests as passed. Human role-play UAT can verify acceptance for course, not fabricate external customer validation.
+All 77 FR in the Web release need verified applicable layer evidence (MOBILE layer deferred, CR-SCOPE-001); all 12 NFR and high-risk protocols must be executed or explicitly BLOCKED with impact. No critical authorization, monetary or inventory invariant defect accepted silently. Test failures create defects and implementation backlog. Do not count skipped tests as passed. Human role-play UAT can verify acceptance for course, not fabricate external customer validation.

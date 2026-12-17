@@ -1,6 +1,6 @@
 # BA-12 — Role and permission matrix
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 Buyer is a business actor, not a separate JWT role; Staff uses `X-Device-Key`. Role/ownership and current ACTIVE authority checked server-side. Admin global grants only where explicit. No UI-only security.
 
@@ -22,5 +22,8 @@ Buyer is a business actor, not a separate JWT role; Staff uses `X-Device-Key`. R
 | Create/list/revoke/designate device | No | No | Own event; designation online; one offline authority/event | All/global; designation online | No | CHK-01..03,06 |
 | Submit scans | No | No JWT alone | No JWT alone | No JWT alone | Active scoped or global | CHK-04..09 |
 | Reports / export / analytics | No | No | Own event | All | No | RPT-01..03,05 |
+| Central audit search/detail/export/reconciliation/replay | No | No | No | All | No | AUD-01..05 |
+| Scan history | No | No | Own event | All | Own device only | CHK-10 |
+| Notification delivery status | No | No | Own event | All | No | NTF-03 |
 
 Protected resource access: invalid credentials 401; missing role/unverified/locked authority 403 (login locked 423); wrong ownership or hidden resource 404; business conflict 409. Check-in device outcomes per decision table. Test A/B, stale JWT after revocation, last ADMIN, global device, invalid and revoked keys.

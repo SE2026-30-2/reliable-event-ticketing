@@ -1,6 +1,6 @@
 # FSD — Waitlist
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -27,8 +27,9 @@
 | --- | --- | --- | --- |
 | AC-WLT-01-01 / TC-WLT-01-01 | Quota0, verified buyer quantity1 | join | WAITING, quota không đổi. |
 | AC-WLT-01-02 / TC-WLT-01-02 | Đã có live entry same type hoặc có đủ quota không bị ưu tiên | join | 409; không tạo thêm. |
-| AC-WLT-01-03 / TC-WLT-01-03 | Owner đã có5 live entries hoặc quantity×bundle>10 | join | 409 nếu live cap5; 400 nếu physical quantity>10; không thêm. |
+| AC-WLT-01-03 / TC-WLT-01-03 | Owner đã có 5 entry đang sống | join | 409; không thêm. |
 | AC-WLT-01-04 / TC-WLT-01-04 | Account ACTIVE nhưng email chưa verified | join waitlist | 403; không tạo entry, hold hoặc thay đổi thứ tự waitlist. |
+| AC-WLT-01-05 / TC-WLT-01-05 | quantity×bundle lớn hơn 10 | join | 400; không thêm. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.

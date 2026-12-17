@@ -1,6 +1,6 @@
 # FSD — Coupon & Bundle
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -26,8 +26,10 @@
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-CPN-01-01 / TC-CPN-01-01 | A tạo PERCENT10 code SALE, max1 | create/list | coupon active, redeemed0; list A có code. |
-| AC-CPN-01-02 / TC-CPN-01-02 | Code trùng event hoặc PERCENT101 hoặc type B | create riêng | 409 hoặc400; không tạo. |
+| AC-CPN-01-02 / TC-CPN-01-02 | Code đã tồn tại trong cùng event | create coupon | 409; không tạo. |
 | AC-CPN-01-03 / TC-CPN-01-03 | Cùng code ở hai event khác nhau | create mỗi event | được phép, không dùng coupon event A cho B. |
+| AC-CPN-01-04 / TC-CPN-01-04 | Coupon PERCENT có value=101 | create coupon | 400; không tạo. |
+| AC-CPN-01-05 / TC-CPN-01-05 | ticketTypeId thuộc event khác | create coupon | 404; không tạo. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.

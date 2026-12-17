@@ -1,6 +1,6 @@
 # BA-25 — Business data dictionary
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 Logical fields describe meaning and target validation, not physical DB/table naming. Existing schema may represent reservation by related ticket rows; do not add a reservation table simply because this dictionary uses a business entity. Candidate new fields may be represented by audit/obligation records. Amount integer units 1/100 VND; no floating point. Field length limits not directly sourced are delegated BA targets (PD-18), not claims of current DTO validation.
 
@@ -94,3 +94,13 @@ PD-15 governs. Preserve unresolved obligations and audit required for correct en
 
 
 Identity credential extension (logical): `passwordEncodingScheme` identifies `ARGON2ID` or legacy `BCRYPT`; `passwordHash` stores the complete encoded verifier (column capacity must be inspected before migration). `loginThrottleUntil` is nullable server instant for final-ACTIVE-ADMIN password throttle. These are logical data concepts, not physical column instructions; use additive migration only. An Argon2id account cannot be rolled back to a binary that understands only BCrypt; rollback must retain a compatible reader or require a supported password-reset recovery deployment.
+
+## Thực thể kiểm toán (BA 2.2)
+| Entity | Field | Logical type | Constraint / rule | Sensitivity | Trace |
+| --- | --- | --- | --- | --- | --- |
+| AuditEvent | eventId, occurredAt, sourceService, domain, action, outcome, reasonCode | UUID/instant/enum/string | chỉ thêm; sinh ở dịch vụ nguồn | internal | AUD-01,02 |
+| AuditEvent | actorType, actorId, actorRoles, resourceType, resourceId, scopeEventId, correlationId | string/UUID | định danh ổn định, không chứa bí mật | PII/audit | AUD-01,02 |
+| AuditEvent | before, after, metadata | structured | đã che; không có trong tệp xuất | sensitive | AUD-02,03 |
+| IngestionFailure | failureId, kind, resolved | integer/enum/boolean | giữ để điều tra | internal | AUD-04 |
+| ReconciliationItem | itemId, sourceService, kind, closedAt | integer/enum/instant | chỉ đối soát hoặc replay đóng được | internal | AUD-04,05 |
+| DiscrepancyReview | reviewId, itemId, status, justification, reviewer, reviewedAt | UUID/enum/string 10..1000 | chỉ thêm | audit | AUD-04 |

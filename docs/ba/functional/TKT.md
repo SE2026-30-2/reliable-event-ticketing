@@ -1,6 +1,6 @@
 # FSD — Ticket Lifecycle
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -118,9 +118,10 @@
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-TKT-04-01 / TC-TKT-04-01 | A là owner issued ticket | resend | 202; yêu cầu email tới holderEmail cũ. |
-| AC-TKT-04-02 / TC-TKT-04-02 | B không owner hoặc vé VOID | resend | 404 hoặc409; không gửi. |
+| AC-TKT-04-02 / TC-TKT-04-02 | Buyer B không sở hữu vé | resend | 404; không gửi. |
 | AC-TKT-04-03 / TC-TKT-04-03 | Lần thứ6 trong60s/IP | resend | 429; không sinh request email mới. |
 | AC-TKT-04-04 / TC-TKT-04-04 | ADMIN được authorize; vé ISSUED và eligible; holderEmail đã persisted | request resend không truyền destination tùy ý | 202; tạo async delivery request duy nhất theo policy/rate limit tới persisted holderEmail. |
+| AC-TKT-04-05 / TC-TKT-04-05 | Owner yêu cầu gửi lại vé đã VOID | resend | 409; không gửi. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.
@@ -184,8 +185,9 @@
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-TKT-06-01 / TC-TKT-06-01 | ISSUED, đúng organizer, reason gian lận | VOID | vé VOID, old QR reject, không đổi collected/refunded money. |
-| AC-TKT-06-02 / TC-TKT-06-02 | Organizer B hoặc ticket RESERVED/TRANSFERRED | void | 404 hoặc409; không đổi. |
+| AC-TKT-06-02 / TC-TKT-06-02 | Organizer B vô hiệu vé thuộc event của Organizer A | void | 404; không đổi. |
 | AC-TKT-06-03 / TC-TKT-06-03 | Vé VNPay chưa refund confirmed | manual REFUNDED | 409; không ghi tiền đã hoàn; nếu confirmed dùng PAY-07. |
+| AC-TKT-06-04 / TC-TKT-06-04 | Chủ event vô hiệu vé đang RESERVED hoặc TRANSFERRED | void | 409; không đổi. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.

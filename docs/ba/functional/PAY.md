@@ -1,6 +1,6 @@
 # FSD — Payment
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -26,10 +26,11 @@
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-PAY-01-01 / TC-PAY-01-01 | Hold tổng5000000, VNPay mode | create | 201 PENDING, amount đúng snapshot, txnRef/paymentUrl, vé chưa QR. |
-| AC-PAY-01-02 / TC-PAY-01-02 | Buyer B gửi reservation A hoặc hold hết hạn | create | 404 hoặc 409; không charge. |
+| AC-PAY-01-02 / TC-PAY-01-02 | Buyer B gửi reservation của Buyer A | create payment | 404; không charge. |
 | AC-PAY-01-03 / TC-PAY-01-03 | Client gửi amountCents=1; reservation total5000000 | create | amount vẫn5000000; forceOutcome trong VNPay/ngoài demo 400. |
 | AC-PAY-01-04 / TC-PAY-01-04 | Owner ACTIVE chưa xác minh yêu cầu tạo payment mới cho hold chưa có payment | create payment | 403; không tạo payment/charge. |
 | AC-PAY-01-05 / TC-PAY-01-05 | Owner ACTIVE chưa xác minh có payment/obligation đã tồn tại cần truy vấn hoặc giải quyết | truy vấn/tiếp tục resolution hiện hữu | không từ chối chỉ vì email chưa verified; áp dụng authorization, ownership và payment state hiện hành; không tạo charge mới. |
+| AC-PAY-01-06 / TC-PAY-01-06 | Owner gửi reservation đã hết hạn giữ | create payment | 409; không charge. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.
@@ -123,8 +124,9 @@
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-PAY-04-01 / TC-PAY-04-01 | PENDING và IPN hợp lệ amount đúng, hai code00 | callback | 200 RspCode00; COMPLETED, một settlement event. |
-| AC-PAY-04-02 / TC-PAY-04-02 | IPN sai signature hoặc amount | callback | RspCode97 hoặc04; không đổi payment/vé. |
+| AC-PAY-04-02 / TC-PAY-04-02 | IPN có chữ ký sai | callback | RspCode 97; không đổi payment hoặc vé. |
 | AC-PAY-04-03 / TC-PAY-04-03 | IPN hợp lệ nhưng DB/outbox ghi lỗi | callback | non-2xx; rollback; retry sau phục hồi xử lý đúng một lần logic. |
+| AC-PAY-04-04 / TC-PAY-04-04 | IPN đúng chữ ký nhưng sai amount | callback | RspCode 04; không đổi payment hoặc vé. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.
@@ -253,12 +255,13 @@
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-PAY-10-01 / TC-PAY-10-01 | FAILED payment bị hủy hold, provider verified success đúng tiền | IPN/sync | REFUND_REQUIRED, vé không ISSUED, admin thấy record. |
-| AC-PAY-10-02 / TC-PAY-10-02 | Late callback sai signature/amount | receive | 97/04, không đổi state hoặc obligation. |
+| AC-PAY-10-02 / TC-PAY-10-02 | Late callback có chữ ký sai | receive | RspCode 97; không đổi state hoặc obligation. |
 | AC-PAY-10-03 / TC-PAY-10-03 | Callback lặp và reconciliation đồng thời | process | một obligation, no duplicate refund; refund confirmed mới REFUNDED. |
 | AC-PAY-10-04 / TC-PAY-10-04 | Collection được xác minh qua callback sau 30 phút/24h | xử lý callback | ghi trạng thái/obligation phù hợp một lần; không bỏ callback chỉ vì cửa sổ reconciliation đã qua. |
 | AC-PAY-10-05 / TC-PAY-10-05 | Hai late callback verified trùng cùng transaction | process concurrent/replay | chỉ một durable REFUND_REQUIRED obligation; không tạo refund trùng. |
 | AC-PAY-10-06 / TC-PAY-10-06 | Provider query chưa xác định được collection | reconcile và tới hạn operational SLA | giữ unresolved; không tự mark FAILED/REFUNDED/resolved; giữ hold khi collection chưa chắc. |
 | AC-PAY-10-07 / TC-PAY-10-07 | ADMIN được authorize xử lý một unresolved/refund obligation | điều tra và lưu disposition | lưu disposition, actor, thời điểm và evidence/reference; alert acknowledgment ≤24h; action mục tiêu ≤48h từ khi obligation được xác định; SLA không chứng minh bank settlement. |
+| AC-PAY-10-08 / TC-PAY-10-08 | Late callback đúng chữ ký nhưng sai amount | receive | RspCode 04; không đổi state hoặc obligation. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.

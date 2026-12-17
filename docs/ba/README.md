@@ -1,58 +1,53 @@
-# Reliable Event Ticketing — Business Analysis v2.1.1.1
+# Reliable Event Ticketing — Business Analysis v2.2.0
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
-**Start here.** This package is the decided course product requirements baseline for read-only Codex audit, not a claim of completed software. User delegated business policy choices to BA; all 18 policy choices are closed for course scope. No real stakeholder/instructor approval or test pass is claimed. Do not use real payments.
+Đây là bộ yêu cầu nghiệp vụ của đồ án EventHub. Nó mô tả hệ thống **phải** làm gì; việc đã xây và đã kiểm đến đâu nằm ở [sổ trạng thái](29-Implementation-Status.md). Người dùng ủy quyền cho vai BA quyết định chính sách; 18 quyết định đã chốt cho phạm vi môn học. Không có phê duyệt của khách hàng hay giảng viên, không có kết quả test được tuyên bố, không dùng thanh toán thật.
 
-## Reading order
-1. [Baseline control](00-Baseline-Control.md) — authority, definitions, precedence and cross-cutting clarifications.
-2. [BRD](01-BRD.md), [PRD](02-PRD.md), [Stakeholders](02-Stakeholders.md), [scope](17-Product-Scope.md).
-3. [Decision log](20-Policy-Decisions.md), [SRS](03-SRS.md), [feature catalog](18-Feature-Catalog.md), [FSD index](22-FSD-Index.md).
-4. [Rules](04-Business-Rules.md), [decision tables](13-Decision-Tables.md), [states](23-State-Transitions.md), [permissions](12-Role-Permission.md), [use cases](05-Use-Cases.md), [processes](14-Business-Processes.md).
-5. [Screens](09-Data-Screens.md), [data dictionary](25-Data-Dictionary.md), [validation/errors](26-Validation-Errors.md), [contract deltas](27-Contract-Delta.md).
-6. [AC](06-Acceptance.md), [backlog](07-Backlog.md), [RTM](08-RTM.md), [quality protocols](24-Quality-Acceptance.md), [UAT](15-UAT-Execution.md).
-7. [Scope gaps](19-Scope-Gaps.md), [change control](11-Change-Review.md), [AI evidence](10-AI-Evidence.md), [review](21-v20-Review.md), [change history](28-v21-Change-History.md).
-8. [Codex audit spec](ai-handoff/01-AUDIT-SPECIFICATION.md), [read-only prompt](ai-handoff/02-AUDIT-PROMPT.md). Later implementation and verification prompts are separate and require appropriate authorization.
+**Quy mô:** 77 yêu cầu chức năng (FR), 333 tiêu chí chấp nhận (AC), 17 miền, 12 yêu cầu phi chức năng, 33 quy tắc nghiệp vụ, 13 use case. Chưa phỏng vấn người dùng; chưa AC nào được nghiệm thu cho bản này.
 
-## Lecture 03 Lab 1 trace
-| Required output (slide24) | Document / evidence |
-|---|---|
-| Problem brief | 01-BRD (problem, users, evidence status, outcomes, dangerous assumption) |
-| Stakeholder map | 02-Stakeholders (needs/conflicts/interview plan) |
-| MVP backlog | 07-Backlog + 17-Product-Scope (MoSCoW/risk/constraints) |
-| Acceptance pack | 03-SRS, 06-Acceptance, 08-RTM, 24-Quality-Acceptance (planned tests and measurable scenarios) |
-| AI evidence | 10-AI-Evidence (actual instruction, corrections, decisions, limitations) |
+## Bắt đầu đọc từ đâu
 
-Lecture03 slide16 quality review in 21-v20-Review; slide18 traceability through BO→FR→US→AC→TC→candidate source/actual evidence after audit. Lecture04 quality scenarios and Lecture07 risk/boundary/concurrency/test portfolio inform quality pack. No official grading rubric supplied; no promised score.
+| Bạn là | Đọc theo thứ tự |
+| --- | --- |
+| Giảng viên, người đánh giá | [BRD](01-BRD.md) → [PRD](02-PRD.md) → [phạm vi](17-Product-Scope.md) → [use case](05-Use-Cases.md) |
+| Lập trình viên | [SRS](03-SRS.md) → [quy tắc](04-Business-Rules.md) → [trạng thái](23-State-Transitions.md) → [phân quyền](12-Role-Permission.md) |
+| Người kiểm thử | [acceptance](06-Acceptance.md) → [chất lượng](24-Quality-Acceptance.md) → [UAT](15-UAT-Execution.md) |
+| Team Leader | [sổ trạng thái](29-Implementation-Status.md) → [quản lý thay đổi](11-Change-Review.md) |
 
-## Machine-readable files
-- [requirements.json](requirements.json): canonical 70 FR, 277 AC, 12 NFR and 18 decisions. v2.1.1 adds ten identity AC while preserving all existing FR/AC IDs.
-- [features.json](features.json), [machine-readable-ac.json](machine-readable-ac.json), [business-rules.json](business-rules.json), [permissions.json](permissions.json), [requirements-traceability.csv](requirements-traceability.csv). Projections; avoid editing independently.
-- [gap template](ai-handoff/gap-analysis-template.json) and [schema](ai-handoff/gap-analysis.schema.json): 70×6 initial layer rows UNKNOWN, AC/NFR NOT_RUN. Not audit output.
-- `python3 docs/ba/validate_baseline.py` from repository root (or `python3 validate_baseline.py` here) checks internal IDs, projection consistency, link targets, manifest and initial statuses; not application tests.
+## Toàn bộ tài liệu
 
-## Integrity tooling patch 2.0.1
-Business baseline v2.1.1 incorporates approved decisions listed in [change history](28-v21-Change-History.md). Tooling patch 2.0.1 portability behavior is preserved. The validator derives AC/RTM counts from canonical records while enforcing cross-artifact IDs, projections and hashes.
+| Nhóm | Tài liệu |
+| --- | --- |
+| Nền tảng | [00 kiểm soát baseline](00-Baseline-Control.md), [01 BRD](01-BRD.md), [02 PRD](02-PRD.md), [16 stakeholder](16-Stakeholders.md), [17 phạm vi](17-Product-Scope.md) |
+| Yêu cầu | [03 SRS](03-SRS.md), [18 danh mục tính năng](18-Feature-Catalog.md), [22 đặc tả chức năng](22-FSD-Index.md), [20 quyết định chính sách](20-Policy-Decisions.md) |
+| Hành vi | [04 quy tắc](04-Business-Rules.md), [05 use case](05-Use-Cases.md), [13 bảng quyết định](13-Decision-Tables.md), [14 quy trình](14-Business-Processes.md), [23 chuyển trạng thái](23-State-Transitions.md), [12 phân quyền](12-Role-Permission.md) |
+| Giao diện và dữ liệu | [09 màn hình](09-Data-Screens.md), [25 từ điển dữ liệu](25-Data-Dictionary.md), [26 lỗi và kiểm tra dữ liệu](26-Validation-Errors.md), [27 thay đổi hợp đồng API](27-Contract-Delta.md) |
+| Kiểm chứng | [06 acceptance](06-Acceptance.md), [07 backlog](07-Backlog.md), [08 truy vết](08-RTM.md), [24 chất lượng](24-Quality-Acceptance.md), [15 UAT](15-UAT-Execution.md), [29 trạng thái triển khai](29-Implementation-Status.md) |
+| Quản trị | [11 thay đổi và rủi ro](11-Change-Review.md), [19 khoảng trống phạm vi](19-Scope-Gaps.md), [10 bằng chứng dùng AI](10-AI-Evidence.md), [21 bản rà soát v2.0](21-v20-Review.md), [28 lịch sử](28-v21-Change-History.md) |
+| Bàn giao kiểm toán mã | [đặc tả](ai-handoff/01-AUDIT-SPECIFICATION.md), [prompt chỉ đọc](ai-handoff/02-AUDIT-PROMPT.md) |
 
-The validator reads UTF-8 explicitly. SHA-256 is computed over UTF-8 text after replacing CRLF pairs with LF. It preserves UTF-8 BOMs, lone CR characters, spaces, blank lines, Unicode code points and trailing newlines. `manifest.json` is excluded from its own hash list; `validation-report.json` is excluded because it is generated by each validator run. Both files remain included in the manifest's total package file count.
+## Đối chiếu đầu ra môn học (Lecture 03, Lab 1)
 
-The traceability CSV keeps its existing UTF-8 BOM and CRLF serialization. Hash normalization changes only line endings for integrity comparison; it does not rewrite or trim CSV content. Optional JSON Schema validation is reported separately as PASS, FAIL or SKIPPED and a skipped schema check is never counted as passed.
+| Đầu ra yêu cầu | Tài liệu |
+| --- | --- |
+| Problem brief | 01 BRD: vấn đề, người dùng, mức tin cậy bằng chứng, mục tiêu, giả định nguy hiểm nhất |
+| Stakeholder map | 16: nhu cầu, xung đột, quyền lực/quan tâm, RACI, kế hoạch phỏng vấn |
+| MVP backlog | 07 và 17: MoSCoW, rủi ro, ràng buộc |
+| Acceptance pack | 03, 06, 08, 24: kiểm thử dự kiến và kịch bản đo được |
+| Bằng chứng dùng AI | 10: chỉ dẫn thật, chỉnh sửa, quyết định, giới hạn |
 
-## Source snapshot and evidence
-- [README.md](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/README.md)
-- [docs/business-flows.md](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/docs/business-flows.md)
-- [docs/database.md](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/docs/database.md)
-- [docs/api/identily-service.md](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/docs/api/identily-service.md)
-- [docs/api/ticketing-platform.md](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/docs/api/ticketing-platform.md)
-- [docs/architecture.md](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/docs/architecture.md)
-- [mobile/FEATURE-PARITY.vi.md](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/mobile/FEATURE-PARITY.vi.md)
-- [AGENTS.md](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/AGENTS.md)
-- [CONTRIBUTING.md](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/CONTRIBUTING.md)
-- [output/evidence/vt-048/AI-Usage-Log.md](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/output/evidence/vt-048/AI-Usage-Log.md)
-- [output/evidence/vt-048/verify-final.log](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/output/evidence/vt-048/verify-final.log)
-- [output/evidence/vt-048/load-repeat-3.log](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/output/evidence/vt-048/load-repeat-3.log)
-- Source commit: cbb099ed650dd603fee5e03a798c63ebaff5377a. Current repository must be inspected at audit time; these references are source context, not proof target has been implemented. Architecture/API docs may lag code. No secret credentials reproduced.
-- Course source: Lecture 03 Requirements Engineering & Product Thinking slides9–24, Lecture04 slides8–11,16,20–21, Lecture07 slides5–18. Slides not redistributed.
+Rà soát chất lượng theo slide 16 nằm ở 21. Truy vết theo slide 18: BO → FR → US → AC → TC → mã nguồn. Không có rubric chấm điểm chính thức, nên không hứa điểm.
 
-## Integration
-Replace older `docs/ba/` baseline as a unit after preserving it in Git history; don't leave obsolete v1.x documents in active BA folder. Review Git diff (documentation only). Do not delete unrelated docs. Codex first phase is read-only against this baseline.
+## Tệp máy đọc và kiểm tra toàn vẹn
+
+- [requirements.json](requirements.json) là nguồn chuẩn (77 FR, 333 AC, 12 NFR, 18 quyết định). Các tệp [features.json](features.json), [machine-readable-ac.json](machine-readable-ac.json), [business-rules.json](business-rules.json), [permissions.json](permissions.json), [requirements-traceability.csv](requirements-traceability.csv) là bản chiếu, không sửa riêng lẻ.
+- [implementation-status.json](implementation-status.json): sổ trạng thái bản máy đọc.
+- [mẫu gap](ai-handoff/gap-analysis-template.json) và [schema](ai-handoff/gap-analysis.schema.json): 462 dòng theo lớp, khởi tạo `UNKNOWN`; AC/NFR `NOT_RUN`. Đây không phải kết quả kiểm toán.
+- Chạy `python validate_baseline.py` trong thư mục này để kiểm tra ID, tính nhất quán, link, manifest và trạng thái khởi tạo. Lệnh này không test ứng dụng. Sau khi sửa tài liệu phải cập nhật mã băm trong `manifest.json`.
+
+## Nguồn tham chiếu lịch sử
+
+Các link dưới đây trỏ cố định vào commit `cbb099e` (mã được phân tích cho BA v2.0), nên giữ tên tệp của thời điểm đó: [README](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/README.md), [business-flows](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/docs/business-flows.md), [database](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/docs/database.md), [API identity](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/docs/api/identily-service.md), [API ticketing](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/docs/api/ticketing-platform.md), [architecture](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/docs/architecture.md), [parity di động](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/mobile/FEATURE-PARITY.vi.md), [AGENTS](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/AGENTS.md), [CONTRIBUTING](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/CONTRIBUTING.md), [nhật ký dùng AI](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/output/evidence/vt-048/AI-Usage-Log.md), [verify](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/output/evidence/vt-048/verify-final.log), [load](https://github.com/SE2026-30-2/reliable-event-ticketing/blob/cbb099ed650dd603fee5e03a798c63ebaff5377a/output/evidence/vt-048/load-repeat-3.log).
+
+Nguồn môn học: Lecture 03 slide 9–24, Lecture 04 slide 8–11, 16, 20–21, Lecture 07 slide 5–18. Không phát lại slide.

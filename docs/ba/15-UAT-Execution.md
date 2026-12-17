@@ -1,6 +1,6 @@
 # BA-15 — UAT plan and execution pack
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 Status: all scenarios **NOT_RUN**. Use synthetic fixtures and mock/sandbox payment only; native device exercise separate. Role-play by team is labelled as such.
 
@@ -23,7 +23,7 @@ Status: all scenarios **NOT_RUN**. Use synthetic fixtures and mock/sandbox payme
 | UAT-15 | Buyer | voluntary cancel vs payment create simultaneous | cancel or protected payment wins, no lost money/quota | FR-RES-05 |
 | UAT-16 | Organizer/Admin | cancel event with unpaid, pending, issued paid, guest | release unpaid, reconcile pending, block entry, obligations and notification | FR-EVT-10,NTF-02 |
 | UAT-17 | Staff | same UUID replay same device then different device/payload and revoked key | same result, no duplicate, conflict no leak, revoked reject | FR-CHK-09 |
-| UAT-18 | Native Android/iOS user | camera permissions, local queue restart, VNPay browser resume, secure session and CSV share | capability same as Web, no browser-only evidence counted | PD-09 |
+| UAT-18 (DEFERRED, CR-SCOPE-001) | Native Android/iOS user | camera permissions, local queue restart, VNPay browser resume, secure session and CSV share | capability same as Web, no browser-only evidence counted | PD-09 |
 | UAT-19 | Dev/QA | run load workload and daily backup restore in disposable stack | NFR-11/12 targets measured, no hidden skipped run | CT-13,14 |
 | UAT-20 | Admin/User | password reset locked account, verify token expiry, role update with stale access | new session correct, old refresh invalid, protected changes denied | FR-IDN-02..12 |
 | UAT-21 | Unverified user | login/recovery/profile/logout and attempt reserve, waitlist, new payment | login allowed with false claim; protected new commerce actions denied; existing obligation resolution remains available | FR-IDN-02,04,06,RES-01,PAY-01 |
@@ -31,6 +31,9 @@ Status: all scenarios **NOT_RUN**. Use synthetic fixtures and mock/sandbox payme
 | UAT-23 | Admin/Organizer | designate one offline device, lose network, attempt second device and replacement before/after controlled cessation | no second offline authority; local results remain provisional; no physical uniqueness promise during partition | FR-CHK-01,06,07 |
 | UAT-24 | Buyer/Organizer | bundle remainder allocation, coupon race, cancel eligible hold repeatedly, refund issued ticket | exact integer sum; at most one redemption; restore exactly once only for eligible unissued hold | FR-CPN-03,TYP-01 |
 | UAT-25 | Buyer/Organizer/Admin | reservation precedence with invalid JWT, unverified/out-of-window, cap, quota, waitlist, coupon | deterministic statuses in decision table; every rejected attempt has zero mutation | FR-RES-01 |
+| UAT-28 | Admin/User | tra cứu, xem chi tiết, xuất, thử bằng tài khoản không phải ADMIN, phát lại bản ghi thiếu | đúng quyền; lượt đọc và xuất được ghi; không sửa bằng chứng | UC-13 / FR-AUD-01..05 |
+| UAT-29 | Organizer/Staff | xem lịch sử quét theo vai, thử event của người khác và thiết bị thu hồi | đúng phạm vi; 404/401 | FR-CHK-10 |
+| UAT-30 | Organizer | xem trạng thái thông báo khi SMTP lỗi rồi phục hồi | trạng thái cập nhật; người nhận được che | FR-NTF-03 |
 
 ## Execution record
 | Field | Value |

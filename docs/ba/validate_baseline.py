@@ -57,11 +57,11 @@ policy_ids = [decision["id"] for decision in requirements["policy_decisions"]]
 nfr_ids = [attribute["id"] for attribute in requirements["quality_attributes"]]
 
 check(
-    "70 unique FR and Feature IDs",
-    len(fr_ids) == len(set(fr_ids)) == 70
-    and len({fr["feature_id"] for fr in functional_requirements}) == 70,
+    "77 unique FR and Feature IDs",
+    len(fr_ids) == len(set(fr_ids)) == 77
+    and len({fr["feature_id"] for fr in functional_requirements}) == 77,
 )
-check("16 domains", len({fr["domain"] for fr in functional_requirements}) == 16)
+check("17 domains", len({fr["domain"] for fr in functional_requirements}) == 17)
 check(
     "18 unique policy IDs and valid FR references",
     len(policy_ids) == len(set(policy_ids)) == 18
@@ -212,12 +212,12 @@ check(
     ),
 )
 
-check("30 unique business rules", len({r["id"] for r in read_json("business-rules.json")["rules"]}) == 30)
+check("33 unique business rules", len({r["id"] for r in read_json("business-rules.json")["rules"]}) == 33)
 gap_template = read_json("ai-handoff/gap-analysis-template.json")
 layer_set = {"DB", "BE", "API", "WEB", "MOBILE", "QA"}
 check(
-    "420 exact FR/layer skeleton rows, all UNKNOWN",
-    len(gap_template["rows"]) == 420
+    "462 exact FR/layer skeleton rows, all UNKNOWN",
+    len(gap_template["rows"]) == 462
     and {
         (row["requirement_id"], row["layer"]) for row in gap_template["rows"]
     }
@@ -245,6 +245,17 @@ check(
         and set(fr["applicable_layers"]) <= layer_set
         and "QA" in fr["applicable_layers"]
         for fr in functional_requirements
+    ),
+)
+
+status_register = read_json("implementation-status.json")["requirements"]
+check(
+    "Implementation status register covers every FR with existing evidence",
+    [row["requirement_id"] for row in status_register] == fr_ids
+    and all(
+        (BASELINE_DIR.parent.parent / path).is_file()
+        for row in status_register
+        for path in row["code_evidence"] + row["automated_tests"]
     ),
 )
 

@@ -1,6 +1,6 @@
 # FSD — Administration
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -27,7 +27,8 @@
 | --- | --- | --- | --- |
 | AC-IDN-10-01 / TC-IDN-10-01 | ADMIN ACTIVE, có 21 users | list page0 size20 rồi page1 | 20 và 1, không trùng; detail đúng ID. |
 | AC-IDN-10-02 / TC-IDN-10-02 | USER hoặc ORGANIZER | list/detail admin | 403; không lộ dữ liệu. |
-| AC-IDN-10-03 / TC-IDN-10-03 | ADMIN yêu cầu UUID sai hoặc ID không có | detail | 400 hoặc 404 tương ứng; không tạo user. |
+| AC-IDN-10-03 / TC-IDN-10-03 | ADMIN yêu cầu detail với ID không đúng định dạng UUID | detail | 400; không tạo user. |
+| AC-IDN-10-04 / TC-IDN-10-04 | ADMIN yêu cầu detail với UUID hợp lệ nhưng không tồn tại | detail | 404; không tạo user. |
 
 ### Cross-layer acceptance obligations
 - **BE**: Thực thi target behavior và policy ở server; xác minh identity/ownership/state, không tin dữ liệu tự khai.
@@ -58,10 +59,11 @@
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-IDN-11-01 / TC-IDN-11-01 | ADMIN cấp ORGANIZER cho B | update và B refresh | roles mới có ORGANIZER; B được tạo event. |
-| AC-IDN-11-02 / TC-IDN-11-02 | USER tự cấp ADMIN hoặc role lạ | PATCH | 403 nếu thiếu role; 400 nếu role lạ; không thay role. |
+| AC-IDN-11-02 / TC-IDN-11-02 | USER không có role ADMIN tự cấp ADMIN cho mình | PATCH roles | 403; không thay role. |
 | AC-IDN-11-03 / TC-IDN-11-03 | Đây là ADMIN ACTIVE cuối cùng | gỡ role ADMIN | 409; role và audit state không đổi. |
 | AC-IDN-11-04 / TC-IDN-11-04 | B giữ JWT phát hành trước khi ADMIN thu role | B gọi thao tác quản trị mới | 403; không đọc dữ liệu hạn chế hoặc ghi thay đổi quản trị. |
 | AC-IDN-11-05 / TC-IDN-11-05 | Các cập nhật role/status ADMIN đồng thời có thể làm mất ADMIN cuối | chạy đồng thời qua barrier | mọi thao tác được tuần tự hóa/kiểm soát để luôn còn ít nhất một ADMIN ACTIVE; thao tác xung đột bị từ chối 409. |
+| AC-IDN-11-06 / TC-IDN-11-06 | ADMIN gửi một role không tồn tại | PATCH roles | 400; không thay role. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.
@@ -127,7 +129,8 @@
 | --- | --- | --- | --- |
 | AC-PAY-09-01 / TC-PAY-09-01 | ADMIN có ID payment FREE/MOCK/VNPAY | lookup | trả record đúng, không đổi state. |
 | AC-PAY-09-02 / TC-PAY-09-02 | ORGANIZER hoặc USER | lookup | 403; không lộ payment. |
-| AC-PAY-09-03 / TC-PAY-09-03 | UUID sai hoặc không có ID | lookup | 400 hoặc404; không call provider. |
+| AC-PAY-09-03 / TC-PAY-09-03 | ADMIN gửi ID payment không đúng định dạng UUID | lookup | 400; không gọi provider. |
+| AC-PAY-09-04 / TC-PAY-09-04 | ADMIN gửi UUID hợp lệ nhưng không có payment | lookup | 404; không gọi provider. |
 
 ### Cross-layer acceptance obligations
 - **BE**: Thực thi target behavior và policy ở server; xác minh identity/ownership/state, không tin dữ liệu tự khai.

@@ -1,8 +1,8 @@
 # BA-06 — Acceptance pack (Given / When / Then)
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
-Mỗi kịch bản có fixture, action và oracle; tất cả NOT_RUN. Khi nhiều dữ liệu được liệt kê, thực hiện riêng từng case và lưu từng kết quả.
+Mỗi kịch bản có fixture, action và oracle; tất cả NOT_RUN cho tới khi có bằng chứng ghi ở BA-15. Khi nhiều dữ liệu được liệt kê, thực hiện riêng từng case và lưu từng kết quả.
 
 ## US-IDN-01 — Đăng ký tài khoản USER
 
@@ -116,7 +116,8 @@ Là ADMIN, tôi cần tra cứu người dùng để đáp ứng BO-07 (xem BRD)
 | --- | --- | --- | --- |
 | AC-IDN-10-01 / TC-IDN-10-01 | ADMIN ACTIVE, có 21 users | list page0 size20 rồi page1 | 20 và 1, không trùng; detail đúng ID. |
 | AC-IDN-10-02 / TC-IDN-10-02 | USER hoặc ORGANIZER | list/detail admin | 403; không lộ dữ liệu. |
-| AC-IDN-10-03 / TC-IDN-10-03 | ADMIN yêu cầu UUID sai hoặc ID không có | detail | 400 hoặc 404 tương ứng; không tạo user. |
+| AC-IDN-10-03 / TC-IDN-10-03 | ADMIN yêu cầu detail với ID không đúng định dạng UUID | detail | 400; không tạo user. |
+| AC-IDN-10-04 / TC-IDN-10-04 | ADMIN yêu cầu detail với UUID hợp lệ nhưng không tồn tại | detail | 404; không tạo user. |
 
 ## US-IDN-11 — Thay đổi role
 
@@ -125,10 +126,11 @@ Là ADMIN, tôi cần thay đổi role để đáp ứng BO-07 (xem BRD). Conver
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-IDN-11-01 / TC-IDN-11-01 | ADMIN cấp ORGANIZER cho B | update và B refresh | roles mới có ORGANIZER; B được tạo event. |
-| AC-IDN-11-02 / TC-IDN-11-02 | USER tự cấp ADMIN hoặc role lạ | PATCH | 403 nếu thiếu role; 400 nếu role lạ; không thay role. |
+| AC-IDN-11-02 / TC-IDN-11-02 | USER không có role ADMIN tự cấp ADMIN cho mình | PATCH roles | 403; không thay role. |
 | AC-IDN-11-03 / TC-IDN-11-03 | Đây là ADMIN ACTIVE cuối cùng | gỡ role ADMIN | 409; role và audit state không đổi. |
 | AC-IDN-11-04 / TC-IDN-11-04 | B giữ JWT phát hành trước khi ADMIN thu role | B gọi thao tác quản trị mới | 403; không đọc dữ liệu hạn chế hoặc ghi thay đổi quản trị. |
 | AC-IDN-11-05 / TC-IDN-11-05 | Các cập nhật role/status ADMIN đồng thời có thể làm mất ADMIN cuối | chạy đồng thời qua barrier | mọi thao tác được tuần tự hóa/kiểm soát để luôn còn ít nhất một ADMIN ACTIVE; thao tác xung đột bị từ chối 409. |
+| AC-IDN-11-06 / TC-IDN-11-06 | ADMIN gửi một role không tồn tại | PATCH roles | 400; không thay role. |
 ## US-IDN-12 — Khóa hoặc mở khóa tài khoản
 
 Là ADMIN, tôi cần khóa hoặc mở khóa tài khoản để đáp ứng BO-07 (xem BRD). Conversation: ADMIN khóa/mở; audit; khóa thu hồi refresh và chặn protected writes cùng restricted personal/admin reads bằng access token đã phát hành trước đó; không xóa dữ liệu/vé. Không thể khóa ADMIN ACTIVE cuối. Cạnh tranh thay đổi role/status vẫn bảo toàn ít nhất một ADMIN ACTIVE.
@@ -148,7 +150,8 @@ Là ADMIN, tôi cần tra cứu payment để đáp ứng BO-06 (xem BRD). Conve
 | --- | --- | --- | --- |
 | AC-PAY-09-01 / TC-PAY-09-01 | ADMIN có ID payment FREE/MOCK/VNPAY | lookup | trả record đúng, không đổi state. |
 | AC-PAY-09-02 / TC-PAY-09-02 | ORGANIZER hoặc USER | lookup | 403; không lộ payment. |
-| AC-PAY-09-03 / TC-PAY-09-03 | UUID sai hoặc không có ID | lookup | 400 hoặc404; không call provider. |
+| AC-PAY-09-03 / TC-PAY-09-03 | ADMIN gửi ID payment không đúng định dạng UUID | lookup | 400; không gọi provider. |
+| AC-PAY-09-04 / TC-PAY-09-04 | ADMIN gửi UUID hợp lệ nhưng không có payment | lookup | 404; không gọi provider. |
 ## US-EVT-01 — Tạo sự kiện
 
 Là Organizer/Admin, tôi cần tạo sự kiện để đáp ứng BO-05 (xem BRD). Conversation: Owner lấy từ JWT; startsAt>now, endsAt>startsAt; UI mặc định DRAFT, API giữ mặc định PUBLISHED nếu không truyền status theo contract cũ; chỉ DRAFT/PUBLISHED khi tạo; validate lịch và ảnh.
@@ -157,7 +160,8 @@ Là Organizer/Admin, tôi cần tạo sự kiện để đáp ứng BO-05 (xem B
 | --- | --- | --- | --- |
 | AC-EVT-01-01 / TC-EVT-01-01 | Organizer A nhập dữ liệu hợp lệ status DRAFT | tạo | 201; owner=A; công chúng không xem được. |
 | AC-EVT-01-02 / TC-EVT-01-02 | startsAt ở quá khứ hoặc endsAt<=startsAt | tạo | 400; không tạo event. |
-| AC-EVT-01-03 / TC-EVT-01-03 | USER thường gửi ownerEmail hoặc role giả | tạo | 403; Organizer gửi owner khác vẫn không đổi ownership. |
+| AC-EVT-01-03 / TC-EVT-01-03 | USER thường gửi ownerEmail hoặc role giả | tạo event | 403; không tạo event. |
+| AC-EVT-01-04 / TC-EVT-01-04 | Organizer gửi ownerEmail của người khác | tạo event | Ownership lấy từ danh tính đã xác thực, không đổi theo ownerEmail trong request. |
 
 ## US-EVT-02 — Xuất bản sự kiện nháp
 
@@ -177,7 +181,8 @@ Là Organizer/Admin, tôi cần hủy sự kiện nháp hoặc đã công bố �
 | --- | --- | --- | --- |
 | AC-EVT-03-01 / TC-EVT-03-01 | DRAFT và PUBLISHED chưa kết thúc của A | A hủy từng event | CANCELLED; không còn mua mới, event ẩn công khai. |
 | AC-EVT-03-02 / TC-EVT-03-02 | B hủy event A | PATCH | 404; không đổi state. |
-| AC-EVT-03-03 / TC-EVT-03-03 | Hủy lặp hoặc cố publish event đã hủy | retry/hành động | retry không sinh nghĩa vụ trùng; publish 409; không đánh dấu REFUNDED hàng loạt. |
+| AC-EVT-03-03 / TC-EVT-03-03 | Event đã CANCELLED | hủy lại | Retry không sinh nghĩa vụ trùng và không đánh dấu REFUNDED hàng loạt. |
+| AC-EVT-03-04 / TC-EVT-03-04 | Event đã CANCELLED | publish | 409; không mở bán lại. |
 
 ## US-EVT-04 — Tìm và xem sự kiện công khai
 
@@ -205,8 +210,9 @@ Là Organizer/Admin, tôi cần chỉnh sửa sự kiện để đáp ứng BO-0
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-EVT-06-01 / TC-EVT-06-01 | A sửa tên event có lịch bán | PATCH name | tên mới, lịch/owner/ticket data giữ nguyên. |
-| AC-EVT-06-02 / TC-EVT-06-02 | B sửa A hoặc endsAt<=startsAt | PATCH | 404/400; không sửa. |
+| AC-EVT-06-02 / TC-EVT-06-02 | Organizer B sửa event của Organizer A | PATCH | 404; không sửa. |
 | AC-EVT-06-03 / TC-EVT-06-03 | Event đã có reservation | sửa startsAt/endsAt | 409; name/description vẫn sửa được khi event chưa hủy/kết thúc. |
+| AC-EVT-06-04 / TC-EVT-06-04 | Chủ event gửi endsAt<=startsAt | PATCH | 400; không sửa. |
 
 ## US-EVT-07 — Lịch mở bán
 
@@ -216,7 +222,10 @@ Là Organizer/Admin, tôi cần lịch mở bán để đáp ứng BO-01 (xem BR
 | --- | --- | --- | --- |
 | AC-EVT-07-01 / TC-EVT-07-01 | Lịch từ10:00 đến12:00, event end15:00 | save và reserve lúc10:00 | lịch lưu, reserve được nếu đủ điều kiện. |
 | AC-EVT-07-02 / TC-EVT-07-02 | Chỉ một mốc hoặc close<=open hoặc sau event end | save | 400; lịch cũ giữ nguyên. |
-| AC-EVT-07-03 / TC-EVT-07-03 | Reserve 09:59,10:00,12:00; sửa lịch sau hold | request | 409/eligible/409; hold cũ tiếp tục pay trong TTL. |
+| AC-EVT-07-03 / TC-EVT-07-03 | Lịch mở bán [10:00,12:00) và giờ server là 09:59 | reserve | 409; không giữ chỗ. |
+| AC-EVT-07-04 / TC-EVT-07-04 | Lịch mở bán [10:00,12:00) và giờ server đúng 10:00 | reserve | Được giữ chỗ nếu các điều kiện khác đạt. |
+| AC-EVT-07-05 / TC-EVT-07-05 | Lịch mở bán [10:00,12:00) và giờ server đúng 12:00 | reserve | 409; không giữ chỗ. |
+| AC-EVT-07-06 / TC-EVT-07-06 | Đã có hold còn TTL, organizer sửa lịch mở bán sau đó | thanh toán hold | Hold cũ tiếp tục thanh toán được trong TTL. |
 
 ## US-EVT-08 — Danh mục và lọc sự kiện
 
@@ -235,8 +244,11 @@ Là Organizer/Admin, tôi cần ảnh bìa sự kiện để đáp ứng BO-05 (
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-EVT-09-01 / TC-EVT-09-01 | Organizer chọn PNG 1MiB hợp lệ | upload rồi save event | ảnh hiển thị, URL trả và persisted. |
-| AC-EVT-09-02 / TC-EVT-09-02 | File .png nhưng executable hoặc 5MiB+1 byte hoặc pixels>20M | upload | 400/413 theo contract; không attach. |
-| AC-EVT-09-03 / TC-EVT-09-03 | USER upload hoặc Organizer save URL javascript: | submit | 403/400; không đổi banner; form dữ liệu còn. |
+| AC-EVT-09-02 / TC-EVT-09-02 | File mang đuôi .png nhưng nội dung là executable | upload | 400; không gắn banner. |
+| AC-EVT-09-03 / TC-EVT-09-03 | USER không có quyền quản lý event | upload banner | 403; không đổi banner. |
+| AC-EVT-09-04 / TC-EVT-09-04 | File ảnh lớn hơn 5MiB 1 byte | upload | 413; không gắn banner. |
+| AC-EVT-09-05 / TC-EVT-09-05 | Ảnh có số điểm ảnh lớn hơn 20 triệu | upload | 400; không gắn banner. |
+| AC-EVT-09-06 / TC-EVT-09-06 | Organizer lưu bannerUrl dạng javascript: | submit | 400; không đổi banner; dữ liệu trên form còn nguyên. |
 
 ## US-EVT-10 — Xử lý nghĩa vụ sau hủy sự kiện
 
@@ -264,8 +276,9 @@ Là Khách, tôi cần xem loại vé và báo giá để đáp ứng BO-01 (xem
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-TYP-02-01 / TC-TYP-02-01 | Type bundle2, giá10001 cents, quantity2 | quote | ticketCount4, gross20002; quota và coupon count không đổi. |
-| AC-TYP-02-02 / TC-TYP-02-02 | Coupon hết hạn hoặc quantity0 | quote | 400; không tiêu quota. |
+| AC-TYP-02-02 / TC-TYP-02-02 | Coupon đã hết hạn | quote | 400; không tiêu quota. |
 | AC-TYP-02-03 / TC-TYP-02-03 | Giá/coupon đổi giữa quote và reserve | reserve sau đó | giá được tính lại theo chính sách tại reserve; UI hiển thị tổng mới trước thanh toán. |
+| AC-TYP-02-04 / TC-TYP-02-04 | quantity=0 | quote | 400; không tiêu quota. |
 
 ## US-RES-01 — Đặt chỗ vé
 
@@ -322,9 +335,10 @@ Là Buyer, tôi cần người mua hủy giữ chỗ để đáp ứng BO-01 (xe
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-RES-05-01 / TC-RES-05-01 | Hold RESERVED chưa pay, coupon used | cancel | CANCELLED, quota/coupon release đúng1. |
-| AC-RES-05-02 / TC-RES-05-02 | Hold PENDING/COMPLETED hoặc owner khác | cancel | 409/404, không giải phóng. |
+| AC-RES-05-02 / TC-RES-05-02 | Hold đang PENDING hoặc COMPLETED, người gọi là owner | cancel | 409; không giải phóng. |
 | AC-RES-05-03 / TC-RES-05-03 | Create payment và cancel cùng hold | barrier | nếu payment thắng giữ hold; nếu cancel thắng không tạo payment; không mất tiền/quota. |
 | AC-RES-05-04 / TC-RES-05-04 | Owner ACTIVE chưa verified có hold eligible chưa có payment | cancel hold | CANCELLED; release quota/coupon exactly once; email verification does not block resolving this eligible existing hold. |
+| AC-RES-05-05 / TC-RES-05-05 | Người gọi không phải owner của hold | cancel | 404; không giải phóng và không lộ hold. |
 ## US-PAY-01 — Tạo payment request
 
 Là Buyer, tôi cần tạo payment request để đáp ứng BO-02 (xem BRD). Conversation: Tạo payment mới yêu cầu owner ACTIVE và email verified; replay/tra cứu nghĩa vụ payment đã tồn tại không bị chặn chỉ vì chưa verified. Không tạo charge mới ngoài eligible hold/event. Tính amount từ snapshot server.
@@ -332,10 +346,11 @@ Là Buyer, tôi cần tạo payment request để đáp ứng BO-02 (xem BRD). C
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-PAY-01-01 / TC-PAY-01-01 | Hold tổng5000000, VNPay mode | create | 201 PENDING, amount đúng snapshot, txnRef/paymentUrl, vé chưa QR. |
-| AC-PAY-01-02 / TC-PAY-01-02 | Buyer B gửi reservation A hoặc hold hết hạn | create | 404 hoặc 409; không charge. |
+| AC-PAY-01-02 / TC-PAY-01-02 | Buyer B gửi reservation của Buyer A | create payment | 404; không charge. |
 | AC-PAY-01-03 / TC-PAY-01-03 | Client gửi amountCents=1; reservation total5000000 | create | amount vẫn5000000; forceOutcome trong VNPay/ngoài demo 400. |
 | AC-PAY-01-04 / TC-PAY-01-04 | Owner ACTIVE chưa xác minh yêu cầu tạo payment mới cho hold chưa có payment | create payment | 403; không tạo payment/charge. |
 | AC-PAY-01-05 / TC-PAY-01-05 | Owner ACTIVE chưa xác minh có payment/obligation đã tồn tại cần truy vấn hoặc giải quyết | truy vấn/tiếp tục resolution hiện hữu | không từ chối chỉ vì email chưa verified; áp dụng authorization, ownership và payment state hiện hành; không tạo charge mới. |
+| AC-PAY-01-06 / TC-PAY-01-06 | Owner gửi reservation đã hết hạn giữ | create payment | 409; không charge. |
 ## US-PAY-02 — Lặp yêu cầu thanh toán
 
 Là Buyer, tôi cần lặp yêu cầu thanh toán để đáp ứng BO-02 (xem BRD). Conversation: Owner ACTIVE may replay/read a payment already associated with the reservation without email verification; return the same payment state/link when applicable and never create a second charge. Creating a new payment remains subject to FR-PAY-01 verification and eligibility rules.
@@ -363,8 +378,9 @@ Là VNPay, tôi cần xác nhận ipn để đáp ứng BO-02 (xem BRD). Convers
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-PAY-04-01 / TC-PAY-04-01 | PENDING và IPN hợp lệ amount đúng, hai code00 | callback | 200 RspCode00; COMPLETED, một settlement event. |
-| AC-PAY-04-02 / TC-PAY-04-02 | IPN sai signature hoặc amount | callback | RspCode97 hoặc04; không đổi payment/vé. |
+| AC-PAY-04-02 / TC-PAY-04-02 | IPN có chữ ký sai | callback | RspCode 97; không đổi payment hoặc vé. |
 | AC-PAY-04-03 / TC-PAY-04-03 | IPN hợp lệ nhưng DB/outbox ghi lỗi | callback | non-2xx; rollback; retry sau phục hồi xử lý đúng một lần logic. |
+| AC-PAY-04-04 / TC-PAY-04-04 | IPN đúng chữ ký nhưng sai amount | callback | RspCode 04; không đổi payment hoặc vé. |
 
 ## US-PAY-05 — Đồng bộ kết quả từ VNPay
 
@@ -406,12 +422,13 @@ Là Hệ thống/Admin, tôi cần thu tiền đến muộn và nghĩa vụ hoà
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-PAY-10-01 / TC-PAY-10-01 | FAILED payment bị hủy hold, provider verified success đúng tiền | IPN/sync | REFUND_REQUIRED, vé không ISSUED, admin thấy record. |
-| AC-PAY-10-02 / TC-PAY-10-02 | Late callback sai signature/amount | receive | 97/04, không đổi state hoặc obligation. |
+| AC-PAY-10-02 / TC-PAY-10-02 | Late callback có chữ ký sai | receive | RspCode 97; không đổi state hoặc obligation. |
 | AC-PAY-10-03 / TC-PAY-10-03 | Callback lặp và reconciliation đồng thời | process | một obligation, no duplicate refund; refund confirmed mới REFUNDED. |
 | AC-PAY-10-04 / TC-PAY-10-04 | Collection được xác minh qua callback sau 30 phút/24h | xử lý callback | ghi trạng thái/obligation phù hợp một lần; không bỏ callback chỉ vì cửa sổ reconciliation đã qua. |
 | AC-PAY-10-05 / TC-PAY-10-05 | Hai late callback verified trùng cùng transaction | process concurrent/replay | chỉ một durable REFUND_REQUIRED obligation; không tạo refund trùng. |
 | AC-PAY-10-06 / TC-PAY-10-06 | Provider query chưa xác định được collection | reconcile và tới hạn operational SLA | giữ unresolved; không tự mark FAILED/REFUNDED/resolved; giữ hold khi collection chưa chắc. |
 | AC-PAY-10-07 / TC-PAY-10-07 | ADMIN được authorize xử lý một unresolved/refund obligation | điều tra và lưu disposition | lưu disposition, actor, thời điểm và evidence/reference; alert acknowledgment ≤24h; action mục tiêu ≤48h từ khi obligation được xác định; SLA không chứng minh bank settlement. |
+| AC-PAY-10-08 / TC-PAY-10-08 | Late callback đúng chữ ký nhưng sai amount | receive | RspCode 04; không đổi state hoặc obligation. |
 ## US-PAY-07 — Hoàn tiền VNPay
 
 Là ADMIN, tôi cần hoàn tiền vnpay để đáp ứng BO-02 (xem BRD). Conversation: ADMIN hiện hành điều tra và thực hiện full refund VNPay theo eligibility/evidence; lưu request idempotent trước provider call, giữ quyền vé khi unresolved; chỉ provider xác nhận full refund mới ghi REFUNDED. Với late-payment obligation, lưu evidence-backed disposition, không dùng SLA làm bằng chứng settlement.
@@ -419,8 +436,10 @@ Là ADMIN, tôi cần hoàn tiền vnpay để đáp ứng BO-02 (xem BRD). Conv
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-PAY-07-01 / TC-PAY-07-01 | COMPLETED VNPay, unused, trước start>=24h | ADMIN refund, provider confirmed full | payment REFUNDED, vé sống REFUNDED, report refunded đúng amount. |
-| AC-PAY-07-02 / TC-PAY-07-02 | USER/ORGANIZER hoặc payment MOCK/FREE hoặc đã scan trong voluntary case | refund | 403 hoặc 409; không gửi lệnh tiền. |
+| AC-PAY-07-02 / TC-PAY-07-02 | Người gọi là USER hoặc ORGANIZER | refund | 403; không gửi lệnh tiền. |
 | AC-PAY-07-03 / TC-PAY-07-03 | Provider timeout rồi retry trước20s và sau20s | refund/query | không gửi refund thứ hai; chưa confirmed không REFUNDED; confirmed một lần cập nhật. |
+| AC-PAY-07-04 / TC-PAY-07-04 | Payment có provider MOCK hoặc FREE | ADMIN refund | 409; không gửi lệnh tiền. |
+| AC-PAY-07-05 / TC-PAY-07-05 | Vé đã được quét trong trường hợp hoàn tiền tự nguyện | ADMIN refund | 409; không gửi lệnh tiền. |
 ## US-TKT-01 — Phát hành vé mua
 
 Là Hệ thống, tôi cần phát hành vé mua để đáp ứng BO-02 (xem BRD). Conversation: Nếu hold hợp lệ và payment COMPLETED, chuyển RESERVED→ISSUED, ký QR, reserved giảm/issued tăng tương ứng, thông báo; một lần logic; cancellation/later refund không phát hành.
@@ -458,9 +477,10 @@ Là Buyer, tôi cần gửi lại vé để đáp ứng BO-02 (xem BRD). Convers
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-TKT-04-01 / TC-TKT-04-01 | A là owner issued ticket | resend | 202; yêu cầu email tới holderEmail cũ. |
-| AC-TKT-04-02 / TC-TKT-04-02 | B không owner hoặc vé VOID | resend | 404 hoặc409; không gửi. |
+| AC-TKT-04-02 / TC-TKT-04-02 | Buyer B không sở hữu vé | resend | 404; không gửi. |
 | AC-TKT-04-03 / TC-TKT-04-03 | Lần thứ6 trong60s/IP | resend | 429; không sinh request email mới. |
 | AC-TKT-04-04 / TC-TKT-04-04 | ADMIN được authorize; vé ISSUED và eligible; holderEmail đã persisted | request resend không truyền destination tùy ý | 202; tạo async delivery request duy nhất theo policy/rate limit tới persisted holderEmail. |
+| AC-TKT-04-05 / TC-TKT-04-05 | Owner yêu cầu gửi lại vé đã VOID | resend | 409; không gửi. |
 ## US-TKT-05 — Chuyển nhượng vé
 
 Là Buyer, tôi cần chuyển nhượng vé để đáp ứng BO-03 (xem BRD). Conversation: Chỉ owner; PD-06; verify không ACCEPTED, không refund unresolved; atomically old TRANSFERRED/new ISSUED; cùng reservation, transferCount+1, quota unchanged; response không QR mới.
@@ -478,8 +498,9 @@ Là Organizer/Admin, tôi cần vô hiệu hóa vé để đáp ứng BO-03 (xem
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-TKT-06-01 / TC-TKT-06-01 | ISSUED, đúng organizer, reason gian lận | VOID | vé VOID, old QR reject, không đổi collected/refunded money. |
-| AC-TKT-06-02 / TC-TKT-06-02 | Organizer B hoặc ticket RESERVED/TRANSFERRED | void | 404 hoặc409; không đổi. |
+| AC-TKT-06-02 / TC-TKT-06-02 | Organizer B vô hiệu vé thuộc event của Organizer A | void | 404; không đổi. |
 | AC-TKT-06-03 / TC-TKT-06-03 | Vé VNPay chưa refund confirmed | manual REFUNDED | 409; không ghi tiền đã hoàn; nếu confirmed dùng PAY-07. |
+| AC-TKT-06-04 / TC-TKT-06-04 | Chủ event vô hiệu vé đang RESERVED hoặc TRANSFERRED | void | 409; không đổi. |
 
 ## US-TKT-07 — Xem vé sự kiện
 
@@ -541,8 +562,14 @@ Là Staff, tôi cần xác thực vé online để đáp ứng BO-03 (xem BRD). 
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-CHK-04-01 / TC-CHK-04-01 | Device active A, QR issued event A, server time trong window | scan | 200 ACCEPTED, entryNo1, audit. |
-| AC-CHK-04-02 / TC-CHK-04-02 | QR bị sửa, sai event, revoked ticket, invalid key (test riêng) | scan | INVALID_SIGNATURE/WRONG_EVENT/TICKET_VOIDED/DEVICE_NOT_FOUND, không ACCEPTED. |
-| AC-CHK-04-03 / TC-CHK-04-03 | now=validFrom hoặc validUntil; event CANCELLED hoặc DRAFT/COMPLETED | scan từng case | đầu có thể ACCEPTED nếu đủ điều kiện; cuối EXPIRED_WINDOW; canceled EVENT_CANCELLED; draft/closed EVENT_NOT_ACTIVE. |
+| AC-CHK-04-02 / TC-CHK-04-02 | QR bị sửa nội dung hoặc chữ ký | scan | INVALID_SIGNATURE; không ACCEPTED. |
+| AC-CHK-04-03 / TC-CHK-04-03 | Giờ server đúng bằng validFrom, vé đủ điều kiện | scan | ACCEPTED. |
+| AC-CHK-04-04 / TC-CHK-04-04 | QR hợp lệ của event khác phạm vi thiết bị | scan | WRONG_EVENT; không ACCEPTED. |
+| AC-CHK-04-05 / TC-CHK-04-05 | Vé đã bị VOID | scan | TICKET_VOIDED; không ACCEPTED. |
+| AC-CHK-04-06 / TC-CHK-04-06 | X-Device-Key không tồn tại | scan | DEVICE_NOT_FOUND; không ACCEPTED. |
+| AC-CHK-04-07 / TC-CHK-04-07 | Giờ server đúng bằng validUntil | scan | EXPIRED_WINDOW; không ACCEPTED. |
+| AC-CHK-04-08 / TC-CHK-04-08 | Event đã CANCELLED | scan | EVENT_CANCELLED; không ACCEPTED. |
+| AC-CHK-04-09 / TC-CHK-04-09 | Event đang DRAFT hoặc đã COMPLETED | scan | EVENT_NOT_ACTIVE; không ACCEPTED. |
 
 ## US-CHK-05 — Chống vượt lượt vào
 
@@ -605,8 +632,10 @@ Là Organizer/Admin, tôi cần tạo và xem coupon để đáp ứng BO-08 (xe
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-CPN-01-01 / TC-CPN-01-01 | A tạo PERCENT10 code SALE, max1 | create/list | coupon active, redeemed0; list A có code. |
-| AC-CPN-01-02 / TC-CPN-01-02 | Code trùng event hoặc PERCENT101 hoặc type B | create riêng | 409 hoặc400; không tạo. |
+| AC-CPN-01-02 / TC-CPN-01-02 | Code đã tồn tại trong cùng event | create coupon | 409; không tạo. |
 | AC-CPN-01-03 / TC-CPN-01-03 | Cùng code ở hai event khác nhau | create mỗi event | được phép, không dùng coupon event A cho B. |
+| AC-CPN-01-04 / TC-CPN-01-04 | Coupon PERCENT có value=101 | create coupon | 400; không tạo. |
+| AC-CPN-01-05 / TC-CPN-01-05 | ticketTypeId thuộc event khác | create coupon | 404; không tạo. |
 
 ## US-CPN-02 — Bật/tắt coupon
 
@@ -638,8 +667,9 @@ Là Buyer, tôi cần tham gia waitlist để đáp ứng BO-08 (xem BRD). Conve
 | --- | --- | --- | --- |
 | AC-WLT-01-01 / TC-WLT-01-01 | Quota0, verified buyer quantity1 | join | WAITING, quota không đổi. |
 | AC-WLT-01-02 / TC-WLT-01-02 | Đã có live entry same type hoặc có đủ quota không bị ưu tiên | join | 409; không tạo thêm. |
-| AC-WLT-01-03 / TC-WLT-01-03 | Owner đã có5 live entries hoặc quantity×bundle>10 | join | 409 nếu live cap5; 400 nếu physical quantity>10; không thêm. |
+| AC-WLT-01-03 / TC-WLT-01-03 | Owner đã có 5 entry đang sống | join | 409; không thêm. |
 | AC-WLT-01-04 / TC-WLT-01-04 | Account ACTIVE nhưng email chưa verified | join waitlist | 403; không tạo entry, hold hoặc thay đổi thứ tự waitlist. |
+| AC-WLT-01-05 / TC-WLT-01-05 | quantity×bundle lớn hơn 10 | join | 400; không thêm. |
 ## US-WLT-02 — Xem và rời waitlist
 
 Là Buyer, tôi cần xem và rời waitlist để đáp ứng BO-08 (xem BRD). Conversation: Owner có thể cancel entry WAITING thành CANCELLED mà không tạo hoặc release reservation không tồn tại. OFFERED chỉ decline khi không có payment protected; PENDING/COMPLETED không release hold. CONVERTED không cancel qua waitlist endpoint và trả 409. Wrong owner trả 404.
@@ -721,8 +751,9 @@ Là Organizer/Admin, tôi cần theo dõi check-in để đáp ứng BO-05 (xem 
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-RPT-03-01 / TC-RPT-03-01 | Vé multi2 có2 ACCEPTED,1 DUPLICATE | stats/timeline | acceptedCount2, duplicate1, totalIssued1. |
-| AC-RPT-03-02 / TC-RPT-03-02 | Bucket0/1441 hoặc B truy cập A | GET | 400 hoặc404, không dữ liệu. |
+| AC-RPT-03-02 / TC-RPT-03-02 | bucket=0 hoặc bucket=1441 | GET timeline | 400; không trả dữ liệu. |
 | AC-RPT-03-03 / TC-RPT-03-03 | Client timestamp tương lai hoặc sớm hơn server | record | timeline dùng min; không ảnh hưởng accepted priority; eventId không xác minh không gán vào event dashboard. |
+| AC-RPT-03-04 / TC-RPT-03-04 | Organizer B đọc dashboard event của Organizer A | GET stats hoặc timeline | 404; không trả dữ liệu. |
 
 ## US-RPT-04 — Ghi nhận lượt xem
 
@@ -731,8 +762,9 @@ Là Guest/Buyer, tôi cần ghi nhận lượt xem để đáp ứng BO-05 (xem 
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-RPT-04-01 / TC-RPT-04-01 | Guest mở detail một lần viewId X | record | views tăng1. |
-| AC-RPT-04-02 / TC-RPT-04-02 | Event DRAFT hoặc invalid UUID | record | 404/400, không tăng. |
+| AC-RPT-04-02 / TC-RPT-04-02 | Event đang DRAFT | ghi nhận lượt xem | 404; bộ đếm không tăng. |
 | AC-RPT-04-03 / TC-RPT-04-03 | Retry X rồi reload Y | record | tăng tổng2 cho X,Y; analytics timeout vẫn xem/đặt vé được. |
+| AC-RPT-04-04 / TC-RPT-04-04 | eventId không đúng định dạng UUID | ghi nhận lượt xem | 400; bộ đếm không tăng. |
 
 ## US-RPT-05 — Phân tích theo khoảng ngày
 
@@ -741,5 +773,78 @@ Là Organizer/Admin, tôi cần phân tích theo khoảng ngày để đáp ứn
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-RPT-05-01 / TC-RPT-05-01 | Fixture views/payments 2 ngày, days7 Asia/Ho_Chi_Minh | analytics | 7 buckets, đúng ngày local, ngày trống0, tiền đúng. |
-| AC-RPT-05-02 / TC-RPT-05-02 | B đọc A hoặc days8/timezone invalid | GET | 404/400; không leak. |
+| AC-RPT-05-02 / TC-RPT-05-02 | Organizer B đọc analytics event của Organizer A | GET | 404; không lộ dữ liệu. |
 | AC-RPT-05-03 / TC-RPT-05-03 | Payment at 17:30Z hôm trước tức 00:30+07 hôm sau | analytics với UTC và +07 zone | bucket đúng timezone; sum toàn khoảng theo fixture. |
+| AC-RPT-05-04 / TC-RPT-05-04 | days=8 hoặc timezone không hợp lệ | GET | 400; không trả dữ liệu. |
+
+## US-AUD-01 — Tra cứu nhật ký kiểm toán tập trung
+
+Là ADMIN, tôi cần tra cứu nhật ký kiểm toán tập trung để đáp ứng BO-06 (xem BRD).
+
+| AC / TC | Given | When | Then |
+| --- | --- | --- | --- |
+| AC-AUD-01-01 / TC-AUD-01-01 | ADMIN ACTIVE; khoảng from-to 7 ngày có bản ghi | GET events | 200; items, nextCursor và asOf với completeness=NOT_ASSERTED. |
+| AC-AUD-01-02 / TC-AUD-01-02 | Người gọi là USER hoặc ORGANIZER | GET events | 403; không trả bản ghi; lần từ chối được ghi lại. |
+| AC-AUD-01-03 / TC-AUD-01-03 | Không có mỏ neo và khoảng thời gian thiếu hoặc dài hơn 31 ngày | GET events | 400 RANGE_REQUIRED. |
+| AC-AUD-01-04 / TC-AUD-01-04 | limit=201 | GET events | 400 INVALID_LIMIT. |
+
+## US-AUD-02 — Xem chi tiết và dòng thời gian kiểm toán
+
+Là ADMIN, tôi cần xem chi tiết và dòng thời gian kiểm toán để đáp ứng BO-06 (xem BRD).
+
+| AC / TC | Given | When | Then |
+| --- | --- | --- | --- |
+| AC-AUD-02-01 / TC-AUD-02-01 | ADMIN xem chi tiết một bản ghi tồn tại | GET event detail | 200; before/after đã che; có một bản ghi đọc kiểm toán. |
+| AC-AUD-02-02 / TC-AUD-02-02 | eventId hợp lệ nhưng không tồn tại | GET event detail | 404 EVENT_NOT_FOUND. |
+| AC-AUD-02-03 / TC-AUD-02-03 | Không lưu được bản ghi đọc kiểm toán | GET event detail | 503 SELF_AUDIT_UNAVAILABLE; không trả dữ liệu. |
+
+## US-AUD-03 — Xuất nhật ký kiểm toán
+
+Là ADMIN, tôi cần xuất nhật ký kiểm toán để đáp ứng BO-06 (xem BRD).
+
+| AC / TC | Given | When | Then |
+| --- | --- | --- | --- |
+| AC-AUD-03-01 / TC-AUD-03-01 | Bộ lọc trả dưới 10.000 dòng | export csv | 200; tệp đính kèm, header số dòng và SHA-256; có bản ghi AUDIT_EXPORT_CREATED. |
+| AC-AUD-03-02 / TC-AUD-03-02 | Bộ lọc trả hơn 10.000 dòng | export | 422 EXPORT_TOO_LARGE; không có tệp. |
+| AC-AUD-03-03 / TC-AUD-03-03 | Cùng ADMIN đang có một lượt xuất chạy | export lần hai | 409 EXPORT_ALREADY_RUNNING. |
+| AC-AUD-03-04 / TC-AUD-03-04 | format không phải csv hoặc ndjson | export | 400 INVALID_FORMAT. |
+
+## US-AUD-04 — Theo dõi đối soát và ghi nhận xem xét sai lệch
+
+Là ADMIN, tôi cần theo dõi đối soát và ghi nhận xem xét sai lệch để đáp ứng BO-06 (xem BRD).
+
+| AC / TC | Given | When | Then |
+| --- | --- | --- | --- |
+| AC-AUD-04-01 / TC-AUD-04-01 | Mục sai lệch đang mở | ADMIN ghi INVESTIGATING với lý do hợp lệ | 201; thêm một bản ghi xem xét; mục không đổi. |
+| AC-AUD-04-02 / TC-AUD-04-02 | Lý do ngắn hơn 10 ký tự | ghi xem xét | 400 INVALID_JUSTIFICATION. |
+| AC-AUD-04-03 / TC-AUD-04-03 | Mục đã được đối soát đóng | ghi xem xét | 409 ITEM_ALREADY_CLOSED. |
+
+## US-AUD-05 — Phát lại bản ghi kiểm toán bị thiếu
+
+Là ADMIN, tôi cần phát lại bản ghi kiểm toán bị thiếu để đáp ứng BO-06 (xem BRD).
+
+| AC / TC | Given | When | Then |
+| --- | --- | --- | --- |
+| AC-AUD-05-01 / TC-AUD-05-01 | Bản ghi được đối soát đánh dấu thiếu | replay | 200; bản ghi vào kho tập trung; dữ liệu nghiệp vụ không đổi. |
+| AC-AUD-05-02 / TC-AUD-05-02 | Danh sách hơn 1000 ID | replay | 422 REPLAY_TOO_LARGE. |
+| AC-AUD-05-03 / TC-AUD-05-03 | Đang có một lượt replay | replay | 409 REPLAY_ALREADY_RUNNING. |
+
+## US-CHK-10 — Xem lịch sử lượt quét
+
+Là Organizer/Admin, Staff, tôi cần xem lịch sử lượt quét để đáp ứng BO-06 (xem BRD).
+
+| AC / TC | Given | When | Then |
+| --- | --- | --- | --- |
+| AC-CHK-10-01 / TC-CHK-10-01 | Chủ event có các lượt quét | xem lịch sử với outcome=DUPLICATE | 200; chỉ các lượt DUPLICATE của event đó, có phân trang. |
+| AC-CHK-10-02 / TC-CHK-10-02 | Organizer B đọc lịch sử event của Organizer A | GET records | 404; không lộ dữ liệu. |
+| AC-CHK-10-03 / TC-CHK-10-03 | Thiết bị đã thu hồi | GET device records | 401 DEVICE_NOT_AUTHORIZED. |
+
+## US-NTF-03 — Theo dõi trạng thái gửi thông báo
+
+Là Organizer/Admin, tôi cần theo dõi trạng thái gửi thông báo để đáp ứng BO-02 (xem BRD).
+
+| AC / TC | Given | When | Then |
+| --- | --- | --- | --- |
+| AC-NTF-03-01 / TC-NTF-03-01 | Event có thông báo ở nhiều trạng thái | lọc status=FAILED | 200; chỉ mục FAILED, người nhận đã che. |
+| AC-NTF-03-02 / TC-NTF-03-02 | Organizer B đọc event của Organizer A | GET | 404; không lộ dữ liệu. |
+| AC-NTF-03-03 / TC-NTF-03-03 | size=101 hoặc status không hợp lệ | GET | 400; không trả dữ liệu. |

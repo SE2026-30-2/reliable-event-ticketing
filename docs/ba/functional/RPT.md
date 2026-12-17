@@ -1,6 +1,6 @@
 # FSD — Reporting & Analytics
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -90,8 +90,9 @@
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-RPT-03-01 / TC-RPT-03-01 | Vé multi2 có2 ACCEPTED,1 DUPLICATE | stats/timeline | acceptedCount2, duplicate1, totalIssued1. |
-| AC-RPT-03-02 / TC-RPT-03-02 | Bucket0/1441 hoặc B truy cập A | GET | 400 hoặc404, không dữ liệu. |
+| AC-RPT-03-02 / TC-RPT-03-02 | bucket=0 hoặc bucket=1441 | GET timeline | 400; không trả dữ liệu. |
 | AC-RPT-03-03 / TC-RPT-03-03 | Client timestamp tương lai hoặc sớm hơn server | record | timeline dùng min; không ảnh hưởng accepted priority; eventId không xác minh không gán vào event dashboard. |
+| AC-RPT-03-04 / TC-RPT-03-04 | Organizer B đọc dashboard event của Organizer A | GET stats hoặc timeline | 404; không trả dữ liệu. |
 
 ### Cross-layer acceptance obligations
 - **BE**: Thực thi target behavior và policy ở server; xác minh identity/ownership/state, không tin dữ liệu tự khai.
@@ -122,8 +123,9 @@
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-RPT-04-01 / TC-RPT-04-01 | Guest mở detail một lần viewId X | record | views tăng1. |
-| AC-RPT-04-02 / TC-RPT-04-02 | Event DRAFT hoặc invalid UUID | record | 404/400, không tăng. |
+| AC-RPT-04-02 / TC-RPT-04-02 | Event đang DRAFT | ghi nhận lượt xem | 404; bộ đếm không tăng. |
 | AC-RPT-04-03 / TC-RPT-04-03 | Retry X rồi reload Y | record | tăng tổng2 cho X,Y; analytics timeout vẫn xem/đặt vé được. |
+| AC-RPT-04-04 / TC-RPT-04-04 | eventId không đúng định dạng UUID | ghi nhận lượt xem | 400; bộ đếm không tăng. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.
@@ -155,8 +157,9 @@
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-RPT-05-01 / TC-RPT-05-01 | Fixture views/payments 2 ngày, days7 Asia/Ho_Chi_Minh | analytics | 7 buckets, đúng ngày local, ngày trống0, tiền đúng. |
-| AC-RPT-05-02 / TC-RPT-05-02 | B đọc A hoặc days8/timezone invalid | GET | 404/400; không leak. |
+| AC-RPT-05-02 / TC-RPT-05-02 | Organizer B đọc analytics event của Organizer A | GET | 404; không lộ dữ liệu. |
 | AC-RPT-05-03 / TC-RPT-05-03 | Payment at 17:30Z hôm trước tức 00:30+07 hôm sau | analytics với UTC và +07 zone | bucket đúng timezone; sum toàn khoảng theo fixture. |
+| AC-RPT-05-04 / TC-RPT-05-04 | days=8 hoặc timezone không hợp lệ | GET | 400; không trả dữ liệu. |
 
 ### Cross-layer acceptance obligations
 - **BE**: Thực thi target behavior và policy ở server; xác minh identity/ownership/state, không tin dữ liệu tự khai.

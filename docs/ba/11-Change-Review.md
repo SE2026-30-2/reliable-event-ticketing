@@ -1,6 +1,6 @@
 # BA-11 — Requirements change management and risk register
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 ## Decision governance
 18 policy decisions are closed for this course baseline by delegated BA. CR-IDN-001 and CR-IDN-002 are approved for BA v2.1.1 under the user's controlled-change authorization; implementation, stakeholder acceptance and UAT remain unverified. Future changes use the CR process; do not reinterpret requirements to match defective implementation. New external obligations/production financial or legal policies remain out of scope and require the responsible person.
@@ -31,6 +31,36 @@ availability is no longer a blocker for Web-first implementation or acceptance. 
 not supersede or renumber BA v2.1.1 requirement IDs and does not change `requirements_sha256`.
 Only Markdown file hashes change for the scope documentation; the canonical requirements hash
 remains unchanged unless canonical `requirements.json` is amended under a separate CR.
+
+## CR-BA-001
+
+**Trạng thái: DECIDED_FOR_COURSE_SCOPE · 18/12/2026 · yêu cầu của Owner "làm lại phần BA cho chuyên nghiệp".**
+
+| Mục | Nội dung |
+| --- | --- |
+| Vấn đề | Tính năng đã xây nhưng không có yêu cầu: kiểm toán tập trung, lịch sử lượt quét, trạng thái gửi thông báo. |
+| Thay đổi | Thêm FR-AUD-01..05, FR-CHK-10, FR-NTF-03; BRule-031..033; UC-13; SCR-25..27; UAT-28..30. |
+| Nguồn | Dựng lại từ mã (origin RECONSTRUCTED_FROM_AS_BUILT_CODE). Mô tả hành vi đang có, TL cần xác nhận đó là hành vi mong muốn. |
+| Ảnh hưởng | Không đổi mã, API hay cơ sở dữ liệu. |
+
+## CR-BA-002
+
+**DECIDED_FOR_COURSE_SCOPE · 18/12/2026.** Tách 24 AC gộp nhiều trường hợp thành 57 AC có một kết quả mong đợi. AC gốc giữ ID và nhận trường hợp đầu; các trường hợp còn lại nhận ID nối tiếp. Cùng đợt: viết lại BRD, use case, stakeholder; tách sổ trạng thái triển khai; đổi 16-Stakeholders thành 16-Stakeholders.
+
+## CR-SCOPE-002
+
+**PROPOSED — chưa duyệt.** Bản phát hành chỉ dùng thanh toán MOCK/FREE. Nguồn: [decision register Batch-13](../design/batch-13/coordination/decision-register.md); Owner chọn hướng này, TL chưa quyết D-01..D-14.
+
+| Nếu duyệt | Ảnh hưởng |
+| --- | --- |
+| FR-PAY-04, FR-PAY-05, FR-PAY-07 | Chuyển DEFERRED cho phát hành; giữ mã và yêu cầu |
+| NFR-03, CT-09, CT-15, UAT-12 phần VNPay | Không tính vào cổng phát hành |
+| Giao diện | Chỉ hiện phương thức theo capabilities |
+
+Chưa duyệt thì các mục trên vẫn trong phạm vi và ghi BLOCKED nếu thiếu sandbox.
+
+## Ảnh hưởng của CR-SCOPE-001 lên cổng phát hành
+Cột lớp MOBILE trong catalog được giữ để truy vết nhưng không tính vào phát hành Web. UAT-18 và phần Android/iOS của NFR-06, CT-05 là DEFERRED, không ghi PASS.
 
 ## Change request template
 CR-ID; date; requester; current requirement/version; problem/evidence; proposed change; affected policy/FR/AC/NFR; impact on DB/API/BE/Web/Mobile/test; alternatives; business risk and migration; BA decision + authority; implementation PR; verification evidence; new version. Maintain stable IDs, mark superseded rather than silently renumbering; regenerate projections and validate.

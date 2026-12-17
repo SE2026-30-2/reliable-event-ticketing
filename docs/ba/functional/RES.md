@@ -1,6 +1,6 @@
 # FSD — Reservation
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -161,9 +161,10 @@
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-RES-05-01 / TC-RES-05-01 | Hold RESERVED chưa pay, coupon used | cancel | CANCELLED, quota/coupon release đúng1. |
-| AC-RES-05-02 / TC-RES-05-02 | Hold PENDING/COMPLETED hoặc owner khác | cancel | 409/404, không giải phóng. |
+| AC-RES-05-02 / TC-RES-05-02 | Hold đang PENDING hoặc COMPLETED, người gọi là owner | cancel | 409; không giải phóng. |
 | AC-RES-05-03 / TC-RES-05-03 | Create payment và cancel cùng hold | barrier | nếu payment thắng giữ hold; nếu cancel thắng không tạo payment; không mất tiền/quota. |
 | AC-RES-05-04 / TC-RES-05-04 | Owner ACTIVE chưa verified có hold eligible chưa có payment | cancel hold | CANCELLED; release quota/coupon exactly once; email verification does not block resolving this eligible existing hold. |
+| AC-RES-05-05 / TC-RES-05-05 | Người gọi không phải owner của hold | cancel | 404; không giải phóng và không lộ hold. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.

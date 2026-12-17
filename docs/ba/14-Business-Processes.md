@@ -1,6 +1,6 @@
 # BA-14 — Business process maps
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 These are Mermaid swimlane-like flowcharts (BPMN-inspired), not executable BPMN 2.0 XML. Gateways express business decisions. For precise guards, see decision/state tables.
 
@@ -115,3 +115,23 @@ Reconcile eligible pending payments every 60 seconds → create durable alert at
 
 ## BP-10 — Offline authority preparation
 Authorized Organizer/ADMIN designates one event device while online → provision identity/key/cache → use PROVISIONAL only on that device during network loss → sync by UUID → server adjudicates. A replacement stays online-only until the previous authority safely ends or documented controlled procedure establishes cessation.
+
+## BP-11 — Điều tra kiểm toán
+```mermaid
+flowchart TD
+ subgraph Admin
+ A[Nhận khiếu nại] --> B[Tra cứu theo thời gian / đối tượng]
+ F[Kết luận và xuất bằng chứng]
+ end
+ subgraph AuditService
+ B --> C{Là ADMIN hiện hành?}
+ C -->|Không| D[403 và ghi lần từ chối]
+ C -->|Có| E[Trả danh sách / dòng thời gian]
+ E --> G{Đối soát báo thiếu bản ghi?}
+ G -->|Có| H[Ghi yêu cầu rồi phát lại]
+ H --> E
+ G -->|Xung đột| I[Ghi xem xét, không sửa dữ liệu]
+ I --> F
+ G -->|Không| F
+ end
+```

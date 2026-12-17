@@ -1,6 +1,6 @@
 # FSD — Notification
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -65,3 +65,28 @@
 - **WEB**: Hiển thị action đúng quyền/trạng thái, input validation, loading/empty/error, không lặp thao tác; AC quan sát được.
 - **MOBILE**: Cùng behavior Web/API; native offline/storage/camera/payment/share phải kiểm tra thật nếu áp dụng.
 - **QA**: Thực thi các TC liên kết, lưu build SHA, fixture, actual, oracle và bằng chứng; chưa chạy.
+
+## FEAT-NTF-03 — Theo dõi trạng thái gửi thông báo
+
+| Thuộc tính | Đặc tả |
+| --- | --- |
+| Requirement / Story | FR-NTF-03 / US-NTF-03 |
+| Actor / outcome | Organizer/Admin / BO-02 |
+| Priority / origin | Should / RECONSTRUCTED_FROM_AS_BUILT_CODE |
+| Precondition | Chủ event hoặc ADMIN |
+| Input | eventId, status, type, page, size |
+| Target behavior | Chủ event hoặc ADMIN xem trạng thái gửi (PENDING, SENT, FAILED, UNKNOWN, SKIPPED) theo loại thông báo; size 1..100. Địa chỉ người nhận được che; không trả nội dung lỗi hay payload. SENT chỉ nghĩa là nhà cung cấp mail đã nhận, không khẳng định đã vào hộp thư. |
+| Success postcondition | 200; trạng thái gửi với người nhận đã che. |
+| Failure guarantee | 400/404; không lộ dữ liệu. |
+| Interface audit lead | GET /api/manage/events/{eventId}/notifications |
+| Policy IDs | PD-15, PD-17 |
+| Applicable layers | DB, BE, API, WEB, QA |
+| Source candidate | [NotificationStatusController.java](../../../backend/ticketing-platform/src/main/java/com/ticketing/notification/web/NotificationStatusController.java) |
+| Implementation / verification | Xem [sổ trạng thái](../29-Implementation-Status.md) |
+
+### Acceptance scenarios
+| AC / TC | Given | When | Then |
+| --- | --- | --- | --- |
+| AC-NTF-03-01 / TC-NTF-03-01 | Event có thông báo ở nhiều trạng thái | lọc status=FAILED | 200; chỉ mục FAILED, người nhận đã che. |
+| AC-NTF-03-02 / TC-NTF-03-02 | Organizer B đọc event của Organizer A | GET | 404; không lộ dữ liệu. |
+| AC-NTF-03-03 / TC-NTF-03-03 | size=101 hoặc status không hợp lệ | GET | 400; không trả dữ liệu. |

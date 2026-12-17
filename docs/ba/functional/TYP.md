@@ -1,6 +1,6 @@
 # FSD — Ticket Type & Inventory
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -58,8 +58,9 @@
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-TYP-02-01 / TC-TYP-02-01 | Type bundle2, giá10001 cents, quantity2 | quote | ticketCount4, gross20002; quota và coupon count không đổi. |
-| AC-TYP-02-02 / TC-TYP-02-02 | Coupon hết hạn hoặc quantity0 | quote | 400; không tiêu quota. |
+| AC-TYP-02-02 / TC-TYP-02-02 | Coupon đã hết hạn | quote | 400; không tiêu quota. |
 | AC-TYP-02-03 / TC-TYP-02-03 | Giá/coupon đổi giữa quote và reserve | reserve sau đó | giá được tính lại theo chính sách tại reserve; UI hiển thị tổng mới trước thanh toán. |
+| AC-TYP-02-04 / TC-TYP-02-04 | quantity=0 | quote | 400; không tiêu quota. |
 
 ### Cross-layer acceptance obligations
 - **BE**: Thực thi target behavior và policy ở server; xác minh identity/ownership/state, không tin dữ liệu tự khai.

@@ -4,12 +4,12 @@
   "hash_policy": "Read UTF-8 text preserving BOM, then replace CRLF pairs with LF before UTF-8 encoding and hashing. Preserve all other characters and trailing newlines.",
   "checks": [
     {
-      "check": "70 unique FR and Feature IDs",
+      "check": "77 unique FR and Feature IDs",
       "status": "PASS",
       "details": ""
     },
     {
-      "check": "16 domains",
+      "check": "17 domains",
       "status": "PASS",
       "details": ""
     },
@@ -84,12 +84,12 @@
       "details": ""
     },
     {
-      "check": "30 unique business rules",
+      "check": "33 unique business rules",
       "status": "PASS",
       "details": ""
     },
     {
-      "check": "420 exact FR/layer skeleton rows, all UNKNOWN",
+      "check": "462 exact FR/layer skeleton rows, all UNKNOWN",
       "status": "PASS",
       "details": ""
     },
@@ -104,14 +104,19 @@
       "details": ""
     },
     {
+      "check": "Implementation status register covers every FR with existing evidence",
+      "status": "PASS",
+      "details": ""
+    },
+    {
       "check": "Local Markdown links resolve",
       "status": "PASS",
       "details": ""
     },
     {
       "check": "Gap JSON Schema validation",
-      "status": "PASS",
-      "details": "Template validates against the checked-in JSON Schema."
+      "status": "SKIPPED",
+      "details": "jsonschema package is unavailable (ModuleNotFoundError)."
     },
     {
       "check": "Manifest counts match canonical",
@@ -136,11 +141,11 @@
   ],
   "passed": 26,
   "failed": 0,
-  "skipped": 0,
-  "total": 26,
+  "skipped": 1,
+  "total": 27,
   "schema_validation": {
-    "status": "PASS",
-    "details": "Template validates against the checked-in JSON Schema."
+    "status": "SKIPPED",
+    "details": "jsonschema package is unavailable (ModuleNotFoundError)."
   },
-  "result": "PASS"
+  "result": "PASS_WITH_SKIPS"
 }

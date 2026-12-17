@@ -1,5 +1,5 @@
 {
-  "version": "2.1.1",
+  "version": "2.2",
   "rules": [
     {
       "id": "BRule-001",
@@ -180,6 +180,24 @@
       "rule": "Server validation is mandatory and precedes prohibited mutations. Password length is 8..128 Unicode code points without trim/case conversion/normalization; fullName is trimmed then validated at 1..120 code points; email retains normalized <=254 contract. Web/Mobile mirror password code-point counting. Owner/price are server-owned.",
       "policies": "PD-18",
       "trace": "FR-RES-01,FR-PAY-01"
+    },
+    {
+      "id": "BRule-031",
+      "rule": "Đọc nhạy cảm, xuất và replay kiểm toán phải được ghi nhận trước khi thực hiện; không ghi được thì từ chối.",
+      "policies": "PD-13,PD-15",
+      "trace": "FR-AUD-02,FR-AUD-03,FR-AUD-05"
+    },
+    {
+      "id": "BRule-032",
+      "rule": "Không cắt bớt im lặng kết quả xuất kiểm toán; kết quả tra cứu không khẳng định đã đầy đủ.",
+      "policies": "PD-15",
+      "trace": "FR-AUD-01,FR-AUD-03"
+    },
+    {
+      "id": "BRule-033",
+      "rule": "Bằng chứng kiểm toán chỉ được thêm; xem xét sai lệch không sửa, đóng hay xóa dữ liệu; replay không lặp lại nghiệp vụ.",
+      "policies": "PD-13",
+      "trace": "FR-AUD-04,FR-AUD-05"
     }
   ]
 }

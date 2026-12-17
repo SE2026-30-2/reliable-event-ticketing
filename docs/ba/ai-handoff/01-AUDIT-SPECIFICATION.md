@@ -1,9 +1,9 @@
 # Codex handoff — Requirements-driven audit specification
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 ## Goal and non-goals
-Perform a read-only system gap audit of the actual current repository against the decided BA v2.1.1.1. Audit DB migrations/schema, BE services/security/event/transactions, REST API DTO/validation/errors, Web screens and integration, Mobile routes/native/offline, test/CI evidence, external provider dependencies. Do not edit production code, migrations, dependencies, BA or tests during phase A; do not run real payments or destructive commands. Follow repo AGENTS.md and CONTRIBUTING.md. No attempt to influence grading. Audit findings may be written in a separate output directory only if requested; preserve source and local changes.
+Perform a read-only system gap audit of the actual current repository against the decided BA v2.2.0. Audit DB migrations/schema, BE services/security/event/transactions, REST API DTO/validation/errors, Web screens and integration, Mobile routes/native/offline, test/CI evidence, external provider dependencies. Do not edit production code, migrations, dependencies, BA or tests during phase A; do not run real payments or destructive commands. Follow repo AGENTS.md and CONTRIBUTING.md. No attempt to influence grading. Audit findings may be written in a separate output directory only if requested; preserve source and local changes.
 
 ## Inputs / precedence
 1. `docs/ba/00-Baseline-Control.md`, `20-Policy-Decisions.md`, `requirements.json` (canonical).
@@ -38,4 +38,4 @@ Aggregate feature COMPLETE_VERIFIED only if every applicable layer and all AC ha
 4. Coupon/waitlist/guest, notification, reports/analytics; Web/Mobile parity and validation.
 5. Cross-cutting NFR, error semantics, logs, data retention and CI/test evidence.
 
-Prioritize monetary/inventory/authorization/check-in defects P0; classify P1 missing main workflows; P2 enhancements/UX but all 70 FR still in release. When a code path violates BA, report the difference, not rewrite BA to fit code. No code changes until audit results and implementation plan are accepted by user.
+Prioritize monetary/inventory/authorization/check-in defects P0; classify P1 missing main workflows; P2 enhancements/UX but all 77 FR still in release (MOBILE layer deferred, CR-SCOPE-001). When a code path violates BA, report the difference, not rewrite BA to fit code. No code changes until audit results and implementation plan are accepted by user.

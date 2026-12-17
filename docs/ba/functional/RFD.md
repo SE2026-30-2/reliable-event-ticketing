@@ -1,6 +1,6 @@
 # FSD — Refund
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -26,8 +26,10 @@
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-PAY-07-01 / TC-PAY-07-01 | COMPLETED VNPay, unused, trước start>=24h | ADMIN refund, provider confirmed full | payment REFUNDED, vé sống REFUNDED, report refunded đúng amount. |
-| AC-PAY-07-02 / TC-PAY-07-02 | USER/ORGANIZER hoặc payment MOCK/FREE hoặc đã scan trong voluntary case | refund | 403 hoặc 409; không gửi lệnh tiền. |
+| AC-PAY-07-02 / TC-PAY-07-02 | Người gọi là USER hoặc ORGANIZER | refund | 403; không gửi lệnh tiền. |
 | AC-PAY-07-03 / TC-PAY-07-03 | Provider timeout rồi retry trước20s và sau20s | refund/query | không gửi refund thứ hai; chưa confirmed không REFUNDED; confirmed một lần cập nhật. |
+| AC-PAY-07-04 / TC-PAY-07-04 | Payment có provider MOCK hoặc FREE | ADMIN refund | 409; không gửi lệnh tiền. |
+| AC-PAY-07-05 / TC-PAY-07-05 | Vé đã được quét trong trường hợp hoàn tiền tự nguyện | ADMIN refund | 409; không gửi lệnh tiền. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.

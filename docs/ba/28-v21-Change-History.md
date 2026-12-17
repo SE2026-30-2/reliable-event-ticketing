@@ -85,3 +85,9 @@ are DEFERRED. The original canonical BA v2.1.1 requirement IDs and their
 acceptance scenarios remain unchanged. Android/iOS device availability is not
 a blocker for the Web-first release. No canonical requirements file or
 `requirements_sha256` value is changed by this scope-only CR.
+
+## BA v2.2.0 — 18/12/2026
+- CR-BA-001: thêm 7 FR từ tính năng đã xây, 3 business rule, UC-13, 3 màn hình, 3 UAT.
+- CR-BA-002: tách 24 AC gộp (thêm 33 AC con); viết lại BRD, use case, stakeholder; thêm sổ trạng thái triển khai.
+- Ghi nhận CR-SCOPE-002 ở trạng thái đề xuất.
+- Tổng: 77 FR, 333 AC, 33 business rule, 13 use case, 27 màn hình, 30 UAT.

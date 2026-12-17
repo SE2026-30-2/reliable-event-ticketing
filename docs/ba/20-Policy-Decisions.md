@@ -1,6 +1,6 @@
 # BA-20 — Decision log: normative business policy
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 Tất cả 18 quyết định dưới đây có hiệu lực đối với phạm vi đồ án theo ủy quyền. Không ghi nhận người duyệt ngoài thực tế. Quy tắc mới là yêu cầu mục tiêu, có thể chưa có code.
 

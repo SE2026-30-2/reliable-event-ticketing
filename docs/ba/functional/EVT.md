@@ -1,6 +1,6 @@
 # FSD — Event Management
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 Đặc tả dưới đây là hành vi mục tiêu. Existing interface là điểm audit; route mới được đánh dấu proposed. Không phải yêu cầu phải tạo màn hình hoặc bảng DB mới cho mọi FR.
 
@@ -27,7 +27,8 @@
 | --- | --- | --- | --- |
 | AC-EVT-01-01 / TC-EVT-01-01 | Organizer A nhập dữ liệu hợp lệ status DRAFT | tạo | 201; owner=A; công chúng không xem được. |
 | AC-EVT-01-02 / TC-EVT-01-02 | startsAt ở quá khứ hoặc endsAt<=startsAt | tạo | 400; không tạo event. |
-| AC-EVT-01-03 / TC-EVT-01-03 | USER thường gửi ownerEmail hoặc role giả | tạo | 403; Organizer gửi owner khác vẫn không đổi ownership. |
+| AC-EVT-01-03 / TC-EVT-01-03 | USER thường gửi ownerEmail hoặc role giả | tạo event | 403; không tạo event. |
+| AC-EVT-01-04 / TC-EVT-01-04 | Organizer gửi ownerEmail của người khác | tạo event | Ownership lấy từ danh tính đã xác thực, không đổi theo ownerEmail trong request. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.
@@ -93,7 +94,8 @@
 | --- | --- | --- | --- |
 | AC-EVT-03-01 / TC-EVT-03-01 | DRAFT và PUBLISHED chưa kết thúc của A | A hủy từng event | CANCELLED; không còn mua mới, event ẩn công khai. |
 | AC-EVT-03-02 / TC-EVT-03-02 | B hủy event A | PATCH | 404; không đổi state. |
-| AC-EVT-03-03 / TC-EVT-03-03 | Hủy lặp hoặc cố publish event đã hủy | retry/hành động | retry không sinh nghĩa vụ trùng; publish 409; không đánh dấu REFUNDED hàng loạt. |
+| AC-EVT-03-03 / TC-EVT-03-03 | Event đã CANCELLED | hủy lại | Retry không sinh nghĩa vụ trùng và không đánh dấu REFUNDED hàng loạt. |
+| AC-EVT-03-04 / TC-EVT-03-04 | Event đã CANCELLED | publish | 409; không mở bán lại. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.
@@ -188,8 +190,9 @@
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-EVT-06-01 / TC-EVT-06-01 | A sửa tên event có lịch bán | PATCH name | tên mới, lịch/owner/ticket data giữ nguyên. |
-| AC-EVT-06-02 / TC-EVT-06-02 | B sửa A hoặc endsAt<=startsAt | PATCH | 404/400; không sửa. |
+| AC-EVT-06-02 / TC-EVT-06-02 | Organizer B sửa event của Organizer A | PATCH | 404; không sửa. |
 | AC-EVT-06-03 / TC-EVT-06-03 | Event đã có reservation | sửa startsAt/endsAt | 409; name/description vẫn sửa được khi event chưa hủy/kết thúc. |
+| AC-EVT-06-04 / TC-EVT-06-04 | Chủ event gửi endsAt<=startsAt | PATCH | 400; không sửa. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.
@@ -222,7 +225,10 @@
 | --- | --- | --- | --- |
 | AC-EVT-07-01 / TC-EVT-07-01 | Lịch từ10:00 đến12:00, event end15:00 | save và reserve lúc10:00 | lịch lưu, reserve được nếu đủ điều kiện. |
 | AC-EVT-07-02 / TC-EVT-07-02 | Chỉ một mốc hoặc close<=open hoặc sau event end | save | 400; lịch cũ giữ nguyên. |
-| AC-EVT-07-03 / TC-EVT-07-03 | Reserve 09:59,10:00,12:00; sửa lịch sau hold | request | 409/eligible/409; hold cũ tiếp tục pay trong TTL. |
+| AC-EVT-07-03 / TC-EVT-07-03 | Lịch mở bán [10:00,12:00) và giờ server là 09:59 | reserve | 409; không giữ chỗ. |
+| AC-EVT-07-04 / TC-EVT-07-04 | Lịch mở bán [10:00,12:00) và giờ server đúng 10:00 | reserve | Được giữ chỗ nếu các điều kiện khác đạt. |
+| AC-EVT-07-05 / TC-EVT-07-05 | Lịch mở bán [10:00,12:00) và giờ server đúng 12:00 | reserve | 409; không giữ chỗ. |
+| AC-EVT-07-06 / TC-EVT-07-06 | Đã có hold còn TTL, organizer sửa lịch mở bán sau đó | thanh toán hold | Hold cũ tiếp tục thanh toán được trong TTL. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.
@@ -287,8 +293,11 @@
 | AC / TC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-EVT-09-01 / TC-EVT-09-01 | Organizer chọn PNG 1MiB hợp lệ | upload rồi save event | ảnh hiển thị, URL trả và persisted. |
-| AC-EVT-09-02 / TC-EVT-09-02 | File .png nhưng executable hoặc 5MiB+1 byte hoặc pixels>20M | upload | 400/413 theo contract; không attach. |
-| AC-EVT-09-03 / TC-EVT-09-03 | USER upload hoặc Organizer save URL javascript: | submit | 403/400; không đổi banner; form dữ liệu còn. |
+| AC-EVT-09-02 / TC-EVT-09-02 | File mang đuôi .png nhưng nội dung là executable | upload | 400; không gắn banner. |
+| AC-EVT-09-03 / TC-EVT-09-03 | USER không có quyền quản lý event | upload banner | 403; không đổi banner. |
+| AC-EVT-09-04 / TC-EVT-09-04 | File ảnh lớn hơn 5MiB 1 byte | upload | 413; không gắn banner. |
+| AC-EVT-09-05 / TC-EVT-09-05 | Ảnh có số điểm ảnh lớn hơn 20 triệu | upload | 400; không gắn banner. |
+| AC-EVT-09-06 / TC-EVT-09-06 | Organizer lưu bannerUrl dạng javascript: | submit | 400; không đổi banner; dữ liệu trên form còn nguyên. |
 
 ### Cross-layer acceptance obligations
 - **DB**: Bảo toàn postcondition và rollback/unique/invariant nêu ở AC; không bắt buộc tạo bảng mới.

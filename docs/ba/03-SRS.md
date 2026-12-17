@@ -1,6 +1,6 @@
 # BA-03 — Software Requirements Specification
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định nghiệp vụ do BA được người dùng ủy quyền; không phải phê duyệt khách hàng/giảng viên hay kết quả UAT. TO-BE là mục tiêu; AS-IS chỉ là bằng chứng.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 ## Authority
 [Decision log](20-Policy-Decisions.md) và [requirements.json](requirements.json) là nguồn chuẩn cùng phiên bản. FSD/AC/RTM sinh từ cùng record; nếu có mâu thuẫn, dừng yêu cầu bị ảnh hưởng và sửa baseline, không sửa code để che lỗi. Các chỉ tiêu là target, không phải test pass.
@@ -78,6 +78,13 @@
 | FR-RPT-03 | Organizer/Admin | Theo dõi check-in | Owner/Admin stats totalIssued hiện hợp lệ; acceptedCount là lượt, unique attendees khác metric; duplicate/deviceRejected/invalid distinct; timeline min(client,server), bucket UTC, sắp xếp tăng; UI localize; refresh 5s ở live view. | Should | PD-05, PD-15 |
 | FR-RPT-04 | Guest/Buyer | Ghi nhận lượt xem | Chỉ published chưa kết thúc; viewId dedup per event; không cần PII, không tính admin preview; reload tạo viewId mới; analytics lỗi không chặn UI/checkout. | Should | PD-14, PD-15 |
 | FR-RPT-05 | Organizer/Admin | Phân tích theo khoảng ngày | Owner/Admin; ngày địa phương gồm today và days−1 ngày trước, zero-fill, chronological; series views, sold paid tickets, collected/refunded per confirmation date; distinguish net and currency; failure riêng. | Should | PD-12, PD-14 |
+| FR-AUD-01 | ADMIN | Tra cứu nhật ký kiểm toán tập trung | Chỉ ADMIN được tra cứu. Truy vấn không có mỏ neo (resourceId, actorId hoặc correlationId) bắt buộc có from và to cách nhau tối đa 31 ngày. limit 1..200, mặc định 50; phân trang bằng cursor. Kết quả ghi rõ thời điểm truy vấn và không khẳng định dữ liệu đã đầy đủ. Lần truy cập bị từ chối vì thiếu quyền ADMIN được ghi lại. | Must | PD-13, PD-15 |
+| FR-AUD-02 | ADMIN | Xem chi tiết và dòng thời gian kiểm toán | ADMIN xem dòng thời gian theo tài nguyên, người thực hiện hoặc correlation. Xem chi tiết (gồm before/after đã che) và xem theo correlation là thao tác đọc nhạy cảm: hệ thống ghi nhận lượt đọc trước khi trả dữ liệu; nếu không ghi được thì từ chối. | Must | PD-13, PD-15 |
+| FR-AUD-03 | ADMIN | Xuất nhật ký kiểm toán | Xuất toàn bộ kết quả của bộ lọc, tối đa 10.000 dòng; vượt trần thì từ chối, không cắt bớt. Mỗi ADMIN chạy một lượt xuất tại một thời điểm. Tệp không chứa before/after/metadata; ô CSV được vô hiệu hóa công thức. Lượt xuất được ghi kiểm toán trước khi trả byte đầu tiên. | Should | PD-13, PD-15 |
+| FR-AUD-04 | ADMIN | Theo dõi đối soát và ghi nhận xem xét sai lệch | ADMIN xem lỗi nạp bản ghi, lượt đối soát và mục sai lệch. Xem xét một mục đang mở tạo bản ghi mới chỉ-thêm, nêu tên người xem xét và lý do 10..1000 ký tự; không sửa, đóng hay xóa mục, bản ghi kiểm toán hoặc bằng chứng nguồn. Chỉ đối soát hoặc replay mới đóng được mục. | Must | PD-13, PD-15 |
+| FR-AUD-05 | ADMIN | Phát lại bản ghi kiểm toán bị thiếu | Sao chép bản ghi kiểm toán còn thiếu từ nguồn vào kho tập trung qua đúng luồng nạp chuẩn; không thực hiện lại thao tác nghiệp vụ, không đụng mục xung đột hoặc mồ côi. Yêu cầu được ghi kiểm toán trước khi chạy; mỗi thời điểm chỉ một lượt; tối đa 1000 ID. | Should | PD-13, PD-15 |
+| FR-CHK-10 | Organizer/Admin, Staff | Xem lịch sử lượt quét | Chủ event hoặc ADMIN xem lịch sử lượt quét của event, lọc theo kết quả, thiết bị và thời gian; size tối đa 100. Thiết bị chỉ xem phạm vi và tối đa 50 lượt gần nhất của chính nó; khóa thiếu, sai hoặc đã thu hồi bị từ chối. Khóa thiết bị không bao giờ được trả lại. | Should | PD-13, PD-15 |
+| FR-NTF-03 | Organizer/Admin | Theo dõi trạng thái gửi thông báo | Chủ event hoặc ADMIN xem trạng thái gửi (PENDING, SENT, FAILED, UNKNOWN, SKIPPED) theo loại thông báo; size 1..100. Địa chỉ người nhận được che; không trả nội dung lỗi hay payload. SENT chỉ nghĩa là nhà cung cấp mail đã nhận, không khẳng định đã vào hộp thư. | Should | PD-15, PD-17 |
 
 ## Quality attribute scenarios
 | ID | Attribute | Source/stimulus | Environment | Response / measure | Test | Trace |

@@ -1,6 +1,6 @@
 # BA-10 — AI-assisted requirements engineering evidence
 
-**BA Baseline v2.1.1 — DECIDED_FOR_COURSE_SCOPE** · 09/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Implementation UNKNOWN; acceptance NOT_RUN.
+**BA Baseline v2.2.0 — DECIDED_FOR_COURSE_SCOPE** · 18/12/2026. Quyết định BA được ủy quyền, không phải xác nhận của khách hàng/giảng viên. Trạng thái triển khai theo dõi ở sổ BA-29.
 
 ## Ground → Generate → Challenge → Verify → Baseline
 Ground: Lecture 03 slides 9–24, especially slide16 quality, slide18 traceability, slide20 AI-assisted workflow, slide21 failure modes, slide24 handoff. Source commit cbb099ed650dd603fee5e03a798c63ebaff5377a; business flows, API docs, mobile parity, earlier BA v1.2 archive, previously inspected selected services. No external stakeholder interview claimed.
