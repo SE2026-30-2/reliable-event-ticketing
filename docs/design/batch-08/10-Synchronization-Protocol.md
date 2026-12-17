@@ -42,6 +42,7 @@ A new batch reuses the **same `batchId` only if it contains the identical item s
 | Event | Server | Client |
 |---|---|---|
 | Lost response | records committed | retry same ids => replay, no second ACCEPTED |
+| Online scan with a lost response, retried offline | the original request may have committed | preserve its device, idempotency key, QR payload and original scan time; sync replays the existing record |
 | Server 5xx before commit | none | retry |
 | Partial commit then crash | prefix committed | retry all; committed ones replay |
 | 409 on an item | no detail leaked | `PROTOCOL_CONFLICT`, operator action |

@@ -27,7 +27,7 @@ Tài liệu mô tả từng luồng từ góc nhìn người dùng và quy tắc
 1. ADMIN cấp role: `PATCH /api/user/admin/users/{id}/roles` với `["USER","ORGANIZER"]` (hoặc trang **Users** trong frontend). Người đó đăng nhập lại (hoặc làm mới phiên) để JWT mang role mới.
 2. `POST /api/event`. Người tạo trở thành **chủ sự kiện** (`organizer_id`). `startsAt` phải ở tương lai.
    - `status: "DRAFT"` giữ sự kiện ẩn: công chúng nhận 404, chỉ chủ và ADMIN thấy. Xuất bản bằng `PATCH /api/event/{id}` `{"status":"PUBLISHED"}`.
-   - `PUBLISHED → CANCELLED` dừng bán; không quay lại `DRAFT`. Sự kiện `CANCELLED` hoặc đã kết thúc không đặt chỗ được.
+   - `PUBLISHED → CANCELLED` dừng bán và soát vé mới. Gửi `status: "CANCELLED"` cùng `cancelReason` từ 1 đến 500 ký tự. Sự kiện đã hủy không thể xuất bản lại. Sự kiện đã kết thúc cũng dừng nhận đặt chỗ.
    - Hủy sự kiện **chỉ dừng bán**; vé đã phát hành và các khoản thanh toán vẫn xử lý riêng (void/hoàn tiền từng vé hoặc thanh toán).
 3. `POST /api/event/{eventId}/ticket-types`: `quota ≥ 1`; `validFrom/validUntil` là khung check-in được ký vào QR. Tùy chọn `maxEntries` (vé nhiều lượt vào, ví dụ vé 2 ngày = 2) và `bundleSize` (gói nhiều vé một giá, ví dụ nhóm 4 người). Muốn bán theo khung giờ (sáng/chiều) thì tạo nhiều loại vé có khung hiệu lực khác nhau.
 4. `POST /api/checkin/devices`: trả `apiKey` **một lần duy nhất**. Organizer bắt buộc gắn thiết bị với **một sự kiện của mình**; chỉ ADMIN được tạo thiết bị dùng cho mọi sự kiện.

@@ -516,17 +516,27 @@ class Batch08OfflineSyncIT extends AdmissionITSupport {
 
     @Test
     void aResponseLostAfterCommitIsRecoveredWithoutDuplicationAndTheRecordLinkIsScopedToTheSameDevice() throws Exception {
-        Scene s = scene(1);
+        Scene s = scene(2);
         String key = s.device().plaintextApiKey();
-        // the engine already committed this logical scan (the earlier response was lost); the sync of the same item must adopt that exact record
+        // The online request committed entry #1, but its response did not reach the scanner.
         UUID k = UUID.randomUUID();
-        var committed = submitCheckin.submitCheckin(new com.ticketing.checkin.application.port.SubmitCheckinCommand(key, s.ticket().getQrPayload(), k, AT));
-        assertThat(committed.getOutcome().name()).isEqualTo("ACCEPTED");
+        JsonNode committed = body(mvc.perform(post("/api/checkin").header("X-Device-Key", key).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("idempotencyKey", k.toString(), "qrPayload", s.ticket().getQrPayload(),
+                        "clientCheckinAt", AT.toString())))).andReturn(), 200);
+        assertThat(committed.get("outcome").asText()).isEqualTo("ACCEPTED");
+        assertThat(committed.get("entryNo").asInt()).isEqualTo(1);
         JsonNode r = body(sync(key, s, UUID.randomUUID(), false, List.of(itemAt(k, 1, "ADMISSION", "PROVISIONAL_ADMIT", s.ticket().getQrPayload(), AT))), 200);
         assertThat(r.get("items").get(0).get("outcome").asText()).isEqualTo("ACCEPTED");
+        assertThat(accepted(s.ticket().getTicketId())).isEqualTo(1);
         assertThat(count("SELECT count(*) FROM checkin_records WHERE idempotency_key = ?", k)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT checkin_record_id FROM offline_observations WHERE idempotency_key = ?", Long.class, k))
                 .isEqualTo(jdbc.queryForObject("SELECT id FROM checkin_records WHERE idempotency_key = ?", Long.class, k));
+        var nextVisit = submitCheckin.submitCheckin(new com.ticketing.checkin.application.port.SubmitCheckinCommand(
+                key, s.ticket().getQrPayload(), UUID.randomUUID(), AT.plusSeconds(10)));
+        assertThat(nextVisit.getOutcome().name()).isEqualTo("ACCEPTED");
+        assertThat(nextVisit.getEntryNo()).isEqualTo(2);
+        assertThat(accepted(s.ticket().getTicketId())).isEqualTo(2);
+
         // another device's record under the same key is never linked: identity conflict, nothing stored
         Scene other = scene(1);
         UUID k2 = UUID.randomUUID();

@@ -41,16 +41,44 @@ export function EventForm({
   const [salesStart, setSalesStart] = useState(event?.salesStartAt || "");
   const [salesEnd, setSalesEnd] = useState(event?.salesEndAt || "");
   const [status, setStatus] = useState(event?.status || "DRAFT");
+  const [cancelReason, setCancelReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
   const final = !!event && ["CANCELLED", "COMPLETED"].includes(event.status);
   const statuses = eventStatuses(event);
+  async function submitChange(change: () => Promise<unknown>) {
+    lock.current = true;
+    setBusy(true);
+    onBusyChange?.(true);
+    try {
+      await change();
+      onSaved();
+    } catch (error) {
+      setError(messageOf(error));
+    } finally {
+      lock.current = false;
+      setBusy(false);
+      onBusyChange?.(false);
+    }
+  }
+
   async function save() {
     if (lock.current || final || reading) return;
     setError("");
     if (!statuses.includes(status)) {
       setError("Không thể chuyển trạng thái sự kiện như đã chọn.");
+      return;
+    }
+    if (event && status === "CANCELLED") {
+      const reason = cancelReason.trim();
+      if (!reason || [...reason].length > 500) {
+        setError("Nhập lý do hủy từ 1 đến 500 ký tự.");
+        return;
+      }
+      await submitChange(() =>
+        patch(`/api/event/${event.eventId}`, { status, cancelReason: reason }),
+      );
       return;
     }
     const start = Date.parse(starts),
@@ -84,9 +112,6 @@ export function EventForm({
       setError(messageOf(error));
       return;
     }
-    lock.current = true;
-    setBusy(true);
-    onBusyChange?.(true);
     const body = {
       name: name.trim(),
       venue: venue.trim(),
@@ -99,7 +124,7 @@ export function EventForm({
       ...(event && !schedule.salesStartAt ? { clearSalesSchedule: true } : {}),
       status,
     };
-    try {
+    await submitChange(async () => {
       if (bannerAsset) {
         const uploaded = await post<{ url: string }>(
           "/api/manage/event-images",
@@ -113,14 +138,7 @@ export function EventForm({
       }
       if (event) await patch(`/api/event/${event.eventId}`, body);
       else await post("/api/event", body);
-      onSaved();
-    } catch (error) {
-      setError(messageOf(error));
-    } finally {
-      lock.current = false;
-      setBusy(false);
-      onBusyChange?.(false);
-    }
+    });
   }
   return (
     <Card
@@ -247,6 +265,15 @@ export function EventForm({
           disabled={busy || final || reading}
         />
       ))}
+      {event && status === "CANCELLED" && (
+        <Field
+          label="Lý do hủy"
+          value={cancelReason}
+          onChangeText={setCancelReason}
+          editable={!busy}
+          multiline
+        />
+      )}
       {event && status !== event.status ? (
         <ConfirmButton
           key={status}

@@ -89,7 +89,24 @@ function Workspace({ preview, eventId }) {
         {tab === 'reports' && <Reports api={api} event={event} report={report} />}
       </div>
       {modal === 'edit' && <EventForm event={event} preview={preview} api={api} changed={changed} close={() => setModal(null)} />}
-      {(modal === 'cancel' || modal === 'publish') && <Dialog title={modal === 'cancel' ? 'Hủy sự kiện?' : 'Xuất bản sự kiện?'} close={() => setModal(null)}><ActionForm submit={() => api.update(event.eventId, { status: modal === 'cancel' ? 'CANCELLED' : 'PUBLISHED' })} complete={() => changed(modal === 'cancel' ? 'Đã hủy sự kiện.' : 'Đã xuất bản sự kiện.')} label={modal === 'cancel' ? 'Xác nhận hủy sự kiện' : 'Xác nhận xuất bản'} danger={modal === 'cancel'} cancel={() => setModal(null)}><p><strong>{event.name}</strong></p><p>{modal === 'cancel' ? 'Sự kiện đã hủy không thể xuất bản lại. Bạn có chắc muốn tiếp tục?' : 'Sự kiện sẽ được hiển thị công khai để người dùng đặt vé.'}</p></ActionForm></Dialog>}
+      {(modal === 'cancel' || modal === 'publish') && <Dialog title={modal === 'cancel' ? 'Hủy sự kiện?' : 'Xuất bản sự kiện?'} close={() => setModal(null)}>
+        <ActionForm
+          submit={(values) => {
+            if (modal === 'publish') return api.update(event.eventId, { status: 'PUBLISHED' });
+            const cancelReason = requiredText(values.cancelReason, 'lý do hủy');
+            if ([...cancelReason].length > 500) throw new Error('Lý do hủy tối đa 500 ký tự.');
+            return api.update(event.eventId, { status: 'CANCELLED', cancelReason });
+          }}
+          complete={() => changed(modal === 'cancel' ? 'Đã hủy sự kiện.' : 'Đã xuất bản sự kiện.')}
+          label={modal === 'cancel' ? 'Xác nhận hủy sự kiện' : 'Xác nhận xuất bản'}
+          danger={modal === 'cancel'}
+          cancel={() => setModal(null)}
+        >
+          <p><strong>{event.name}</strong></p>
+          <p>{modal === 'cancel' ? 'Sự kiện đã hủy không thể xuất bản lại. Bạn có chắc muốn tiếp tục?' : 'Sự kiện sẽ được hiển thị công khai để người dùng đặt vé.'}</p>
+          {modal === 'cancel' && <Field label="Lý do hủy"><textarea name="cancelReason" rows={3} required /></Field>}
+        </ActionForm>
+      </Dialog>}
       </>}
     </div></div><Footer /></>;
 }
