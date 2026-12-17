@@ -5,7 +5,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 export const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..');
-export const EVIDENCE = path.join(repoRoot, 'output/system-audit/ba-v2.1/remediation/BATCH-03/evidence');
+export const EVIDENCE = path.join(repoRoot, 'docs/qa/ba-v2.1/remediation/BATCH-03/evidence');
 export const BANNERS = path.join(repoRoot, 'docs/design/batch-03/standard-dataset-v2/assets/banners');
 export const TEST_PREFIX = 'ZZ-E2E';
 

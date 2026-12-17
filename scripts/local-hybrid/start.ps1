@@ -137,5 +137,5 @@ if (-not $SkipWeb) {
     Start-Proc "web" "dev-server\.mjs" $fe "node" @((Join-Path $PSScriptRoot "dev-server.mjs"))
     if (-not (Wait-Http $WebOrigin 60)) { throw "Vite did not start; see $Logs\web.err.log" }
 }
-Write-Output "READY  web $WebOrigin | identity :$($LH.Ports.identity) | ticketing :$($LH.Ports.ticketing) | mail inbox: output\dev-mail (.eml)"
+Write-Output "READY  web $WebOrigin | identity :$($LH.Ports.identity) | ticketing :$($LH.Ports.ticketing) | mail inbox: .local\dev-mail (.eml)"
 Write-Output "next: .\scripts\local-hybrid\seed.ps1 -Mode apply"

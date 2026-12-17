@@ -29,7 +29,7 @@ F = [
   'Protection relies on the admin warning banner and filterable list; the scheduled alert/recheck AC-PAY-06-04/06 cannot fire while recovery is off.',
   'Accept as a documented release exception under CR-SCOPE-002, or add a read-only alert that does not call the provider', 'YES', 'D-06', 'B05/B14'),
  ('F-06', 'P2', 'H', 'governance', 'B05 acceptance conditions are not recorded as a separate Technical Lead decision',
-  'docs/design/batch-05/13-...md §10; docs/qa/batch-05/final-report-vi.md; no output/system-audit/ba-v2.1/remediation/BATCH-05/acceptance-record.md', 'ARTIFACT',
+  'docs/design/batch-05/13-...md §10; docs/qa/batch-05/final-report-vi.md; no docs/qa/ba-v2.1/remediation/BATCH-05/acceptance-record.md', 'ARTIFACT',
   'The 131-TC deferral and the recovery suspension are noted as user-message acceptance ("chua co van ban quyet dinh rieng cua Technical Lead"); B02-B04 have acceptance-record.md, B05 and B06 do not (B06: docs/design/batch-06/21-Acceptance-Record.md exists).',
   'TL signs the register in 12-Technical-Lead-Decision-Register.md (D-01)', 'YES', 'D-01', 'governance'),
  ('F-07', 'P2', 'H', 'qa-debt', '179 of 188 B05 test cases are not verified; 57 financial/security invariants have no per-TC evidence and 22 more are partial',

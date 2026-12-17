@@ -6,7 +6,7 @@ import { psql, stableAccount, uiLogin } from './helpers/batch02Live.mjs';
 // One representative Admin User List capture over the stable 120-account Standard Dataset (no temporary QA accounts).
 // Appends to the existing screenshot manifest/gallery instead of re-running the whole campaign. Opt-in: RUN_SCREENSHOTS=1.
 test.skip(process.env.RUN_LIVE_TESTS !== '1' || process.env.RUN_SCREENSHOTS !== '1', 'set RUN_LIVE_TESTS=1 RUN_SCREENSHOTS=1');
-const OUT = path.resolve(import.meta.dirname, '../../output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots');
+const OUT = path.resolve(import.meta.dirname, '../../docs/qa/ba-v2.1/remediation/BATCH-02/evidence/screenshots');
 
 test('SS02-09 stable: admin user list over exactly 120 accounts, "Tham gia" column visible', async ({ page }) => {
   expect(psql('identity', "SELECT count(*) FROM users")).toBe('120');

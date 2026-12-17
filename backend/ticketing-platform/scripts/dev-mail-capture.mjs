@@ -1,5 +1,5 @@
 // Local-development SMTP sink. Accepts any message on 127.0.0.1 and stores it as an .eml file
-// under output/dev-mail/ (git-ignored). It never relays anything, so no real email can be sent.
+// under .local/dev-mail/ (git-ignored). It never relays anything, so no real email can be sent.
 // Message bodies (which contain verification/reset links) are NEVER logged - only recipient + subject.
 //
 // Usage:  node backend/ticketing-platform/scripts/dev-mail-capture.mjs [port=2525]
@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const port = Number(process.argv[2] ?? process.env.DEV_MAIL_PORT ?? 2525);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
-const outDir = path.join(root, "output", "dev-mail");
+const outDir = path.join(root, ".local", "dev-mail");
 fs.mkdirSync(outDir, { recursive: true });
 let seq = 0;
 

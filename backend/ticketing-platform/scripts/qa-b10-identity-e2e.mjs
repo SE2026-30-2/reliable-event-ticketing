@@ -9,7 +9,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const IDENTITY = process.env.QA_IDENTITY ?? "http://localhost:58087";
-const MAIL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../output/dev-mail");
+const MAIL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../.local/dev-mail");
 for (const u of [IDENTITY]) {
   const port = Number(new URL(u).port);
   if ([5173, 5174, 8086, 8087, 8091, 9092].includes(port) || port < 58000) throw new Error("refusing: not an isolated QA port");

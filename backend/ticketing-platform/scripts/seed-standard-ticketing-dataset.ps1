@@ -17,7 +17,7 @@ $OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
 $dsDir = Join-Path $repoRoot "docs\design\batch-03\standard-dataset-v2"
 $bannerDir = Join-Path $dsDir "assets\banners"
-$evidenceDir = Join-Path $repoRoot "output\system-audit\ba-v2.1\remediation\BATCH-03\evidence\dataset"
+$evidenceDir = Join-Path $repoRoot "docs\qa\ba-v2.1\remediation\BATCH-03\evidence\dataset"
 
 function Get-LocalSetting([string]$name) {
     $v = [Environment]::GetEnvironmentVariable($name)

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { repoRoot } from './batch03Live.mjs';
 
-export const EVIDENCE = path.join(repoRoot, 'output/system-audit/ba-v2.1/remediation/BATCH-04/evidence');
+export const EVIDENCE = path.join(repoRoot, 'docs/qa/ba-v2.1/remediation/BATCH-04/evidence');
 export const SHOTS = path.join(EVIDENCE, 'screenshots');
 export const VP = { desktop: { width: 1440, height: 900 }, tablet: { width: 768, height: 1024 }, mobile: { width: 390, height: 844 } };
 

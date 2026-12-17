@@ -102,7 +102,7 @@ $problems = @(Compare-DbToRoster $map)
 if ($Mode -eq "validate") {
     $total = (Invoke-IdentitySql "SELECT count(*) FROM users").Trim()
     $manifest.capturedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
-    $outputDir = Join-Path $repoRoot "output\standard-dataset"
+    $outputDir = Join-Path $repoRoot ".local\standard-dataset"
     New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
     $manifest | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 (Join-Path $outputDir "identity-manifest.json")
     Copy-Item (Join-Path $PSScriptRoot "standard-dataset-roster.json") (Join-Path $outputDir "roster.json") -Force

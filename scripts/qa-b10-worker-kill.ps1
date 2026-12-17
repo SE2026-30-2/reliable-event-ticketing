@@ -14,7 +14,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $qa = Join-Path $root "scripts\qa-b10-isolated.ps1"
 $stateDir = Join-Path $env:TEMP "qa-b10"; $hangLog = Join-Path $stateDir "smtp-hang.log"; Remove-Item $hangLog -ErrorAction SilentlyContinue
 $hangPort = 58526
-$mailDir = Join-Path $root "output\dev-mail"
+$mailDir = Join-Path $root ".local\dev-mail"
 $fail = 0
 function Check($name, $cond, $extra = "") { if ($cond) { Write-Output "PASS  $name $extra" } else { $script:fail++; Write-Output "FAIL  $name $extra" } }
 function Q($sql) { (docker exec qa-b10-pg-ticketing psql -U postgres -d ticketing_platform -Atc $sql).Trim() }

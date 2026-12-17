@@ -8,7 +8,7 @@ import { IDENTITY, api, apiLogin, waitForMail, newQaAccount, cleanupQaAccounts, 
 test.skip(process.env.RUN_LIVE_TESTS !== '1' || process.env.RUN_SCREENSHOTS !== '1', 'screenshot capture: set RUN_LIVE_TESTS=1 RUN_SCREENSHOTS=1');
 test.describe.configure({ mode: 'serial' });
 
-const OUT = path.resolve(import.meta.dirname, '../../output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots');
+const OUT = path.resolve(import.meta.dirname, '../../docs/qa/ba-v2.1/remediation/BATCH-02/evidence/screenshots');
 const VP = { desktop: { width: 1440, height: 900 }, tablet: { width: 768, height: 1024 }, mobile: { width: 375, height: 812 } };
 const manifest = []; const created = [];
 test.beforeAll(() => { fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true }); });

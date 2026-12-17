@@ -6,11 +6,11 @@
   Older JDK cacerts lack "Sectigo Public Server Authentication Root R46", the root of the chain used by
   sandbox.vnpayment.vn (ZeroSSL). This copies the JDK cacerts and adds that PUBLIC root, taken from the Windows
   certificate store and accepted only if its SHA-256 matches the pinned fingerprint. TLS verification is never disabled.
-  The output lives under output/local-runtime/ (git-ignored) and is never committed. It contains no secret.
+  The output lives under .local/runtime/ (git-ignored) and is never committed. It contains no secret.
   The store password is the JDK default "changeit" (public), matching start-local.ps1.
 #>
 param(
-    [string]$Output = (Join-Path (Resolve-Path (Join-Path $PSScriptRoot "..")).Path "output\local-runtime\ticketing-truststore.jks"),
+    [string]$Output = (Join-Path (Resolve-Path (Join-Path $PSScriptRoot "..")).Path ".local\runtime\ticketing-truststore.jks"),
     [string]$JavaHome = $(if ($env:JAVA_HOME) { $env:JAVA_HOME } else { "C:\Program Files\Java\jdk-21" }),
     [switch]$Force
 )

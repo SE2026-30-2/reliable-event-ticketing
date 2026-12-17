@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 export const IDENTITY = process.env.IDENTITY_URL || 'http://localhost:8087';
 export const TICKETING = process.env.TICKETING_URL || 'http://localhost:8091';
 const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..');
-const mailDir = path.join(repoRoot, 'output', 'dev-mail');
+const mailDir = path.join(repoRoot, '.local', 'dev-mail');
 
 export const seedPassword = (group) => {
   const value = process.env[`SEED_${group}_PASSWORD`];
@@ -15,7 +15,7 @@ export const seedPassword = (group) => {
   return value;
 };
 export const roster = () => JSON.parse(fs.readFileSync(path.join(repoRoot, 'backend/identity-service/scripts/standard-dataset-roster.json'), 'utf8'));
-export const fixtures = () => JSON.parse(fs.readFileSync(path.join(repoRoot, 'output/standard-dataset/ticketing-fixtures.json'), 'utf8'));
+export const fixtures = () => JSON.parse(fs.readFileSync(path.join(repoRoot, '.local/standard-dataset/ticketing-fixtures.json'), 'utf8'));
 export const credentialGroup = (roles) => (roles.includes('ADMIN') ? 'ADMIN' : roles.includes('ORGANIZER') ? 'ORGANIZER' : 'USER');
 export const stableAccount = (roleSet, status = 'ACTIVE', emailVerified = true) => {
   const a = roster().find((x) => x.roleSet === roleSet && x.status === status && x.emailVerified === emailVerified);

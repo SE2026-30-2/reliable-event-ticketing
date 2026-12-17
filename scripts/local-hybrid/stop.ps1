@@ -41,4 +41,4 @@ Do-Or-Say "remove ACLs on topic prefix $($LH.TopicPrefix) and group prefix $($LH
 # local state (outside the repository)
 if (-not $DryRun) { Remove-Item $StateDir -Recurse -Force; Write-Output "removed state $StateDir" }
 else { Write-Output "PLAN remove $StateDir" }
-Write-Output "not removed by design: .eml files in output\dev-mail (git-ignored), objects any seed uploaded to the shared object-storage bucket (none by default)"
+Write-Output "not removed by design: .eml files in .local\dev-mail (git-ignored), objects any seed uploaded to the shared object-storage bucket (none by default)"

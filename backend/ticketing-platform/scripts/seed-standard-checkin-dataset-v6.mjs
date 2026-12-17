@@ -8,7 +8,7 @@
 //   node backend/ticketing-platform/scripts/seed-standard-checkin-dataset-v6.mjs validate   # read-only: manifest vs live state
 //
 // Secrets: account passwords come from the git-ignored .env; the two demo device keys are written ONLY to
-// output/local-runtime/dataset-v6-demo-devices.private.json (git-ignored). The committed manifest holds ids and counts, no keys/QR.
+// .local/runtime/dataset-v6-demo-devices.private.json (git-ignored). The committed manifest holds ids and counts, no keys/QR.
 // Needs: identity :8087, ticketing :8091 (new BATCH-07 build), docker container postgres-ticketing-platform for read-only counts.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,7 +22,7 @@ if (!['dry-run', 'apply', 'validate'].includes(mode)) throw new Error('mode must
 const IDENTITY = process.env.IDENTITY_URL || 'http://localhost:8087', TICKETING = process.env.TICKETING_URL || 'http://localhost:8091';
 const evidence = path.join(root, 'docs', 'qa', 'batch-07', 'evidence', 'dataset');
 const manifestPath = path.join(evidence, 'seed-manifest-v6.json');
-const privatePath = path.join(root, 'output', 'local-runtime', 'dataset-v6-demo-devices.private.json');
+const privatePath = path.join(root, '.local', 'runtime', 'dataset-v6-demo-devices.private.json');
 const PROTECTED_PAYMENT = 'd6344a95-3f9e-476f-8191-be5268d0a915';
 
 const setting = (name) => {

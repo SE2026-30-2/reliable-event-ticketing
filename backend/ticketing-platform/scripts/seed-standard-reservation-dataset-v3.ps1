@@ -21,7 +21,7 @@ $ErrorActionPreference = "Stop"
 $OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
-$evidenceDir = Join-Path $repoRoot "output\system-audit\ba-v2.1\remediation\BATCH-04\evidence\dataset"
+$evidenceDir = Join-Path $repoRoot "docs\qa\ba-v2.1\remediation\BATCH-04\evidence\dataset"
 if (-not $ManifestPath) { $ManifestPath = Join-Path $evidenceDir "seed-manifest-v3.json" }
 $rosterPath = Join-Path $repoRoot "backend\identity-service\scripts\standard-dataset-roster.json"
 

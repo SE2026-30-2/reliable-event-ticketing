@@ -17,7 +17,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
-if (-not $ManifestPath) { $ManifestPath = Join-Path $repoRoot "output\system-audit\ba-v2.1\remediation\BATCH-04\evidence\dataset\demo-holds-manifest.json" }
+if (-not $ManifestPath) { $ManifestPath = Join-Path $repoRoot "docs\qa\ba-v2.1\remediation\BATCH-04\evidence\dataset\demo-holds-manifest.json" }
 $rosterPath = Join-Path $repoRoot "backend\identity-service\scripts\standard-dataset-roster.json"
 
 function Get-LocalSetting([string]$name) {

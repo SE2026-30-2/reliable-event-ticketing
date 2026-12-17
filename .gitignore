@@ -231,81 +231,78 @@ __pycache__/
 !gradle.lockfile
 
 # Local dev SMTP capture output (contains verification/reset links)
-output/dev-mail/
-output/local-runtime/
+# Local runtime files: captured mail, keys, logs, seed outputs
+/.local/
 
 # BATCH-02 sanitized QA evidence. '*.1' above matches the 'ba-v2.1' directory name, so re-include only the
 # BATCH-02 path chain and then allow-list file types. Anything else placed there (raw traces, logs, dumps,
 # mail captures, archives, unknown files) stays ignored by default.
-!/output/system-audit/ba-v2.1/
-/output/system-audit/ba-v2.1/*
-!/output/system-audit/ba-v2.1/remediation/
-/output/system-audit/ba-v2.1/remediation/*
-!/output/system-audit/ba-v2.1/remediation/BATCH-02/
-/output/system-audit/ba-v2.1/remediation/BATCH-02/*
-!/output/system-audit/ba-v2.1/remediation/BATCH-02/*.md
-!/output/system-audit/ba-v2.1/remediation/BATCH-02/*.json
-!/output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/
-/output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/*
-!/output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/*.csv
-!/output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/*.json
-!/output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/build_matrix.py
-!/output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/
-/output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/*
-!/output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/*.png
-!/output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/screenshot-manifest.json
-!/output/system-audit/ba-v2.1/remediation/BATCH-02/evidence/screenshots/index.html
-
-# Generated/environment-specific Standard Dataset runtime outputs (roster and seed tooling are tracked under backend/identity-service/scripts).
-/output/standard-dataset/
+!/docs/qa/ba-v2.1/
+/docs/qa/ba-v2.1/*
+!/docs/qa/ba-v2.1/remediation/
+/docs/qa/ba-v2.1/remediation/*
+!/docs/qa/ba-v2.1/remediation/BATCH-02/
+/docs/qa/ba-v2.1/remediation/BATCH-02/*
+!/docs/qa/ba-v2.1/remediation/BATCH-02/*.md
+!/docs/qa/ba-v2.1/remediation/BATCH-02/*.json
+!/docs/qa/ba-v2.1/remediation/BATCH-02/evidence/
+/docs/qa/ba-v2.1/remediation/BATCH-02/evidence/*
+!/docs/qa/ba-v2.1/remediation/BATCH-02/evidence/*.csv
+!/docs/qa/ba-v2.1/remediation/BATCH-02/evidence/*.json
+!/docs/qa/ba-v2.1/remediation/BATCH-02/evidence/build_matrix.py
+!/docs/qa/ba-v2.1/remediation/BATCH-02/evidence/screenshots/
+/docs/qa/ba-v2.1/remediation/BATCH-02/evidence/screenshots/*
+!/docs/qa/ba-v2.1/remediation/BATCH-02/evidence/screenshots/*.png
+!/docs/qa/ba-v2.1/remediation/BATCH-02/evidence/screenshots/screenshot-manifest.json
+!/docs/qa/ba-v2.1/remediation/BATCH-02/evidence/screenshots/index.html
 
 # BATCH-03 Standard Dataset v2.0: raw AI-generated source images (large) and the obsolete procedural placeholder set stay local; the curated 1600x900 banners in assets/banners/ are tracked.
 /docs/design/batch-03/standard-dataset-v2/assets/incoming/*.png
 /docs/design/batch-03/standard-dataset-v2/assets/banners-procedural-backup/
 
 # BATCH-03 sanitized QA evidence and approved tooling (narrow re-includes; no dumps, logs, traces, secrets or raw images).
-!/output/system-audit/ba-v2.1/remediation/BATCH-03/
-/output/system-audit/ba-v2.1/remediation/BATCH-03/*
-!/output/system-audit/ba-v2.1/remediation/BATCH-03/*.md
-!/output/system-audit/ba-v2.1/remediation/BATCH-03/progress.json
-!/output/system-audit/ba-v2.1/remediation/BATCH-03/tools/
-/output/system-audit/ba-v2.1/remediation/BATCH-03/tools/*
-!/output/system-audit/ba-v2.1/remediation/BATCH-03/tools/*.py
-!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/
-/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/*
-!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/*.json
-!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/*.md
-!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/*.csv
-!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/ba-integrity/
-!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/dataset/
-!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/migration/
-!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/preflight/
-!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/contention/
-!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/screenshots/
-/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/screenshots/*
-!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/screenshots/*.png
-!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/screenshots/screenshot-manifest.json
-!/output/system-audit/ba-v2.1/remediation/BATCH-03/evidence/screenshots/index.html
+!/docs/qa/ba-v2.1/remediation/BATCH-03/
+/docs/qa/ba-v2.1/remediation/BATCH-03/*
+!/docs/qa/ba-v2.1/remediation/BATCH-03/*.md
+!/docs/qa/ba-v2.1/remediation/BATCH-03/progress.json
+!/docs/qa/ba-v2.1/remediation/BATCH-03/tools/
+/docs/qa/ba-v2.1/remediation/BATCH-03/tools/*
+!/docs/qa/ba-v2.1/remediation/BATCH-03/tools/*.py
+!/docs/qa/ba-v2.1/remediation/BATCH-03/evidence/
+/docs/qa/ba-v2.1/remediation/BATCH-03/evidence/*
+!/docs/qa/ba-v2.1/remediation/BATCH-03/evidence/*.json
+!/docs/qa/ba-v2.1/remediation/BATCH-03/evidence/*.md
+!/docs/qa/ba-v2.1/remediation/BATCH-03/evidence/*.csv
+!/docs/qa/ba-v2.1/remediation/BATCH-03/evidence/ba-integrity/
+!/docs/qa/ba-v2.1/remediation/BATCH-03/evidence/dataset/
+!/docs/qa/ba-v2.1/remediation/BATCH-03/evidence/migration/
+!/docs/qa/ba-v2.1/remediation/BATCH-03/evidence/preflight/
+!/docs/qa/ba-v2.1/remediation/BATCH-03/evidence/contention/
+!/docs/qa/ba-v2.1/remediation/BATCH-03/evidence/screenshots/
+/docs/qa/ba-v2.1/remediation/BATCH-03/evidence/screenshots/*
+!/docs/qa/ba-v2.1/remediation/BATCH-03/evidence/screenshots/*.png
+!/docs/qa/ba-v2.1/remediation/BATCH-03/evidence/screenshots/screenshot-manifest.json
+!/docs/qa/ba-v2.1/remediation/BATCH-03/evidence/screenshots/index.html
 
 # BATCH-04 sanitized QA evidence and approved tooling (narrow re-includes; no dumps, logs, traces, secrets or raw images).
-!/output/system-audit/ba-v2.1/remediation/BATCH-04/
-/output/system-audit/ba-v2.1/remediation/BATCH-04/*
-!/output/system-audit/ba-v2.1/remediation/BATCH-04/*.md
-!/output/system-audit/ba-v2.1/remediation/BATCH-04/tools/
-/output/system-audit/ba-v2.1/remediation/BATCH-04/tools/*
-!/output/system-audit/ba-v2.1/remediation/BATCH-04/tools/*.py
-!/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/
-/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/*
-!/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/*.json
-!/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/*.txt
-!/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/dataset/
-/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/dataset/*
-!/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/dataset/*.json
-!/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/screenshots/
-/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/screenshots/*
-!/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/screenshots/*.png
-!/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/screenshots/screenshot-manifest.json
-!/output/system-audit/ba-v2.1/remediation/BATCH-04/evidence/screenshots/index.html
+!/docs/qa/ba-v2.1/remediation/BATCH-04/
+/docs/qa/ba-v2.1/remediation/BATCH-04/*
+!/docs/qa/ba-v2.1/remediation/BATCH-04/*.md
+!/docs/qa/ba-v2.1/remediation/BATCH-04/tools/
+/docs/qa/ba-v2.1/remediation/BATCH-04/tools/*
+!/docs/qa/ba-v2.1/remediation/BATCH-04/tools/*.py
+!/docs/qa/ba-v2.1/remediation/BATCH-04/evidence/
+/docs/qa/ba-v2.1/remediation/BATCH-04/evidence/*
+!/docs/qa/ba-v2.1/remediation/BATCH-04/evidence/*.json
+!/docs/qa/ba-v2.1/remediation/BATCH-04/evidence/*.txt
+!/docs/qa/ba-v2.1/remediation/BATCH-04/evidence/dataset/
+/docs/qa/ba-v2.1/remediation/BATCH-04/evidence/dataset/*
+!/docs/qa/ba-v2.1/remediation/BATCH-04/evidence/dataset/*.json
+!/docs/qa/ba-v2.1/remediation/BATCH-04/evidence/screenshots/
+/docs/qa/ba-v2.1/remediation/BATCH-04/evidence/screenshots/*
+!/docs/qa/ba-v2.1/remediation/BATCH-04/evidence/screenshots/*.png
+!/docs/qa/ba-v2.1/remediation/BATCH-04/evidence/screenshots/screenshot-manifest.json
+!/docs/qa/ba-v2.1/remediation/BATCH-04/evidence/screenshots/index.html
 
 # Machine-specific Development override (existing data volumes / local image tags); template is docker/dev/compose.local.example.yml
 docker/dev/compose.local.yml

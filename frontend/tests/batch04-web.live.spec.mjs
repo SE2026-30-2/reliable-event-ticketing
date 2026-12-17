@@ -11,7 +11,7 @@ import { mergeManifest } from './helpers/batch04Shots.mjs';
 test.skip(process.env.RUN_LIVE_TESTS !== '1', 'live tests: set RUN_LIVE_TESTS=1');
 test.describe.configure({ mode: 'serial' });
 
-const EVIDENCE = path.join(repoRoot, 'output/system-audit/ba-v2.1/remediation/BATCH-04/evidence');
+const EVIDENCE = path.join(repoRoot, 'docs/qa/ba-v2.1/remediation/BATCH-04/evidence');
 const SHOTS = path.join(EVIDENCE, 'screenshots');
 const VP = { desktop: { width: 1440, height: 900 }, tablet: { width: 768, height: 1024 }, mobile: { width: 390, height: 844 } };
 const TICKETING = process.env.TICKETING_URL || 'http://localhost:8091';

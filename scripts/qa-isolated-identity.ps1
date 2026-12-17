@@ -8,7 +8,7 @@
 param([Parameter(Mandatory)][ValidateSet("up","down")][string]$Action)
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$logs = Join-Path $root "output\local-runtime"; New-Item -ItemType Directory -Force $logs | Out-Null
+$logs = Join-Path $root ".local\runtime"; New-Item -ItemType Directory -Force $logs | Out-Null
 $container = "postgres-identity-service"; $db = "identity_qa_iso"; $port = 8097
 $cfg = @{}
 foreach ($line in Get-Content (Join-Path $root ".env")) { if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)=(.*)$') { $cfg[$Matches[1]] = $Matches[2].Trim() } }

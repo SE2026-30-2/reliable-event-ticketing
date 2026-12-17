@@ -9,11 +9,11 @@
 //   node backend/ticketing-platform/scripts/seed-offline-dataset-v7.mjs validate --web http://localhost:56173 --env <stack.env>
 //
 // SAFETY: it refuses a Development target (ports 5173, 8087, 8091, 5436, 5437) and applies nothing unless the target web port is >= 56000
-// (the qa-b08-live stack, scripts/qa-b08-live.ps1). Device keys are written ONLY to output/local-runtime/dataset-v7-demo-devices.private.json
+// (the qa-b08-live stack, scripts/qa-b08-live.ps1). Device keys are written ONLY to .local/runtime/dataset-v7-demo-devices.private.json
 // (git-ignored); the committed manifest holds ids and counts, never keys, tokens or QR payloads.
 //
 // "Pending observations" live on a scanner, not on the server: they are produced in a browser queue by the Offline Scanner Lab
-// (tools/scanner-lab/offline-lab.mjs pending). The server-side states (synchronised, conflicting, recovered-for-review, after-authority) are seeded here.
+// (scripts/scanner-lab/offline-lab.mjs pending). The server-side states (synchronised, conflicting, recovered-for-review, after-authority) are seeded here.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -36,7 +36,7 @@ const envFile = opt('env', path.join(process.env.TEMP || '/tmp', 'qa-b08', 'stac
 const envText = DEV ? '' : fs.readFileSync(envFile, 'utf8');
 const setting = (n) => envText.match(new RegExp(`^${n}=(.*)$`, 'm'))?.[1].trim() || '';
 const manifestPath = path.join(root, 'docs', 'qa', 'batch-08', 'evidence', 'dataset', DEV ? 'seed-manifest-v7-dev.json' : 'seed-manifest-v7.json');
-const privatePath = path.join(root, 'output', 'local-runtime', DEV ? 'dataset-v7-dev-devices.private.json' : 'dataset-v7-demo-devices.private.json');
+const privatePath = path.join(root, '.local', 'runtime', DEV ? 'dataset-v7-dev-devices.private.json' : 'dataset-v7-demo-devices.private.json');
 const TAG = 'DATASET-V7';
 
 async function http(route, { method = 'GET', token, key, body } = {}) {

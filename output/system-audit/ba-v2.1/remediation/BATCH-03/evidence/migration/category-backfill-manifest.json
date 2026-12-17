@@ -1,8 +1,0 @@
-{
-  "generatedAt": "2026-12-10T16:21:15Z",
-  "source": "preflight-report.json (read-only, main ticketing_platform)",
-  "rule": "V14 sets category = 'OTHER' only WHERE category IS NULL",
-  "affectedRowCount": 0,
-  "affected": [],
-  "note": "All 3 existing events already have a category (MUSIC, SPORTS, SEMINAR); V14 backfill changes no row. D-16 category corrections (2 events) are NOT part of V14 and are applied later through the authorized API with before/after recorded in the dataset evidence. Re-run the read-only preflight immediately before Stage B; if affectedRowCount changes, list exact event IDs and original values here before migrating."
-}

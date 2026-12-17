@@ -18,8 +18,8 @@ bs = [
       reopen_required='NO'),
  dict(batch='BATCH-02', scope='Identity: auth, current authority, lifecycle, audit (13 FR / 60 AC / 77 TC)', tag='batch-02-v1.0', tag_commit='e9d5445',
       recorded_status='ACCEPTED_WITH_DEFERRED_DEPENDENCIES', recorded_counts='TC 76 PASS + 1 DEFERRED; AC 59 PASS + 1 PARTIAL; FR 12 PASS + 1 PARTIAL (FR-PAY-09)',
-      verified_by_consolidation='tag annotation and output/system-audit/ba-v2.1/remediation/BATCH-02/acceptance-record.md agree; per-TC result file is under output/system-audit, not docs/qa',
-      evidence_location='output/system-audit/ba-v2.1/remediation/BATCH-02; docs/design/batch-02; docs/qa/batch-02',
+      verified_by_consolidation='tag annotation and docs/qa/ba-v2.1/remediation/BATCH-02/acceptance-record.md agree; per-TC result file is under output/system-audit, not docs/qa',
+      evidence_location='docs/qa/ba-v2.1/remediation/BATCH-02; docs/design/batch-02; docs/qa/batch-02',
       open_obligations='WP-08B / FR-PAY-09 remainder (B05 delivered the admin lookup but 13 FR-PAY-09 TCs have no per-TC evidence); distributed rate limiting -> B14; mobile deferred',
       reopen_required='NO (MOCK-only scope changes no B02 acceptance condition)'),
  dict(batch='BATCH-03', scope='Event and ticket type management, cancellation, RustFS banners (10 FR / 30 AC / 148 TC)', tag='batch-03-v1.0', tag_commit='a58dd33',
@@ -31,7 +31,7 @@ bs = [
  dict(batch='BATCH-04', scope='Reservation, inventory, holds, account lock, event gate (29 AC / 280 TC)', tag='batch-04-v1.0', tag_commit='d65ae7b',
       recorded_status='ACCEPTED_WITH_DEFERRED_DEPENDENCIES', recorded_counts='TC 278 PASS + 1 DEFERRED + 1 SUPERSEDED; AC 28 PASS + 1 PASS_WITH_DEFERRED_ASSERTION; 27 findings verified (7 with limitation)',
       verified_by_consolidation='ac-matrix.csv recomputed: 28 PASS + 1 PASS_WITH_DEFERRED_ASSERTION; tag annotation matches',
-      evidence_location='docs/qa/batch-04; output/system-audit/ba-v2.1/remediation/BATCH-04',
+      evidence_location='docs/qa/batch-04; docs/qa/ba-v2.1/remediation/BATCH-04',
       open_obligations='B05 handoff F04-22/F04-23/F04-26 and XB-16/XB-18 (B05 TCs SUP-IV-*, SUP-PR-* still without per-TC evidence); OSIV audit of new paths -> B12',
       reopen_required='NO'),
  dict(batch='BATCH-05', scope='Payment, reconciliation, financial safety (FR-PAY-01..10, 42 AC, 188 TC)', tag='batch-05-v1.0', tag_commit='d153b08',
@@ -214,7 +214,7 @@ at = [
  dict(item='Concurrency tests', origin='ORIGINAL_APP07', canonical_fr='FR-RES-02, CT-03', canonical_ac='AC-RES-02-*', owning_batch='BATCH-04/05/06', source='Batch04ConcurrencyMatrixIT, CanonicalConcurrencyIT, Batch06ClosureIT lock-order, PaymentRecoveryIT', execution_evidence='B04 278 PASS; B06 lock-order TC_CONC_LO_01; B05 SUP-RS/LK 14 TC without or with partial per-TC evidence', status='STRONG for reservation/ticket; payment races not per-TC evidenced', remaining_work='map SUP-RS-01..07, SUP-LK-01..05'),
  dict(item='Offline tests', origin='ORIGINAL_APP07', canonical_fr='FR-CHK-06/07', canonical_ac='see Offline queue', owning_batch='BATCH-08/16', source='none accepted', execution_evidence='none', status='NOT_STARTED (accepted scope)', remaining_work='B08 + B16'),
  dict(item='Clock-skew cases', origin='ORIGINAL_APP07', canonical_fr='no dedicated FR/AC in canonical BA (gap); related CT-11 exact validFrom/validUntil, V1 comment "defeats scanning-device clock skew"', canonical_ac='CT-11 only', owning_batch='BATCH-07/08/16', source='server-side validity from DB times; B07 design 01/17/22 mention skew', execution_evidence='none accepted', status='GAP: assignment requirement without canonical AC', remaining_work='propose TC set under FR-CHK-04/06 in B07/B08; execute in B16 (decision D-10)'),
- dict(item='Load test', origin='ORIGINAL_APP07', canonical_fr='NFR / CT-13 reference load (60 concurrent, p95<=2s)', canonical_ac='CT-13', owning_batch='BATCH-16', source='historical output/evidence/vt-048 (fake gateway, 60 tasks) only', execution_evidence='historical VT-048 not a release run', status='NOT_STARTED for release', remaining_work='B16 CT-13 run on final revision'),
+ dict(item='Load test', origin='ORIGINAL_APP07', canonical_fr='NFR / CT-13 reference load (60 concurrent, p95<=2s)', canonical_ac='CT-13', owning_batch='BATCH-16', source='historical docs/qa/vt-048 (fake gateway, 60 tasks) only', execution_evidence='historical VT-048 not a release run', status='NOT_STARTED for release', remaining_work='B16 CT-13 run on final revision'),
  dict(item='Expanded: wallet/coupon/bundle/waitlist/guest/transfer/CSV/analytics/mobile', origin='EXPANDED_PRODUCT', canonical_fr='FR-CPN, FR-WLT, FR-GST, FR-TKT-05, FR-RPT-02..05', canonical_ac='-', owning_batch='B04/B06/B09/B10/B11', source='various', execution_evidence='B04/B06 accepted for reservation/transfer', status='not on the critical path of APP-07', remaining_work='do not prioritize over original items'),
 ]
 wcsv('assignment-traceability.csv', at)

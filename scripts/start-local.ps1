@@ -4,12 +4,12 @@
  child processes via environment variables only; nothing is printed.
  Email safety: a local SMTP sink (dev-mail-capture.mjs) is always started first and the services are
  pointed at it, so no real email can be sent. Payment capabilities (MOCK / VNPay Sandbox) follow the .env switches.
- Usage: .\scripts\start-local.ps1 [-Services mail,identity,ticketing,web]   Logs: output\local-runtime\
+ Usage: .\scripts\start-local.ps1 [-Services mail,identity,ticketing,web]   Logs: .local\runtime\
 #>
 param([string[]]$Services = @("mail","identity","ticketing","web"))
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$logs = Join-Path $root "output\local-runtime"; New-Item -ItemType Directory -Force $logs | Out-Null
+$logs = Join-Path $root ".local\runtime"; New-Item -ItemType Directory -Force $logs | Out-Null
 
 $cfg = @{}
 foreach ($line in Get-Content (Join-Path $root ".env")) {
@@ -20,7 +20,7 @@ function Start-Svc($name, $workDir, $file, $argList, $envMap) {
     foreach ($k in $envMap.Keys) { [Environment]::SetEnvironmentVariable($k, $envMap[$k], "Process") }
     Start-Process -FilePath $file -ArgumentList $argList -WorkingDirectory $workDir -WindowStyle Hidden `
         -RedirectStandardOutput (Join-Path $logs "$name.log") -RedirectStandardError (Join-Path $logs "$name.err.log") | Out-Null
-    Write-Output "started $name (log: output\local-runtime\$name.log)"
+    Write-Output "started $name (log: .local\runtime\$name.log)"
 }
 $mail = @{ MAIL_HOST="127.0.0.1"; MAIL_PORT="2525"; MAIL_USERNAME=""; MAIL_PASSWORD=""; MAIL_SMTP_AUTH="false"; MAIL_STARTTLS="false"; MAIL_FROM="no-reply@reliableticket.local" }
 
@@ -54,7 +54,7 @@ if ($Services -contains "ticketing") {
         if ($cfg[$k]) { $e[$k] = $cfg[$k] }
     }
     # Optional dedicated JVM truststore (JDK cacerts + extra public CA roots, e.g. Sectigo R46 needed for sandbox.vnpayment.vn on older JDK builds). Public certificates only; the file is git-ignored.
-    $trust = (Join-Path $root "output\local-runtime\ticketing-truststore.jks") -replace '\\','/'
+    $trust = (Join-Path $root ".local\runtime\ticketing-truststore.jks") -replace '\\','/'
     $mvnArgs = "-B -ntp -q spring-boot:run"
     if (Test-Path $trust) { $mvnArgs += " `"-Dspring-boot.run.jvmArguments=-Djavax.net.ssl.trustStore=$trust -Djavax.net.ssl.trustStorePassword=changeit`"" }
     Start-Svc "ticketing" (Join-Path $root "backend\ticketing-platform") "cmd.exe" @("/c",".\mvnw.cmd $mvnArgs") $e
