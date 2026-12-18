@@ -94,8 +94,7 @@ jobs:
           docker compose --env-file .env.example build ticketing-platform
           docker compose --env-file .env.example build audit-service
           docker compose --env-file .env.example build frontend
-          docker compose --env-file .env.example build demo-seed
-          docker compose --env-file .env.example up -d --no-build --wait --wait-timeout 300
+          docker compose --env-file .env.example up -d --no-build --wait --wait-timeout 300 identity-service ticketing-platform audit-service frontend
 
       - name: Check service health and API endpoints
         run: |
