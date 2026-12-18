@@ -36,6 +36,7 @@ test('waitlist grouping treats expired offers as ended', () => {
 test('error text and helpers', () => {
   assert.match(apiErrorText({ response: { status: 409, data: { code: 'SELF_TRANSFER' } } }), /chính bạn/);
   assert.match(apiErrorText({ response: { status: 429 } }), /quá nhanh/);
+  assert.match(apiErrorText({ response: { status: 403, data: { message: 'x' } } }), /xác minh email/);
   assert.equal(apiErrorText({ response: { data: { message: 'x' } } }), 'x');
   assert.ok(isEmail('a@b.vn')); assert.ok(!isEmail('a@b'));
   assert.equal(shortId('9308cf9b-8c6c'), '9308CF9B');

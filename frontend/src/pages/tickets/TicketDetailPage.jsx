@@ -1,3 +1,4 @@
+import VerifyEmailGate from '../auth/VerifyEmailGate';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Alert, Badge, Button, EmptyState, ErrorState, Icon, PageHeader, Skeleton, formatDateTime } from '../../components/ui';
@@ -33,7 +34,8 @@ export default function TicketDetailPage() {
     const st = error?.response?.status;
     return (
       <div><PageHeader title="Chi tiết vé" breadcrumb={breadcrumb} />
-        {st === 404 || st === 403 ? <EmptyState icon="ticket" title="Không tìm thấy vé" description="Vé không tồn tại hoặc không thuộc tài khoản của bạn." action={<Button onClick={() => navigate('/me/tickets')}>Về vé của tôi</Button>} />
+        {st === 403 ? <VerifyEmailGate force action="xem vé và mã QR" onVerified={reload} />
+          : st === 404 ? <EmptyState icon="ticket" title="Không tìm thấy vé" description="Vé không tồn tại hoặc không thuộc tài khoản của bạn." action={<Button onClick={() => navigate('/me/tickets')}>Về vé của tôi</Button>} />
           : <ErrorState title="Không tải được vé" description={error.message} onRetry={reload} />}
       </div>
     );

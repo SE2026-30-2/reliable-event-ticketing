@@ -11,6 +11,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+// Class-level @Transactional (BATCH-14, same rule as BATCH-07): JDBC must share the request's connection. Open-in-view pins one per
+// request, so an adapter call outside a transaction takes a SECOND connection and 10 concurrent syncs exhaust the pool of 10 (30 s stall, then 500).
+@org.springframework.transaction.annotation.Transactional
 @Component
 @RequiredArgsConstructor
 public class OfflineSyncJdbcAdapter implements OfflineSyncPort {

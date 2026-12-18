@@ -4,6 +4,7 @@ import { Button, EmptyState, ErrorState, PageHeader, Pagination, Tabs } from '..
 import { ticketService } from '../../services/ticketService';
 import { isUpcoming, sortTickets } from './ticketModel';
 import useResource from './useResource';
+import VerifyEmailGate from '../auth/VerifyEmailGate';
 import { StaleNotice, TicketCardSkeletons, TicketListCard } from './shared';
 import useNow from './useNow';
 
@@ -51,7 +52,9 @@ export default function TicketsListPage() {
         breadcrumb={[{ label: 'Tài khoản', to: '/me' }, { label: 'Vé của tôi' }]} />
       <StaleNotice updatedAt={updatedAt} error={stale ? error : null} onRetry={reload} />
       {loading ? <TicketCardSkeletons />
-        : error && data == null ? <ErrorState title="Không tải được danh sách vé" description={error?.response?.status === 401 ? 'Phiên đăng nhập đã hết hạn.' : error.message} onRetry={reload} />
+        : error && data == null && error?.response?.status === 403
+          ? <VerifyEmailGate force action="xem vé và mã QR" onVerified={reload} />
+          : error && data == null ? <ErrorState title="Không tải được danh sách vé" description={error?.response?.status === 401 ? 'Phiên đăng nhập đã hết hạn.' : error.message} onRetry={reload} />
           : (
             <Tabs label="Lọc vé" value={tab} onChange={(id) => setView({ tab: id })}
               tabs={[{ id: 'upcoming', label: 'Sắp tới', count: groups.upcoming.length, panel }, { id: 'past', label: 'Đã qua / hết hiệu lực', count: groups.past.length, panel }]} />

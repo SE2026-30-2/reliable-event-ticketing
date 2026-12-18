@@ -96,10 +96,23 @@ public class TicketController {
         buyerCancelReservationUseCase.cancel(reservationId, AuthenticatedUser.email(jwt));
     }
 
+    /**
+     * Tickets are bound to an email address, so holding the account that happens to carry that address is not enough:
+     * whoever registers first with a guest's email (account pre-hijacking) must not receive the QR. Ownership by email is
+     * only honoured once Identity (current authority, not the token claim) says the address was verified. ADMIN is exempt
+     * because an ADMIN never receives another holder's QR; the flag matches the purchase rule (off for SMTP-less demos).
+     */
+    private void requireOwnershipProof(Jwt jwt, Authentication authentication) {
+        if (!AuthenticatedUser.isAdmin(authentication)) {
+            AuthenticatedUser.requireVerifiedEmail(jwt, authentication, requireVerifiedEmail);
+        }
+    }
+
     /** Owner or ADMIN only; anyone else gets the same 404 as for a ticket that does not exist. */
     @GetMapping("/api/ticket/{ticketId}")
     public TicketResponse getTicket(@PathVariable UUID ticketId, @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
         String requester = AuthenticatedUser.email(jwt);
+        requireOwnershipProof(jwt, authentication);
         var ticket = getTicketUseCase.getTicketVisibleTo(ticketId, requester, AuthenticatedUser.isAdmin(authentication));
         var availability = availabilityUseCase.availabilityOf(ticket);
         // The credential belongs to the owner; an ADMIN reading someone else's ticket sees its state, never its QR.
@@ -115,8 +128,9 @@ public class TicketController {
 
     /** The caller's own tickets, newest first (the sort is fixed server-side). */
     @GetMapping("/api/my/tickets")
-    public Page<TicketResponse> myTickets(@AuthenticationPrincipal Jwt jwt,
+    public Page<TicketResponse> myTickets(@AuthenticationPrincipal Jwt jwt, Authentication authentication,
                                           @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        requireOwnershipProof(jwt, authentication);
         var page = listMyTicketsUseCase.listMyTickets(AuthenticatedUser.email(jwt), pageable);
         var availability = availabilityUseCase.availabilityOf(page.getContent());
         // One query for every distinct event on this page (no per-ticket lookup); the tickets are the caller's own.
@@ -132,15 +146,19 @@ public class TicketController {
     @PostMapping("/api/ticket/{ticketId}/resend")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void resendTicket(@PathVariable UUID ticketId, @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
+        requireOwnershipProof(jwt, authentication);
         resendTicketUseCase.resendTicket(ticketId, AuthenticatedUser.email(jwt), AuthenticatedUser.isAdmin(authentication));
     }
 
     /** Owner only. The recipient gets a new ticket (new QR, emailed to them); this one stops working. */
     @PostMapping("/api/ticket/{ticketId}/transfer")
     public TransferTicketResponse transferTicket(@PathVariable UUID ticketId, @Valid @RequestBody TransferTicketRequest request,
-                                                 @AuthenticationPrincipal Jwt jwt) {
-        var created = refusals.around("TICKET_TRANSFERRED", "TICKET", ticketId, null, () -> transferTicketUseCase.transferTicket(new TransferTicketCommand(
-                ticketId, AuthenticatedUser.email(jwt), request.toEmail(), request.holderName())));
+                                                 @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
+        var created = refusals.around("TICKET_TRANSFERRED", "TICKET", ticketId, null, () -> {
+            requireOwnershipProof(jwt, authentication);
+            return transferTicketUseCase.transferTicket(new TransferTicketCommand(
+                ticketId, AuthenticatedUser.email(jwt), request.toEmail(), request.holderName()));
+        });
         return new TransferTicketResponse(ticketId, created.getTicketId(), created.getOwnerEmail());
     }
 

@@ -22,7 +22,7 @@ RUN --mount=type=cache,id=audit-service-maven,target=/root/.m2,sharing=locked \
 
 FROM eclipse-temurin:21-jre-alpine
 
-RUN apk add --no-cache curl && addgroup -S audit && adduser -S -G audit audit
+RUN apk upgrade --no-cache && apk add --no-cache curl && addgroup -S audit && adduser -S -G audit audit
 WORKDIR /app
 COPY --from=build /workspace/audit-service/target/*.jar app.jar
 USER audit

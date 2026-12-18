@@ -95,6 +95,7 @@ export const TRANSFER_ERRORS = {
 /** Server message first (it is authoritative); known `code` gives a clearer sentence. */
 export function apiErrorText(err, fallback = 'Có lỗi xảy ra. Vui lòng thử lại.') {
   const code = err?.response?.data?.code;
+  if (err?.response?.status === 403) return 'Cần xác minh email của tài khoản trước. Vào Hồ sơ để gửi lại email xác minh.';
   if (err?.response?.status === 429) return 'Bạn thao tác quá nhanh. Hãy chờ một lúc rồi thử lại.';
   if (!err?.response && (err?.code === 'ERR_NETWORK' || err?.message === 'Network Error')) return 'Không có kết nối mạng. Hãy thử lại khi đã có mạng.';
   return (code && TRANSFER_ERRORS[code]) || err?.response?.data?.message || err?.message || fallback;

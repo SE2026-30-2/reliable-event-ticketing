@@ -643,7 +643,8 @@ class CanonicalEventApiIT {
         Set<String> names = new HashSet<>();
         e.fieldNames().forEachRemaining(names::add);
         assertThat(names).containsExactlyInAnyOrder("eventId", "name", "venue", "startsAt", "endsAt", "status", "description",
-                "bannerUrl", "category", "salesStartAt", "salesEndAt", "createdAt", "cancelledAt", "cancelReason");
+                "bannerUrl", "category", "salesStartAt", "salesEndAt", "createdAt", "cancelledAt", "cancelReason",
+                "minPriceCents"); // BATCH-13 contract field (docs/api/ticketing-platform.md); organizer/cancel-actor stay excluded below
         assertThat(e.toString()).doesNotContain(A).doesNotContain("organizerId").doesNotContain("cancelledBy");
     }
 

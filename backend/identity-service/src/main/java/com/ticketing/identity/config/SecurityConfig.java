@@ -82,8 +82,10 @@ public class SecurityConfig {
             @Value("${security.rate-limit.auth-endpoints.max-requests:5}") int maxRequestsPerWindow,
             @Value("${security.rate-limit.auth-endpoints.window-seconds:60}") long windowSeconds,
             ObjectMapper objectMapper,
-            org.springframework.beans.factory.ObjectProvider<com.ticketing.identity.audit.IdentityRefusalAuditor> refusalAuditor) {
+            org.springframework.beans.factory.ObjectProvider<com.ticketing.identity.audit.IdentityRefusalAuditor> refusalAuditor,
+            @Value("${security.rate-limit.trusted-proxy-host:}") String trustedProxyHost) {
         RateLimitFilter filter = new RateLimitFilter(maxRequestsPerWindow, windowSeconds, objectMapper);
+        filter.trustProxy(new TrustedProxy(trustedProxyHost));
         filter.onLimited(route -> {
             var auditor = refusalAuditor.getIfAvailable();
             if (auditor != null) {

@@ -36,14 +36,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * RsaKeyProvider's own multi-instance caveat). A restart clears every counter, which only ever
  * makes the limit more permissive, never less.
  * <p>
- * Client IP comes from {@link HttpServletRequest#getRemoteAddr()}, i.e. whoever is directly
- * connected to this container - not an {@code X-Forwarded-For} header, since that header is
- * trivially spoofable by any caller unless a trusted reverse proxy is configured to strip/set it,
- * and no such proxy trust configuration exists anywhere in this project. In the docker-compose
- * deployment every request arrives from api-gateway's container IP, so this limiter's real
- * granularity there is "per upstream gateway", not "per end-user IP" - still enough to stop a
- * single runaway/malicious client loop, but not a distributed one spread across many real end-user
- * IPs. Tightening this further (honoring a trusted-proxy-set header) is a separate change.
+ * Client IP is {@link HttpServletRequest#getRemoteAddr()}, except that a configured {@link TrustedProxy} may name the real
+ * client. Without that configuration it is whoever is directly
+ * connected, so every browser behind NGINX would share one bucket.
  */
 public class RateLimitFilter extends OncePerRequestFilter {
 
@@ -58,6 +53,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final Clock clock;
     private final ConcurrentHashMap<String, Window> windows = new ConcurrentHashMap<>();
     private volatile java.util.function.Consumer<String> onLimited = route -> { };
+    private TrustedProxy trustedProxy = new TrustedProxy("");
+
+    /** Believe {@code X-Forwarded-For} from this proxy only (see {@link TrustedProxy}). */
+    public void trustProxy(TrustedProxy proxy) {
+        this.trustedProxy = proxy;
+    }
 
     /** Called with the refused route; must not throw and must not change the response. Used by the audit layer. */
     public void onLimited(java.util.function.Consumer<String> listener) {
@@ -84,7 +85,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return;
         }
 
-        String key = request.getRequestURI() + '|' + request.getRemoteAddr();
+        String key = request.getRequestURI() + '|'
+                + trustedProxy.clientIp(request.getRemoteAddr(), request.getHeader("X-Forwarded-For"));
         if (tryConsume(key)) {
             filterChain.doFilter(request, response);
             return;

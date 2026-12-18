@@ -3,8 +3,9 @@
 #   cp .env.example .env            # then set the passwords and NOTIFICATION_TOKEN_KEY (openssl rand -base64 32)
 #   docker compose up -d --build    # always --build after pulling, so images match the code
 #
-# Published on all interfaces (phones on the LAN need them): frontend 5173, identity 8087, ticketing 8091.
-# Published on 127.0.0.1 only: postgres 5436, kafka 9092, kafka-ui 8086, object storage 9000/9001.
+# Published on all interfaces: frontend 5173 (the only intended entry point).
+# Published on 127.0.0.1 by default: identity 8087 and ticketing 8091 (direct API, bypasses the frontend proxy limits; set
+#   API_BIND_ADDRESS=0.0.0.0 in .env only to let a phone on the LAN reach them), postgres 5436, kafka 9092, kafka-ui 8086, object storage 9000/9001.
 # Never published: audit-service (reached through the frontend proxy), ZooKeeper and every management port.
 #
 # "image:" next to "build:" only names the image that is built; it is never pulled from a registry.
@@ -221,6 +222,58 @@ services:
       test: ["CMD", "curl", "-f", "http://localhost:9000/health"]
       start_period: 15s
 
+  # One-shot: creates the media bucket, its least-privilege policy and the application user (BATCH-15). Replaces the manual PowerShell step for a fresh clone.
+  object-storage-provision:
+    <<: *one-shot
+    image: rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+    container_name: object-storage-provision
+    depends_on:
+      object-storage:
+        condition: service_healthy
+    volumes:
+      - ./docker/object-storage/provision.sh:/scripts/provision.sh:ro
+    environment:
+      OBJECT_STORAGE_ENDPOINT: http://object-storage:9000
+      RUSTFS_ACCESS_KEY: ${OBJECT_STORAGE_ROOT_USER:?set OBJECT_STORAGE_ROOT_USER in .env (see .env.example)}
+      RUSTFS_SECRET_KEY: ${OBJECT_STORAGE_ROOT_PASSWORD:?set OBJECT_STORAGE_ROOT_PASSWORD in .env (see .env.example)}
+      OBJECT_STORAGE_APP_ACCESS_KEY: ${OBJECT_STORAGE_APP_ACCESS_KEY:?set OBJECT_STORAGE_APP_ACCESS_KEY in .env (see .env.example)}
+      OBJECT_STORAGE_APP_SECRET_KEY: ${OBJECT_STORAGE_APP_SECRET_KEY:?set OBJECT_STORAGE_APP_SECRET_KEY in .env (see .env.example)}
+    entrypoint: ["sh", "-c", "tr -d '\\r' < /scripts/provision.sh | sh"]
+
+  # Local mail inbox for the demo: every mail the system sends (e-mail verification, tickets, resets) is CAPTURED here and never leaves the machine.
+  # Web inbox: http://localhost:8025 (loopback only). Point MAIL_HOST at another capture host in .env to use something else.
+  mailpit:
+    <<: *service
+    image: axllent/mailpit:v1.21.8
+    container_name: mailpit
+    mem_limit: 128m
+    ports:
+      - "127.0.0.1:8025:8025"
+    environment:
+      MP_MAX_MESSAGES: "2000"
+    healthcheck:
+      <<: *probe
+      test: ["CMD", "/mailpit", "readyz"]
+
+  # Creates the RSA key that signs offline check-in bundles (idempotent: an existing key is never replaced). Without it offline check-in is off.
+  # The path is selected by TICKETING_CHECKIN_OFFLINE_BUNDLE_SIGNING_KEY_PATH (.env.example sets /app/keys/bundle-key.pem).
+  offline-key-init:
+    <<: *one-shot
+    image: node:22-bookworm-slim
+    container_name: offline-key-init
+    user: "0"
+    volumes:
+      - ticketing-platform-keys:/keys
+    command:
+      - node
+      - -e
+      - |
+        const fs = require('fs'), c = require('crypto'), f = '/keys/bundle-key.pem';
+        if (fs.existsSync(f)) { console.log('bundle key already present'); process.exit(0); }
+        const { privateKey } = c.generateKeyPairSync('rsa', { modulusLength: 2048 });
+        fs.writeFileSync(f, privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 });
+        fs.chownSync(f, 100, 101); console.log('bundle key created');
+
   # --- applications -----------------------------------------------------------------------------------------------------
 
   identity-service:
@@ -232,7 +285,7 @@ services:
     container_name: identity-service
     mem_limit: 768m
     ports:
-      - "8087:8087"
+      - "${API_BIND_ADDRESS:-127.0.0.1}:8087:8087"
     volumes:
       - identity-service-keys:/app/keys
     depends_on:
@@ -261,6 +314,7 @@ services:
       AUDIT_RECONCILIATION_CREDENTIAL_IDENTITY: ${AUDIT_RECONCILIATION_CREDENTIAL_IDENTITY:?set AUDIT_RECONCILIATION_CREDENTIAL_IDENTITY in .env (see .env.example)}
       SECURITY_JWT_PRIVATE_KEY_PATH: /app/keys/private_key.pem
       SECURITY_RATE_LIMIT_AUTH_MAX_REQUESTS: ${SECURITY_RATE_LIMIT_AUTH_MAX_REQUESTS:-5}
+      SECURITY_RATE_LIMIT_TRUSTED_PROXY_HOST: frontend
       SECURITY_INTERNAL_AUTHORITY_SHARED_SECRET: ${INTERNAL_AUTHORITY_SHARED_SECRET:?set INTERNAL_AUTHORITY_SHARED_SECRET in .env (see .env.example)}
       SECURITY_INTERNAL_AUTHORITY_AUDIT_SECRET: ${AUDIT_AUTHORITY_SECRET:?set AUDIT_AUTHORITY_SECRET in .env (see .env.example)}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:5174}
@@ -278,7 +332,7 @@ services:
     container_name: ticketing-platform
     mem_limit: 768m
     ports:
-      - "8091:8080"
+      - "${API_BIND_ADDRESS:-127.0.0.1}:8091:8080"
     volumes:
       - ticketing-platform-keys:/app/keys
     depends_on:
@@ -290,10 +344,16 @@ services:
         condition: service_healthy
       kafka-provision:
         condition: service_completed_successfully
+      offline-key-init:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
       identity-service:
         condition: service_healthy
       object-storage:
         condition: service_healthy
+      object-storage-provision:
+        condition: service_completed_successfully
     environment:
       <<: [*kafka-client, *token-sealing, *management]
       SERVER_PORT: 8080
@@ -333,6 +393,8 @@ services:
       TICKETING_TRANSFER_CUTOFF_MINUTES: ${TICKETING_TRANSFER_CUTOFF_MINUTES:-60}
       TICKETING_WAITLIST_INTERVAL_MS: ${TICKETING_WAITLIST_INTERVAL_MS:-30000}
       TICKETING_RATE_LIMIT_TRUST_FORWARDED_FOR: ${TICKETING_RATE_LIMIT_TRUST_FORWARDED_FOR:-false}
+      # Believe X-Forwarded-For only when the request really comes from the NGINX container.
+      TICKETING_RATE_LIMIT_TRUSTED_PROXY_HOST: frontend
 
       # offline check-in: the web gate needs a dedicated bundle signing key (docs/setup.md); without one, offline bundles are refused
       TICKETING_CHECKIN_OFFLINE_BUNDLE_SIGNING_KEY_PATH: ${TICKETING_CHECKIN_OFFLINE_BUNDLE_SIGNING_KEY_PATH:-}
@@ -436,8 +498,10 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        VITE_USER_SERVICE_URL: ${VITE_USER_SERVICE_URL:-http://localhost:5173}
-        VITE_TICKETING_SERVICE_URL: ${VITE_TICKETING_SERVICE_URL:-http://localhost:5173}
+        # "/" = same-origin relative API URLs: ONE image works from this PC (http://localhost:5173) AND from a phone through the
+        # mobile-gateway below. Do not use an empty value (the client falls back to http://localhost:8091).
+        VITE_USER_SERVICE_URL: ${VITE_USER_SERVICE_URL:-/}
+        VITE_TICKETING_SERVICE_URL: ${VITE_TICKETING_SERVICE_URL:-/}
     image: reliable-event-ticketing-frontend:local
     container_name: frontend
     mem_limit: 256m
@@ -450,6 +514,34 @@ services:
         condition: service_healthy
 
   # --- tools ------------------------------------------------------------------------------------------------------------
+
+  # --- demo dataset (BATCH-15 WP15-08) ---------------------------------------------------------------------------------------
+  # One-shot job: starts after the frontend (hence identity + ticketing + provisioning + Flyway) is healthy, seeds the Unified Demo Dataset through
+  # the public APIs and exits. DEMO_SEED_ENABLED=false (default) = clean mode: it exits at once and creates nothing. It never seeds a stack that
+  # already holds data it did not create unless DEMO_SEED_ALLOW_EXISTING=true. Re-running is idempotent (state: volume demo-seed-state).
+  # Manual re-run / validation: docker compose run --rm demo-seed node /demo/seed-demo.mjs validate
+  demo-seed:
+    build:
+      context: .
+      dockerfile: scripts/demo/Dockerfile
+    image: demo-seed:local
+    restart: "no"
+    environment:
+      DEMO_SEED_ENABLED: ${DEMO_SEED_ENABLED:-false}
+      DEMO_SEED_ALLOW_EXISTING: ${DEMO_SEED_ALLOW_EXISTING:-false}
+      DEMO_WEB: http://frontend:8080
+      SEED_ORGANIZER_PASSWORD: ${SEED_ORGANIZER_PASSWORD:-}
+      SEED_USER_PASSWORD: ${SEED_USER_PASSWORD:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      POSTGRES_ADMIN_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-${IDENTITY_DB_PASSWORD:-}}
+      PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD:-${IDENTITY_DB_PASSWORD:-}}
+    volumes:
+      - demo-seed-state:/state
+    depends_on:
+      frontend:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
 
   kafka-ui:
     <<: *service
@@ -475,6 +567,7 @@ services:
       start_period: 20s
 
 volumes:
+  demo-seed-state:
   object-storage-data:
   postgres-data:
   identity-service-keys:

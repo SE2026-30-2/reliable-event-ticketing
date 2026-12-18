@@ -22,9 +22,12 @@ RUN --mount=type=cache,id=ticketing-platform-maven,target=/root/.m2,sharing=lock
 
 FROM eclipse-temurin:21-jre-alpine
 
-RUN apk add --no-cache curl
+RUN apk upgrade --no-cache && apk add --no-cache curl su-exec && addgroup -S app && adduser -S -G app app
 WORKDIR /app
+RUN mkdir keys && chown app:app keys
 COPY --from=build /workspace/ticketing-platform/target/*.jar app.jar
 
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# The JVM runs unprivileged. The key volume of an earlier installation belongs to root, so ownership is corrected first
+# (a read-only mount makes chown fail, which is fine as long as the key is readable).
+ENTRYPOINT ["sh", "-c", "chown -R app:app /app/keys 2>/dev/null; exec su-exec app java -jar app.jar"]

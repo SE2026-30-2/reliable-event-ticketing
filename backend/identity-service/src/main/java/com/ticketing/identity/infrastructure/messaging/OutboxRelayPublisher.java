@@ -49,7 +49,25 @@ public class OutboxRelayPublisher {
             } catch (Exception e) {
                 log.error("Failed to publish outbox event eventId={} topic={} - will retry on next poll",
                         event.getEventId(), event.getTopic(), e);
+                if (e instanceof InterruptedException) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+                if (brokerUnavailable(e)) {
+                    break; // release the transaction now, the next poll retries
+                }
             }
         }
+    }
+
+    /** A timeout means the broker is unreachable: the rest of the batch would only hold the transaction for as long again. */
+    private static boolean brokerUnavailable(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof java.util.concurrent.TimeoutException
+                    || cause instanceof org.apache.kafka.common.errors.TimeoutException) {
+                return true;
+            }
+        }
+        return false;
     }
 }

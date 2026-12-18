@@ -32,7 +32,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  * The client IP is {@code getRemoteAddr()} unless {@code ticketing.rate-limit.trust-forwarded-for}
  * is true (set it ONLY behind a reverse proxy that overwrites {@code X-Forwarded-For} - otherwise
  * any client could pick its own "IP" and bypass the limit; left false, every client behind a
- * proxy would instead share one bucket).
+ * proxy would instead share one bucket). The compose stack uses the narrower
+ * {@code ticketing.rate-limit.trusted-proxy-host} instead: see {@link TrustedProxy}.
  */
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
@@ -43,6 +44,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final AntPathMatcher matcher = new AntPathMatcher();
     private final List<Rule> rules;
     private final boolean trustForwardedFor;
+    private TrustedProxy trustedProxy = new TrustedProxy("");
     private final ObjectMapper objectMapper;
     private final RateLimiter rateLimiter;
     /** BATCH-07 (F7-11): per device-credential bucket plus a generous per-IP bucket (many gates may share one NAT). Configuration-driven. */
@@ -72,6 +74,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
         this.trustForwardedFor = trustForwardedFor;
         this.objectMapper = objectMapper;
         this.rateLimiter = rateLimiter;
+    }
+
+    @Value("${ticketing.rate-limit.trusted-proxy-host:}")
+    void setTrustedProxyHost(String host) {
+        this.trustedProxy = new TrustedProxy(host);
     }
 
     /** For tests: in-memory limiter on the given clock, default limits for the newer rules. */
@@ -157,6 +164,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 return forwarded.split(",")[0].trim();
             }
         }
-        return request.getRemoteAddr();
+        return trustedProxy.clientIp(request.getRemoteAddr(), request.getHeader("X-Forwarded-For"));
     }
 }

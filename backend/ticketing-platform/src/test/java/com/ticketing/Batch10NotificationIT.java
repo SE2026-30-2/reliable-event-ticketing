@@ -548,6 +548,19 @@ class Batch10NotificationIT extends Batch04ItSupport {
     }
 
     @Test
+    void N14b_securityMailsAreClaimedBeforeOlderTicketMailWhenTheQuotaLeavesRoomForOne() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            deliveries.enqueue("P:" + UUID.randomUUID(), com.ticketing.notification.domain.NotificationType.TICKET_VOIDED, email("r"), null, null, Map.of(), null);
+            tick(Duration.ofSeconds(1));
+        }
+        deliveries.enqueue("P:" + UUID.randomUUID(), com.ticketing.notification.domain.NotificationType.PASSWORD_RESET, email("sec"), null, null, Map.of(), null);
+        tick(Duration.ofSeconds(1));
+        var first = deliveries.claimDue(10, 120, 1, 100);   // quota leaves room for exactly one mail
+        assertThat(first).hasSize(1);
+        assertThat(first.get(0).type()).as("NOTIF-01: the password reset overtakes the older ticket mail").isEqualTo(com.ticketing.notification.domain.NotificationType.PASSWORD_RESET);
+    }
+
+    @Test
     void N15_organizerAndAdminMayReadStatusButAnotherOrganizerAndAUserMayNot() throws Exception {
         UUID event = publishedEvent();
         var get = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/manage/events/" + event + "/notifications");

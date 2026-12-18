@@ -82,7 +82,8 @@ public class NotificationDeliveryJdbcAdapter implements NotificationDeliveryPort
                    SET attempts = d.attempts + 1, lease_until = ?, updated_at = ?
                  WHERE d.delivery_id IN (SELECT delivery_id FROM notification_deliveries
                                           WHERE status = 'PENDING' AND next_attempt_at <= ? AND (lease_until IS NULL OR lease_until < ?)
-                                          ORDER BY next_attempt_at LIMIT ? FOR UPDATE SKIP LOCKED)
+                                          ORDER BY (notification_type IN ('EMAIL_VERIFICATION', 'PASSWORD_RESET')) DESC, next_attempt_at
+                                          LIMIT ? FOR UPDATE SKIP LOCKED)
                 RETURNING d.delivery_id, d.dedup_key, d.notification_type, d.recipient_email, d.event_id, d.ticket_id, d.payload,
                           d.attempts, d.expires_at
                 """, (rs, i) -> new Due(rs.getObject(1, UUID.class), rs.getString(2), NotificationType.valueOf(rs.getString(3)),

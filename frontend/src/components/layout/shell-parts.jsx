@@ -31,7 +31,7 @@ export function SkipLink() { return <a href="#main-content" className="skip-link
 
 /** Wrap-don't-rewrite mode: existing pages render their own header/footer, so the shell only adds the landmark + skip link. */
 export function LegacyFrame({ shell, children }) {
-  return (<><SkipLink /><main id="main-content" tabIndex={-1} data-shell={shell} className="outline-none">{children ?? <Outlet />}</main></>);
+  return (<><SkipLink /><main id="main-content" tabIndex={-1} data-shell={shell} className="min-h-[70vh] outline-none">{children ?? <Outlet />}</main></>);
 }
 
 /** Turmeric initial avatar (accent-100 / accent-700 on accent-200 ring). */

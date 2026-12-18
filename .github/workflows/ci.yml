@@ -96,9 +96,10 @@ jobs:
 
       - name: Check service health and API endpoints
         run: |
-          curl --fail --silent --show-error http://localhost:8087/actuator/health/liveness
+          # Health probes live on the unpublished management ports, so they are called inside the containers.
+          docker compose --env-file .env.example exec -T identity-service curl --fail --silent --show-error http://localhost:9087/actuator/health/liveness
           curl --fail --silent --show-error http://localhost:8087/.well-known/jwks.json
-          curl --fail --silent --show-error http://localhost:8091/actuator/health/liveness
+          docker compose --env-file .env.example exec -T ticketing-platform curl --fail --silent --show-error http://localhost:9091/actuator/health/liveness
           curl --fail --silent --show-error http://localhost:8091/api/event
           curl --fail --silent --show-error http://localhost:5173/healthz
 

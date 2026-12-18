@@ -28,7 +28,7 @@ export default function PublicShell({ legacy = false, user: userProp, children }
         {searchOpen && <div className="border-t border-ink-100 px-4 py-2 md:hidden"><HeaderSearch /></div>}
         <nav aria-label="Điều hướng trên điện thoại" className="scroll-x border-t border-ink-100 px-3 py-1 md:hidden"><NavList items={items} orientation="horizontal" variant="top" /></nav>
       </header>
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 outline-none sm:px-6 lg:px-8">{children ?? <Outlet />}</main>
+      <main id="main-content" tabIndex={-1} className="mx-auto min-h-[70vh] w-full max-w-7xl flex-1 px-4 py-6 outline-none sm:px-6 lg:px-8">{children ?? <Outlet />}</main>
       <SiteFooter user={user} />
     </div>
   );
