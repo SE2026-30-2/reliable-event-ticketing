@@ -17,17 +17,23 @@ export const endpoints = {
 };
 let accessToken: string | null = null;
 let unauthorized: (() => void) | undefined;
+let refreshHandler: (() => Promise<string | null>) | undefined;
+let inflightRefresh: Promise<string | null> | null = null;
 export function configureSession(
   token: string | null,
   onUnauthorized?: () => void,
+  onRefresh?: () => Promise<string | null>,
 ) {
   accessToken = token;
   unauthorized = onUnauthorized;
+  refreshHandler = onRefresh;
+  if (!token) inflightRefresh = null;
 }
 export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public code?: string,
   ) {
     super(message);
   }
@@ -40,7 +46,21 @@ type Options = {
   token?: string;
   deviceKey?: string;
   responseType?: "text";
+  _retry?: boolean;
 };
+async function tryRefresh(failedToken: string | null): Promise<string | null> {
+  if (!refreshHandler) return null;
+  if (accessToken && failedToken && accessToken !== failedToken)
+    return accessToken;
+  if (!inflightRefresh) {
+    inflightRefresh = refreshHandler()
+      .catch(() => null)
+      .finally(() => {
+        inflightRefresh = null;
+      });
+  }
+  return inflightRefresh;
+}
 export async function request<T>(
   path: string,
   options: Options = {},
@@ -89,8 +109,15 @@ export async function request<T>(
         !options.public &&
         !options.token &&
         !options.deviceKey
-      )
+      ) {
+        if (!options._retry) {
+          const refreshed = await tryRefresh(token);
+          if (refreshed) {
+            return request<T>(path, { ...options, _retry: true }, service);
+          }
+        }
         unauthorized?.();
+      }
       throw new ApiError(
         response.status,
         data?.message ||
@@ -101,6 +128,7 @@ export async function request<T>(
             : response.status === 403
               ? "Bạn không có quyền thực hiện thao tác này."
               : `Máy chủ trả lỗi ${response.status}. Vui lòng thử lại.`),
+        typeof data?.code === "string" ? data.code : undefined,
       );
     }
     return (options.responseType === "text" ? raw : data) as T;

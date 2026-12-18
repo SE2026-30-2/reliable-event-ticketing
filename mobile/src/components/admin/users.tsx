@@ -46,7 +46,9 @@ function UserDetails({ id }: { id: string }) {
               Email:{" "}
               {resource.data.emailVerified ? "Đã xác minh" : "Chưa xác minh"}
             </Body>
-            <Body>Đăng nhập lỗi: {resource.data.failedLoginAttempts ?? 0}</Body>
+            {Number.isInteger(resource.data.failedLoginAttempts) && (
+              <Body>Đăng nhập lỗi: {resource.data.failedLoginAttempts}</Body>
+            )}
             <Body>Tham gia: {dateTime(resource.data.createdAt)}</Body>
           </>
         )
