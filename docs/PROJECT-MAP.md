@@ -81,12 +81,15 @@ Mở `http://localhost:5173`. Hướng dẫn đầy đủ: [setup.md](setup.md).
 | Truy vết yêu cầu tới test | [ba/08-RTM.md](ba/08-RTM.md) |
 | Kiến trúc, thiết kế, dữ liệu | [system/](system/README.md) |
 | API | [api/](api/README.md) |
+| Cài đặt và chạy từng bước | [getting-started.md](getting-started.md) |
 | Phát triển và gỡ lỗi | [development.md](development.md) |
+| Vận hành, sao lưu/khôi phục, dữ liệu demo | [operations/runbook.md](operations/runbook.md) |
+| Soát vé bằng điện thoại thật | [mobile-checkin-testing.md](mobile-checkin-testing.md) |
 | Hồ sơ kiểm thử theo đợt | [qa/README.md](qa/README.md) |
 
 ## 6. Chưa làm và chưa kiểm
 - Chưa phỏng vấn người dùng thật; nhu cầu được suy ra từ nghiệp vụ.
 - Chưa AC nào được nghiệm thu chính thức cho baseline 2.2.0; có test tự động không đồng nghĩa đã phủ mọi AC.
 - VNPay chỉ kiểm bằng giả lập; không thu tiền thật.
-- Chưa kiểm camera và mất mạng trên thiết bị thật, chưa thử tải lớn.
+- Camera và mất mạng trên thiết bị thật: mới có bằng chứng ở iPhone Safari (tab), Android chưa thử ([ma trận](qa/mobile-verification/platform-test-matrix.md)). Tải: đã đo NFR-11 (60 người dùng, p95 ≤ 2 giây) và soak 30 phút ở BATCH-14/15 trên một máy.
 - Một broker Kafka, một PostgreSQL, chưa TLS nội bộ: chưa sẵn sàng production.

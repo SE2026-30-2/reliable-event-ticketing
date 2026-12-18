@@ -49,6 +49,8 @@ Chỉ sau khi Owner cho phép từng nhóm. Phân loại đầy đủ: `docs/des
 
 ## 10. Soát vé offline và nâng phiên bản
 
+> BATCH-14/15 thêm: dịch vụ `object-storage-provision`, `offline-key-init`, `mailpit` và `demo-seed` trong `docker-compose.yml`; `.env.example` mới có `DEMO_SEED_*`, `MAIL_HOST=mailpit`, `TICKETING_CHECKIN_OFFLINE_BUNDLE_*`. Trên Development giữ `DEMO_SEED_ENABLED=false` (mặc định Compose cũng là `false`) và để `MAIL_*` của môi trường. Danh sách kiểm trước khi deploy: [qa/batch-15/final-report-vi.md](../qa/batch-15/final-report-vi.md) mục 7. Sự cố và khôi phục: [runbook.md](runbook.md).
+
 - Offline cần khóa ký bundle RS256 riêng, nằm ngoài git, mount chỉ đọc: `TICKETING_CHECKIN_OFFLINE_BUNDLE_SIGNING_KEY_PATH`, `TICKETING_CHECKIN_OFFLINE_BUNDLE_KEY_ID` (tùy chọn `…_RETIRING_KEYS`, `…_TTL_SECONDS`). Cách tạo khóa: `docs/setup.md` mục "Soát vé offline".
 - Trước khi nâng phiên bản: backup cả ba database và kiểm tra khôi phục được; Flyway áp dụng migration mới khi service khởi động và không có đường lùi ngoài khôi phục backup.
 - Dùng `docker/qa/compose.b08.yml`, `compose.b09.yml` cho kiểm thử cô lập.

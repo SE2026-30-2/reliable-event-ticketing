@@ -30,3 +30,14 @@ Nội bộ (không dùng từ client): `POST /internal/v1/authority/check`, `/in
 
 ## Xác thực
 `Authorization: Bearer <access token>` (lấy từ `POST /api/user/login`; làm mới bằng `/api/user/refresh`). Thiết bị check-in dùng `X-Device-Key`. Lỗi **ticketing-platform** có dạng `{timestamp,status,error,message,code?}` (`shared/web/error/ErrorResponse.java`); client phân nhánh theo `code` khi có, không theo `message`. Lỗi **identity-service** có dạng `{message,details[]}` (không có `code`/`status`); phân nhánh theo HTTP status. Chi tiết offline check-in: [ticketing-platform.md](ticketing-platform.md#check-in-offline-batch-08).
+
+## Cách gọi API khi chạy bằng Docker Compose
+
+- **Một điểm vào duy nhất:** NGINX frontend tại `http://localhost:5173`. Đường dẫn `/api/user/*` đến identity-service, `/api/admin/audit/**` đến audit-service, các `/api/*` còn lại đến ticketing-platform. Cổng 8087 (identity) và 8091 (ticketing) chỉ dùng khi chạy từ mã nguồn hoặc khi gỡ lỗi; audit-service (8092) không publish ra host.
+- **`/internal/*` và `/actuator/*` luôn trả `404` qua NGINX** — chúng chỉ dành cho giao tiếp giữa các dịch vụ và giám sát.
+- **Cổng HTTPS cho điện thoại (443, chỉ khi chạy `scripts/mobile/mobile-up.ps1 -Lan`)** chỉ cho qua danh sách trắng: `/api/checkin`, `/api/checkin/device/{session|records}`, `/api/checkin/offline/{authority|bundle|lease|sync}` và `/.well-known/jwks.json`; mọi `/api/*` khác trả `404`. Xem [mobile-checkin-testing.md](../mobile-checkin-testing.md).
+- **Khóa ký:** JWKS ở `/.well-known/jwks.json` là khóa xác minh **QR vé** (`kid = ticket-service-key-1`). Gói offline được ký bằng khóa **riêng** (RS256, `kid` cấu hình bằng `TICKETING_CHECKIN_OFFLINE_BUNDLE_SIGNING_KEY_ID`, mặc định `local-bundle-1`); khóa này do dịch vụ `offline-key-init` tạo tự động ở lần chạy đầu và thiết bị ghim khóa qua `GET /api/checkin/offline/bundle-keys` (kênh ADMIN).
+- **Giới hạn tốc độ:** mỗi IP có hạn mức riêng cho nhóm xác thực (đăng ký/đăng nhập, khoảng 5 yêu cầu/phút/IP), đặt chỗ, thanh toán và check-in; vượt hạn mức trả `429` kèm `Retry-After`. Script seed demo tự chờ khi gặp `429`, vì vậy lần seed đầu mất khoảng 15 phút.
+- **Tài khoản demo** không nằm trong tài liệu API: xem [getting-started.md](../getting-started.md#7-đăng-nhập-và-đi-thử-một-vòng) và [setup.md](../setup.md).
+- **Thông tin chi tiết hợp đồng:** các trang này mô tả hành vi hiện có; đợt tài liệu hóa BATCH-15 không thay đổi route, DTO hay mã lỗi nào.
+

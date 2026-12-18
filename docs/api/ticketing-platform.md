@@ -169,7 +169,7 @@ Body: `{ "reservationId": uuid, "forceOutcome"?: "COMPLETED" | "FAILED" }`. **Kh
 
 - `status`: `PENDING`, `COMPLETED`, `FAILED`, `REFUND_REQUIRED`, `REFUNDED`. `provider`: `MOCK`, `VNPAY` hoặc `FREE` (đơn 0 đồng, hoàn tất ngay không qua cổng).
 - **Idempotent theo `reservationId`**: gọi lại trả kết quả cũ, không tính tiền lần hai.
-- Phản hồi chỉ để UI hiển thị; vé chuyển `ISSUED`/`CANCELLED` sau khi event `payment-completed/failed` được catalog xử lý (bất đồng bộ, thường < 1–2 giây) — hãy poll `GET /api/ticket/{id}`.
+- Phản hồi chỉ để UI hiển thị; vé chuyển `ISSUED`/`CANCELLED` sau khi event `payment-completed/failed` được catalog xử lý (bất đồng bộ; bình thường vài giây, khi mở bán dồn dập đo được tới khoảng 10 giây — xem `docs/qa/batch-14/`) — hãy poll `GET /api/ticket/{id}`.
 - **Chế độ `mock`**: kết quả có ngay trong response. `forceOutcome` chỉ dùng được khi `ticketing.payment.allow-force-outcome=true` (demo), ngược lại `400`; bỏ trống thì theo tỉ lệ `ticketing.payment.success-rate`.
 - **Chế độ `vnpay`**: trả `status: "PENDING"`, `provider: "VNPAY"`, `txnRef` và `paymentUrl` (link trang thanh toán VNPay, đã ký, hết hạn cùng reservation) — frontend chuyển hướng người mua tới đó. Gọi lại khi payment còn mở trả **cùng một** link; `forceOutcome` bị `400`.
 - Rate limit 20 request/phút/IP.

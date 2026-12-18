@@ -72,9 +72,11 @@ Một lệnh `docker compose up` dựng toàn bộ.
 | `broker`, `zookeeper` | Kafka | 1 GB, 512 MB |
 | `object-storage` | RustFS, ảnh bìa | 512 MB |
 | `kafka-ui` | xem metadata Kafka, không đọc nội dung | 512 MB |
-| `postgres-provision`, `kafka-security-init`, `kafka-provision` | chạy một lần rồi thoát | |
+| `mailpit` | hộp thư demo: nhận mọi email hệ thống gửi, không gửi ra ngoài (UI `127.0.0.1:8025`) | 128 MB |
+| `postgres-provision`, `kafka-security-init`, `kafka-provision`, `object-storage-provision`, `offline-key-init` | chạy một lần rồi thoát: role/database, tài khoản Kafka, topic và ACL, bucket và tài khoản ảnh, khóa ký gói offline (idempotent) | |
+| `demo-seed` | chạy một lần sau khi web healthy: nạp bộ dữ liệu demo qua các API thật khi `DEMO_SEED_ENABLED=true`; không nạp trùng, không nạp vào stack đã có dữ liệu lạ | |
 
-Thứ tự khởi động: PostgreSQL và ZooKeeper → tạo role và database, tạo tài khoản Kafka → broker → tạo topic và ACL → ba service → NGINX. Dữ liệu và khóa nằm trong volume có tên.
+Thứ tự khởi động: PostgreSQL và ZooKeeper → tạo role và database, tạo tài khoản Kafka → broker → tạo topic và ACL → object storage → tạo bucket, tạo khóa gói offline → ba service → NGINX → nạp dữ liệu demo. Dữ liệu và khóa nằm trong volume có tên.
 
 ## Cấu trúc mã nguồn
 

@@ -62,6 +62,38 @@ for checks required by GitHub.
 Never report a check as passing unless it completed successfully. Mention any
 checks skipped due to missing tools, services, or environment configuration.
 
+Notes on the checks:
+
+- Backend integration tests (`*IT`) run only with `-Pintegration-tests` and need
+  Docker for Testcontainers. CI runs the default profile; run the integration
+  profile for the classes your change touches, not the whole suite each time.
+- If you change `docker-compose.yml`, `.env.example`, or a Dockerfile, also run
+  `docker compose --env-file .env.example config --quiet`.
+- Shell scripts (`*.sh`) must keep LF line endings (enforced by
+  `.gitattributes`); CRLF breaks `bash scripts/*.sh` on Windows checkouts.
+
+## Setting up and where to read more
+
+- First-time setup, step by step: [docs/getting-started.md](docs/getting-started.md).
+  Configuration reference: [docs/setup.md](docs/setup.md).
+- Day-to-day development and troubleshooting: [docs/development.md](docs/development.md).
+- Test strategy and how to check a running system: [docs/qa/testing.md](docs/qa/testing.md).
+- Operations, backup/restore and incidents: [docs/operations/runbook.md](docs/operations/runbook.md).
+- API reference: [docs/api/README.md](docs/api/README.md). Changing a route,
+  DTO, event name, or error code is a contract change: update the matching page
+  under `docs/api/` in the same pull request and get approval first.
+- Testing check-in on a real phone: [docs/mobile-checkin-testing.md](docs/mobile-checkin-testing.md).
+
+## Secrets and demo data
+
+- Never commit `.env`, tokens, keys, or real credentials. `.env.example` holds
+  only variable names and safe placeholders; `scripts/init-env.sh` (or
+  `init-env.ps1`) generates a local `.env`.
+- Demo accounts and the demo dataset (`scripts/demo/`) are for local use only.
+  Do not point the seeder at a shared or production environment.
+- Payments stay in MOCK/FREE mode and email in CAPTURE mode (Mailpit) for local
+  and test work.
+
 ## GitHub repository settings
 
 The repository administrator should protect `main` by requiring pull requests,

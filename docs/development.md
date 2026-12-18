@@ -1,6 +1,6 @@
 # Hướng dẫn cho thành viên phát triển
 
-Dành cho người vừa kéo code về, cần chạy hệ thống bằng Docker rồi phát triển hoặc sửa lỗi. Cấu hình chi tiết: [setup.md](setup.md).
+Dành cho người vừa kéo code về, cần chạy hệ thống bằng Docker rồi phát triển hoặc sửa lỗi. **Chưa từng chạy dự án?** Làm [getting-started.md](getting-started.md) trước. Cấu hình chi tiết: [setup.md](setup.md); vận hành: [operations/runbook.md](operations/runbook.md).
 
 ## 1. Lần đầu
 
@@ -9,17 +9,17 @@ Cần Git và Docker Desktop (Compose v2), khoảng 8 GB RAM. Để sửa code c
 ```bash
 git clone https://github.com/SE2026-30-2/reliable-event-ticketing.git
 cd reliable-event-ticketing
-cp .env.example .env
+bash scripts/init-env.sh        # PowerShell: .\scripts\init-env.ps1
 ```
 
-Trong `.env`, **bắt buộc** thay `NOTIFICATION_TOKEN_KEY` bằng kết quả của `openssl rand -base64 32` (cách làm trên PowerShell: [README](../README.md#-chạy-nhanh)). Nên đổi cả các giá trị `change-me`; riêng hai khóa `OBJECT_STORAGE_APP_ACCESS_KEY` và `OBJECT_STORAGE_APP_SECRET_KEY` (tối thiểu 20 ký tự) **phải đổi** thì `provision.ps1` mới chạy.
+`init-env` tạo `.env` từ `.env.example` (không ghi đè) và sinh `NOTIFICATION_TOKEN_KEY` (bắt buộc). Nên đổi cả các giá trị `change-me`; hai khóa `OBJECT_STORAGE_APP_ACCESS_KEY` và `OBJECT_STORAGE_APP_SECRET_KEY` cần tối thiểu 20 ký tự (job `object-storage-provision` tự tạo bucket và tài khoản).
 
 ```bash
 docker compose up -d --build
 docker compose ps -a
 ```
 
-Kết quả đúng: các dịch vụ `healthy`; ba dịch vụ khởi tạo (`postgres-provision`, `kafka-security-init`, `kafka-provision`) ở trạng thái `Exited (0)`.
+Kết quả đúng: các dịch vụ `healthy`; các job khởi tạo (`postgres-provision`, `kafka-security-init`, `kafka-provision`, `object-storage-provision`) ở trạng thái `Exited (0)`. Job `demo-seed` nạp dữ liệu demo (khoảng 15 phút vì giới hạn auth 5 lần mỗi phút; xem `docker compose logs -f demo-seed`); nó chỉ chạy một lần, các lần `up` sau nhận ra đã nạp. Tắt bằng `DEMO_SEED_ENABLED=false`.
 
 Mở <http://localhost:5173>, đăng nhập `admin@ticketing.local` / `Admin@12345`.
 
@@ -101,12 +101,16 @@ Database gồm `ticketing_platform`, `identity_service` và `audit_service`.
 | Triệu chứng | Nguyên nhân thường gặp |
 |---|---|
 | Dịch vụ khởi động lại liên tục, log nhắc `NOTIFICATION_TOKEN_KEY` | chưa sinh khóa |
-| `port is already allocated` | cổng 5173, 8087, 8091, 5436, 9092, 8086 hoặc 9000 đang bị chiếm |
+| `port is already allocated` | cổng 5173, 8087, 8091, 5436, 9092, 8086, 8025 hoặc 9000 đang bị chiếm |
 | Flyway báo lỗi phiên bản 27 | database từ bản cũ, xem [setup.md](setup.md#nâng-cấp-từ-bản-cũ-lỗi-flyway-phiên-bản-27) |
 | Build dừng khi tải thư viện | mạng chập chờn, chạy lại lệnh build |
 | `403` khi đặt vé | email chưa xác minh; máy cá nhân có thể đặt `TICKETING_REQUIRE_VERIFIED_EMAIL=false` |
-| Tải ảnh bìa lỗi | chưa chạy `scripts/object-storage/provision.ps1` |
-| Soát vé offline báo chưa cấu hình | chưa tạo khóa, xem [README](../README.md#bật-thêm-khi-cần) |
+| Tải ảnh bìa lỗi (503) | `docker compose run --rm object-storage-provision` |
+| `429` khi đăng nhập/đăng ký | giới hạn 5 lần mỗi phút mỗi IP, chờ một phút |
+| Không thấy dữ liệu demo | `docker compose logs demo-seed`; xem [setup.md](setup.md#bộ-dữ-liệu-demo) |
+| Không thấy email | hộp thư demo <http://localhost:8025> |
+| Điện thoại không bật camera | cần HTTPS: [mobile-checkin-testing.md](mobile-checkin-testing.md) |
+| Soát vé offline báo chưa cấu hình | `.env` để trống `TICKETING_CHECKIN_OFFLINE_BUNDLE_*` hoặc chưa kích hoạt quyền offline ở `/admin/offline-authority` |
 
 ## 5. Trước khi gửi code
 

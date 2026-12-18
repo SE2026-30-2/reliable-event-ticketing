@@ -207,7 +207,7 @@ flowchart LR
 
 | Job | Chu kỳ | Việc |
 |---|---|---|
-| Relay outbox (identity, ticketing) | 2 giây | đẩy sự kiện lên Kafka |
+| Relay outbox (identity, ticketing) | 2 giây / 0,5 giây (tối đa 500 dòng) | đẩy sự kiện lên Kafka |
 | Relay kiểm toán | 1,5 giây | đẩy sổ kiểm toán |
 | Gửi email | 5 giây | xử lý hàng đợi |
 | Mời danh sách chờ | 30 giây | cấp giữ chỗ cho người kế tiếp |

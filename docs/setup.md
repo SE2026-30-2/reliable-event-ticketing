@@ -7,6 +7,8 @@
 
 Both databases now share one PostgreSQL container. Before starting the apps with existing volumes, follow [postgres-migration.md](postgres-migration.md).
 
+> Người mới: làm theo [getting-started.md](getting-started.md) (từng bước, có kiểm tra). Tài liệu này là **tham chiếu** cấu hình và vận hành.
+
 ## Yêu cầu
 
 - **JDK 21** (cần `javac`, không chỉ JRE — build lỗi `release version 21 not supported` nghĩa là máy chỉ có JRE; đặt `JAVA_HOME` tới một JDK 21)
@@ -19,14 +21,16 @@ Both databases now share one PostgreSQL container. Before starting the apps with
 Cần file `.env` (không nằm trong git): Compose từ chối chạy nếu thiếu mật khẩu DB. Các Dockerfile build ứng dụng trong container:
 
 ```bash
-cp .env.example .env     # rồi sửa mật khẩu; bản mẫu đã bật chế độ demo (xem bảng dưới)
-openssl rand -base64 32  # dán kết quả vào NOTIFICATION_TOKEN_KEY trong .env (bắt buộc)
+bash scripts/init-env.sh   # PowerShell: .\scripts\init-env.ps1 — tạo .env từ .env.example và sinh NOTIFICATION_TOKEN_KEY (không ghi đè .env có sẵn)
+# đổi các giá trị change-me nếu máy dùng chung; bản mẫu đã bật chế độ demo (xem bảng dưới)
 
 docker compose up -d --build
-docker compose ps        # đợi tất cả (healthy), app mất ~40s
+docker compose ps -a     # đợi tất cả (healthy), app mất ~40s; các job *-provision và offline-key-init ở Exited (0)
 ```
 
-`.env` đã có từ trước thì so lại với `.env.example` và bổ sung biến mới. Muốn tải ảnh sự kiện lên, chạy một lần `./scripts/object-storage/provision.ps1` (PowerShell).
+Một lệnh này dựng cả hạ tầng: vai trò và database PostgreSQL, topic và ACL Kafka, bucket ảnh, khóa gói offline, Mailpit, rồi job `demo-seed` nạp **bộ dữ liệu demo** (xem mục [Bộ dữ liệu demo](#bộ-dữ-liệu-demo)).
+
+`.env` đã có từ trước thì so lại với `.env.example` và bổ sung biến mới. Tải ảnh sự kiện không cần cấu hình thêm: job `object-storage-provision` tự tạo bucket và tài khoản ứng dụng (chạy lại: `docker compose run --rm object-storage-provision`).
 
 ### Nâng cấp từ bản cũ (lỗi Flyway phiên bản 27)
 
@@ -53,9 +57,11 @@ Dừng: `docker compose down` (thêm `-v` sẽ xóa volume DB và khóa ký). Đ
 | Thành phần | Host port | Ghi chú |
 |---|---|---|
 | Frontend (NGINX; hoặc Vite dev) | 5173 | proxy `/api/*` tới ba service |
-| `ticketing-platform` | 8091 | container nghe 8080; Swagger `/swagger-ui.html` |
-| `identity-service` | 8087 | Swagger `/swagger-ui.html` |
+| `ticketing-platform` | 8091 | container nghe 8080; Swagger `/swagger-ui.html`; mặc định chỉ bind `127.0.0.1` (đặt `API_BIND_ADDRESS=0.0.0.0` trong `.env` để điện thoại trong LAN truy cập) |
+| `identity-service` | 8087 | Swagger `/swagger-ui.html`; cùng quy tắc bind như trên |
 | Kafka UI | 8086 | chỉ 127.0.0.1 |
+| Mailpit (hộp thư demo) | 8025 | chỉ 127.0.0.1; SMTP 1025 chỉ trong mạng compose |
+| HTTPS cho điện thoại (tùy chọn) | 443 | chỉ khi chạy `scripts/mobile/mobile-up.ps1`; xem [mobile-checkin-testing.md](mobile-checkin-testing.md) |
 | Kafka broker | 9092 (host), 29092 (trong compose) | chỉ 127.0.0.1, cần SASL |
 | PostgreSQL (3 database) | 5436 | chỉ 127.0.0.1 |
 | Object storage | 9000, 9001 | chỉ 127.0.0.1 |
@@ -95,11 +101,16 @@ Compose đã đặt sẵn giá trị đúng cho mạng nội bộ; dưới đây
 | `SPRING_FLYWAY_LOCATIONS` (identity-service)                                       | `classpath:db/migration`                                                | `.env.example` thêm `classpath:db/dev-seed` để seed ADMIN demo — **không dùng ở nơi thật**                                                                                                                                                |
 | `CORS_ALLOWED_ORIGINS`                                                             | `http://localhost:5173`                                                 | cả hai app                                                                                                                                                                                                                                |
 | `FRONTEND_BASE_URL`                                                                | `http://localhost:5173`                                                 | dùng dựng link trong email xác thực/đặt lại mật khẩu                                                                                                                                                                                      |
-| `MAIL_HOST/PORT/USERNAME/PASSWORD`                                                 | Mailtrap sandbox, rỗng                                                  | tài khoản SMTP; thiếu thì app vẫn chạy nhưng gửi mail lỗi (chỉ log)                                                                                                                                                                       |
+| `MAIL_HOST` / `MAIL_PORT`                                                          | `mailpit` / `1025`                                                      | hộp thư demo Mailpit đi kèm Compose (xem ở http://localhost:8025); đổi sang máy chủ thử khác hoặc `MAIL_MODE=SMTP` khi cần |
+| `MAIL_USERNAME` / `MAIL_PASSWORD`                                                  | rỗng                                                                    | chỉ cần với SMTP thật |
 | `MAIL_FROM`                                                                        | `no-reply@ticketing.example`                                            | địa chỉ mẫu — thay bằng sender/domain đã xác minh với nhà cung cấp SMTP trước khi gửi mail                                                                                                                                             |
-| `MAIL_SMTP_AUTH` / `MAIL_STARTTLS`                                                 | `true` / `true`                                                         | cổng 587 của hầu hết nhà cung cấp cần cả hai                                                                                                                                                                                              |
+| `MAIL_SMTP_AUTH` / `MAIL_STARTTLS`                                                 | `false` / `false` (mẫu `.env.example`)                                  | Mailpit không cần; cổng 587 của hầu hết nhà cung cấp SMTP thật cần cả hai |
+| `DEMO_SEED_ENABLED` / `DEMO_SEED_ALLOW_EXISTING`                                   | `true` (mẫu) / `false`                                                  | job `demo-seed` nạp dữ liệu demo; `false` = chế độ sạch. Compose mặc định `false` nếu `.env` không có biến này |
+| `SEED_ORGANIZER_PASSWORD` / `SEED_USER_PASSWORD` / `SEED_ADMIN_PASSWORD`           | `change-me-*`                                                           | mật khẩu tài khoản demo ORGANIZER và USER. ADMIN demo (`admin@ticketing.local`) luôn là `Admin@12345` từ Flyway `db/dev-seed` |
+| `TICKETING_CHECKIN_OFFLINE_BUNDLE_SIGNING_KEY_PATH` / `_KEY_ID`                    | `/app/keys/bundle-key.pem` / `local-bundle-1` (mẫu)                     | khóa ký gói offline do job `offline-key-init` tạo; để trống = tắt offline |
+| `VITE_USER_SERVICE_URL` / `VITE_TICKETING_SERVICE_URL` (build frontend)            | `/`                                                                     | URL tương đối để cùng bản build chạy được trên máy tính lẫn điện thoại |
 
-Frontend (`frontend/.env`): `VITE_USER_SERVICE_URL` (mặc định `http://localhost:8087`), `VITE_TICKETING_SERVICE_URL` (mặc định `http://localhost:8091`).
+Frontend chạy riêng bằng Vite (`frontend/.env`): `VITE_USER_SERVICE_URL` (mặc định `http://localhost:8087`), `VITE_TICKETING_SERVICE_URL` (mặc định `http://localhost:8091`). Trong Docker Compose cả hai là `/` (đi qua NGINX).
 
 ## Thanh toán VNPay sandbox
 
@@ -146,28 +157,30 @@ Tài khoản ORGANIZER chỉ thấy và quản lý sự kiện **do chính mình
 
 ## Soát vé offline
 
-Màn soát vé web chỉ chạy được khi mất mạng nếu máy chủ có khóa ký gói offline (RSA ≥ 2048, khác khóa QR). Tạo một lần sau khi stack đã chạy:
+Màn soát vé web chỉ chạy được khi mất mạng nếu máy chủ có khóa ký gói offline (RSA ≥ 2048, khác khóa QR). Với Docker Compose khóa được tạo tự động: job `offline-key-init` ghi `/app/keys/bundle-key.pem` vào volume `ticketing-platform-keys` nếu chưa có (không bao giờ ghi đè), và `.env.example` đã đặt `TICKETING_CHECKIN_OFFLINE_BUNDLE_SIGNING_KEY_PATH=/app/keys/bundle-key.pem`, `TICKETING_CHECKIN_OFFLINE_BUNDLE_KEY_ID=local-bundle-1`. Để trống hai biến này là tắt offline. Khóa riêng không nằm trong Git; sao lưu cùng khóa QR.
 
-```bash
-openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out bundle-key.pem
-docker cp bundle-key.pem ticketing-platform:/app/keys/bundle-key.pem
-rm bundle-key.pem      # khóa nằm trong volume ticketing-platform-keys, không để lại trong repo
-```
+Chạy ngoài Docker: tạo khóa bằng `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out bundle-key.pem` và trỏ biến trên tới file đó.
 
-Thêm vào `.env`, rồi `docker compose up -d ticketing-platform`:
+Sau đó ADMIN tạo và kích hoạt quyền offline cho thiết bị ở trang *Quyền offline* (`/admin/offline-authority`). Cách thử trên điện thoại thật: [mobile-checkin-testing.md](mobile-checkin-testing.md).
 
-```text
-TICKETING_CHECKIN_OFFLINE_BUNDLE_SIGNING_KEY_PATH=/app/keys/bundle-key.pem
-TICKETING_CHECKIN_OFFLINE_BUNDLE_KEY_ID=local-bundle-1
-```
+## Bộ dữ liệu demo
 
-Sau đó ADMIN tạo và kích hoạt quyền offline cho thiết bị ở trang *Quyền offline*.
+`docker compose up -d --build` chạy thêm job một lần `demo-seed` (`DEMO_SEED_ENABLED=true` trong `.env`). Job đi qua các API thật, nên dữ liệu nhất quán giữa PostgreSQL, Kafka, nhật ký audit và kho ảnh. Nội dung: 15 nhà tổ chức, 12 người mua, 57 sự kiện tiếng Việt có ảnh bìa (đang mở bán, nháp, đã kết thúc, đã hủy), vé MOCK và FREE, mã giảm giá `DEMO20`, vé nhóm, danh sách chờ, tranh vé đồng thời (5 chỗ, 8 người), vé khách mời, chuyển vé, soát vé trực tuyến có quét trùng, và sự kiện "Soát vé thử trên điện thoại" với 12 vé.
+
+- Idempotent và chạy tiếp được: trạng thái nằm ở volume `demo-seed-state` (manifest `unified-demo-v1`); khởi động lại hoặc tạo lại container không nạp trùng.
+- Không nạp vào stack đã có dữ liệu mà nó không tạo ra, trừ khi `DEMO_SEED_ALLOW_EXISTING=true`.
+- Giới hạn đăng nhập/đăng ký 5 lần mỗi phút mỗi IP làm lần nạp đầu mất khoảng 15 phút; job chờ chứ không nới giới hạn. Theo dõi: `docker compose logs -f demo-seed`.
+- Chạy lại hoặc kiểm tra: `bash scripts/demo/seed.sh` và `bash scripts/demo/seed.sh validate`.
+- Chỉ dùng dữ liệu và mật khẩu demo ở máy cá nhân; email luôn CAPTURE (vào Mailpit), thanh toán MOCK/FREE.
+
+Xem thêm [runbook](operations/runbook.md#6-dữ-liệu-demo) và [kết quả kiểm tra clone sạch](operations/fresh-clone-verification.md).
 
 ## Cấu hình email
 
-Chỉ `ticketing-platform` gửi email, qua hàng đợi bền vững có thử lại. Mặc định `MAIL_MODE=CAPTURE`: app chỉ chấp nhận máy chủ thử (localhost, Mailpit, Mailhog, Mailtrap sandbox) và từ chối khởi động nếu khác.
+Chỉ `ticketing-platform` gửi email, qua hàng đợi bền vững có thử lại. Mặc định `MAIL_MODE=CAPTURE` và Compose chạy sẵn Mailpit: app chỉ chấp nhận máy chủ thử (localhost, Mailpit, Mailhog, Mailtrap sandbox) và từ chối khởi động nếu khác.
 
-- Hộp thư giả trên máy: `node backend/ticketing-platform/scripts/dev-mail-capture.mjs`.
+- Mặc định `docker compose` chạy sẵn **Mailpit** (`MAIL_HOST=mailpit`, `MAIL_PORT=1025`): mọi email nằm ở <http://localhost:8025>, không ra ngoài.
+- Hộp thư giả khi chạy app ngoài Docker: `node backend/ticketing-platform/scripts/dev-mail-capture.mjs`.
 - Gửi thật cần `MAIL_MODE=SMTP`, danh sách `MAIL_RECIPIENT_ALLOWLIST` và được chủ dự án cho phép. Các biến và hạn mức ghi trong `.env.example`.
 - Link trong email dùng `FRONTEND_BASE_URL`.
 
@@ -220,7 +233,7 @@ curl -s localhost:8091/api/checkin/events/$EVENT/stats -H "$A"
 
 | Tác vụ                     | Chu kỳ                                                      | Việc làm                                                                                        |
 | -------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `OutboxRelayPublisher`     | 2 giây                                                      | gửi `outbox_events` chưa relay lên Kafka                                                        |
+| `OutboxRelayPublisher`     | identity 2 giây; ticketing 0,5 giây (tối đa 500 dòng)       | gửi `outbox_events` chưa relay lên Kafka                                                        |
 | `ExpireReservationsJob`    | 60 giây                                                     | hủy reservation quá hạn **không có thanh toán đang chờ**, trả quota và lượt coupon              |
 | `WaitlistPromotionJob`     | 30 giây (`TICKETING_WAITLIST_INTERVAL_MS`)                  | cấp quota trống cho danh sách chờ, đóng các lời mời đã trả/hết hạn                              |
 | `PaymentReconciliationJob` | 60 giây (`TICKETING_PAYMENT_RECONCILE_MS`), chỉ khi `vnpay` | hỏi VNPay cho payment `PENDING` quá 90 giây hoặc quá hạn; hoàn tiền các khoản `REFUND_REQUIRED` |
@@ -248,7 +261,7 @@ Cờ tùy chọn cho chạy Hybrid/local cô lập (mặc định giữ nguyên 
 - Đối chiếu các yêu cầu hoàn tiền đã gửi trước V13 nhưng chưa biết kết quả. Trong lúc chạy migration và đổi phiên bản, ngừng xử lý hoàn tiền trên replica cũ. Bật lại luồng khi tất cả replica chạy phiên bản mới. Giữ lại các mã yêu cầu hoàn tiền đã lưu khi xử lý rollback.
 - Theo dõi số lượng và tuổi của bản ghi chờ hoàn tiền (`refund_request_id` có giá trị, `refund_rejected = false`, trạng thái `COMPLETED` hoặc `REFUND_REQUIRED`), các giao dịch `REFUND_REQUIRED` chưa có mã yêu cầu, và số vé `RESERVED` đã thanh toán. Cảnh báo khi hàng chờ tăng liên tục hoặc vượt thời gian xử lý đã cam kết.
 - Đối soát VNPay và khôi phục vé dùng luồng thực thi riêng. Mỗi lượt VNPay xét tối đa 20 payment đang chờ, 20 payment đóng vì hết hạn, 12 yêu cầu hoàn tiền cần tra cứu và 2 khoản cần gửi yêu cầu hoàn tiền. Mỗi lượt catalog xét tối đa 32 đơn cho mỗi nhóm phát hành và thu hồi. Trước khi mở lưu lượng thật, đo thời gian giải quyết hàng chờ ở tải dự kiến, kể cả khi VNPay hoặc Kafka phản hồi chậm.
-- Outbox: dòng `outbox_events` có `published_at IS NULL` là chưa relay (relay chạy mỗi 2 giây). Số dòng tồn đọng lớn nghĩa là Kafka không nhận được:
+- Outbox: dòng `outbox_events` có `published_at IS NULL` là chưa relay (relay chạy mỗi 0,5 giây ở ticketing, 2 giây ở identity). Số dòng tồn đọng lớn nghĩa là Kafka không nhận được:
   `SELECT count(*) FROM outbox_events WHERE published_at IS NULL;`
 
 ### Audit và dữ liệu
