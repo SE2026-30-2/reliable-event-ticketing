@@ -39,12 +39,42 @@ export interface Ticket {
   holderName: string;
   holderEmail: string;
   status: string;
+  statusReason?: string;
   priceCents: number;
   qrPayload?: string;
   reservationId: string;
   reservationExpiresAt?: string;
   validFrom: string;
   validUntil: string;
+  canDisplayQr?: boolean;
+  canTransfer?: boolean;
+  canResend?: boolean;
+  canVoid?: boolean;
+  unavailableReasonCode?: string;
+  transferDeadline?: string;
+  remainingTransfers?: number;
+}
+export interface ReservationDetail {
+  reservationId: string;
+  eventId: string;
+  ticketTypeId: string;
+  status: string;
+  physicalTicketCount: number;
+  quantity?: number | null;
+  totalCents: number;
+  expiresAt: string;
+  serverTime: string;
+  paymentStatus?: string | null;
+  canCancel: boolean;
+  canPay: boolean;
+}
+export interface PaymentMethodCapability {
+  code: string;
+  environment?: string;
+  purpose?: string;
+}
+export interface PaymentCapabilities {
+  methods: PaymentMethodCapability[];
 }
 export interface WaitlistEntry {
   entryId: string;
@@ -76,12 +106,40 @@ export interface Payment {
   reservationId: string;
   amountCents: number;
   status: string;
+  statusDetail?: string;
+  providerEnvironment?: string;
+  reconciliationState?: string;
+  refundState?: string;
   createdAt: string;
   completedAt?: string;
   provider: string;
   txnRef?: string;
   paymentUrl?: string;
   failureReason?: string;
+}
+export interface FinancialCase {
+  caseId: string;
+  paymentRequestId?: string;
+  caseType: string;
+  state: string;
+  severity: string;
+  providerEnvironment?: string;
+  openedAt: string;
+  ackDueAt?: string;
+  actionDueAt?: string;
+  overdue?: boolean;
+  summary?: string;
+}
+export interface FinancialCaseDisposition {
+  dispositionId: string | number;
+  action: string;
+  actor: string;
+  reason?: string;
+  occurredAt: string;
+}
+export interface FinancialCaseDetail {
+  financialCase: FinancialCase;
+  dispositions: FinancialCaseDisposition[];
 }
 export interface Device {
   deviceId: string;
@@ -106,9 +164,11 @@ export interface Coupon {
   validUntil?: string;
 }
 export const money = (cents: number) =>
-  new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(
-    cents / 100,
-  );
+  new Intl.NumberFormat("vi-VN", {
+    style: "currency",
+    currency: "VND",
+    maximumFractionDigits: 2,
+  }).format(cents / 100);
 export const dateTime = (value?: string) =>
   value && Number.isFinite(Date.parse(value))
     ? new Date(value).toLocaleString("vi-VN")

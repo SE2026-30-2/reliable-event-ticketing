@@ -85,8 +85,11 @@ export default function EventDetail() {
   const selected =
     resource.data?.types.find((type) => type.ticketTypeId === selectedId) ||
     resource.data?.types[0];
+  const MAX_HELD_TICKETS = 10;
   const ticketId = selected?.ticketTypeId;
-  const waiting = !!selected && selected.remaining < quantity;
+  const physicalTickets = quantity * (selected?.bundleSize || 1);
+  const overHoldCap = physicalTickets > MAX_HELD_TICKETS;
+  const waiting = !!selected && selected.remaining < physicalTickets;
   const loadQuote = useCallback(
     (signal: AbortSignal) => {
       if (!ticketId || waiting) return Promise.resolve(null);
@@ -117,6 +120,12 @@ export default function EventDetail() {
     if (!user.emailVerified) {
       setError(
         "Vui lòng xác minh email trong phần Tài khoản trước khi đặt vé.",
+      );
+      return;
+    }
+    if (!waiting && overHoldCap) {
+      setError(
+        `Mỗi tài khoản chỉ được giữ tối đa ${MAX_HELD_TICKETS} vé chưa thanh toán cùng lúc.`,
       );
       return;
     }
@@ -347,6 +356,14 @@ export default function EventDetail() {
                 keyboardType="email-address"
                 autoCapitalize="none"
               />
+              {selected.bundleSize > 1 && (
+                <Body muted>Tổng số vé vật lý: {physicalTickets} vé</Body>
+              )}
+              {!waiting && overHoldCap && (
+                <Feedback
+                  message={`Mỗi tài khoản chỉ được giữ tối đa ${MAX_HELD_TICKETS} vé chưa thanh toán cùng lúc.`}
+                />
+              )}
               <Feedback message={error} />
               <Button
                 title={
@@ -359,6 +376,7 @@ export default function EventDetail() {
                 busy={busy}
                 disabled={
                   !ready ||
+                  (!waiting && overHoldCap) ||
                   (!!user && !waiting && (quoteBusy || !quote)) ||
                   !!salesMessage(event, now)
                 }

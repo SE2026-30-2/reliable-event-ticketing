@@ -16,6 +16,7 @@ import {
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/auth";
+import { endpoints } from "@/lib/api";
 import { dateTime, type Event } from "@/lib/types";
 import {
   BrandMark,
@@ -206,10 +207,18 @@ export function Heading({ children }: PropsWithChildren) {
 export function Body({
   children,
   muted = false,
-}: PropsWithChildren<{ muted?: boolean }>) {
-  return <Text style={muted ? styles.muted : styles.text}>{children}</Text>;
+  selectable = false,
+}: PropsWithChildren<{ muted?: boolean; selectable?: boolean }>) {
+  return (
+    <Text selectable={selectable} style={muted ? styles.muted : styles.text}>
+      {children}
+    </Text>
+  );
 }
-export function Badge({ children }: PropsWithChildren) {
+export function Badge({
+  children,
+  center = false,
+}: PropsWithChildren<{ center?: boolean }>) {
   const value = typeof children === "string" ? children : "";
   const good = /^(ACTIVE|ISSUED|PUBLISHED|COMPLETED|REFUNDED|ACCEPTED)$/.test(
     value,
@@ -219,6 +228,7 @@ export function Badge({ children }: PropsWithChildren) {
     <Text
       style={[
         styles.badge,
+        center && { alignSelf: "center" },
         good && { color: "#138b35", backgroundColor: "#e2f8e8" },
         bad && { color: "#c32943", backgroundColor: "#fff0f2" },
       ]}
@@ -341,6 +351,12 @@ export function Field({
                 : `Hiện ${label.toLowerCase()}`
             }
             hitSlop={8}
+            style={{
+              minWidth: 36,
+              minHeight: 36,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
             onPress={() => setVisible(!visible)}
           >
             <Icon name="eye" size={19} color="#77708f" />
@@ -446,10 +462,11 @@ export function Banner({
   compact?: boolean;
 }) {
   const [failedUri, setFailedUri] = useState<string>();
-  return uri && uri !== failedUri ? (
+  const resolved = uri?.startsWith("/") ? `${endpoints.ticketing}${uri}` : uri;
+  return resolved && resolved !== failedUri ? (
     <Image
-      source={{ uri }}
-      onError={() => setFailedUri(uri)}
+      source={{ uri: resolved }}
+      onError={() => setFailedUri(resolved)}
       accessibilityLabel="Ảnh sự kiện"
       style={{
         height: compact ? 90 : 180,

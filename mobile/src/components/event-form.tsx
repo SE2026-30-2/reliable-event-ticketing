@@ -13,7 +13,7 @@ import {
   Field,
   Heading,
 } from "@/components/ui-kit";
-import { endpoints, patch, post } from "@/lib/api";
+import { patch, post } from "@/lib/api";
 import { messageOf, type Event } from "@/lib/types";
 
 export function EventForm({
@@ -41,16 +41,44 @@ export function EventForm({
   const [salesStart, setSalesStart] = useState(event?.salesStartAt || "");
   const [salesEnd, setSalesEnd] = useState(event?.salesEndAt || "");
   const [status, setStatus] = useState(event?.status || "DRAFT");
+  const [cancelReason, setCancelReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
   const final = !!event && ["CANCELLED", "COMPLETED"].includes(event.status);
   const statuses = eventStatuses(event);
+  async function submitChange(change: () => Promise<unknown>) {
+    lock.current = true;
+    setBusy(true);
+    onBusyChange?.(true);
+    try {
+      await change();
+      onSaved();
+    } catch (error) {
+      setError(messageOf(error));
+    } finally {
+      lock.current = false;
+      setBusy(false);
+      onBusyChange?.(false);
+    }
+  }
+
   async function save() {
     if (lock.current || final || reading) return;
     setError("");
     if (!statuses.includes(status)) {
       setError("Không thể chuyển trạng thái sự kiện như đã chọn.");
+      return;
+    }
+    if (event && status === "CANCELLED") {
+      const reason = cancelReason.trim();
+      if (!reason || [...reason].length > 500) {
+        setError("Nhập lý do hủy từ 1 đến 500 ký tự.");
+        return;
+      }
+      await submitChange(() =>
+        patch(`/api/event/${event.eventId}`, { status, cancelReason: reason }),
+      );
       return;
     }
     const start = Date.parse(starts),
@@ -73,8 +101,12 @@ export function EventForm({
       );
       return;
     }
-    if (!bannerAsset && banner.trim() && !/^https?:\/\//i.test(banner.trim())) {
-      setError("Ảnh bìa phải là địa chỉ http hoặc https.");
+    if (
+      !bannerAsset &&
+      banner.trim() &&
+      !/^(https?:\/\/|\/api\/event-images\/[0-9a-f-]{36}$)/i.test(banner.trim())
+    ) {
+      setError("Ảnh bìa phải là địa chỉ http, https hoặc đường dẫn ảnh đã tải lên.");
       return;
     }
     let schedule;
@@ -84,9 +116,6 @@ export function EventForm({
       setError(messageOf(error));
       return;
     }
-    lock.current = true;
-    setBusy(true);
-    onBusyChange?.(true);
     const body = {
       name: name.trim(),
       venue: venue.trim(),
@@ -99,7 +128,7 @@ export function EventForm({
       ...(event && !schedule.salesStartAt ? { clearSalesSchedule: true } : {}),
       status,
     };
-    try {
+    await submitChange(async () => {
       if (bannerAsset) {
         const uploaded = await post<{ url: string }>(
           "/api/manage/event-images",
@@ -107,20 +136,13 @@ export function EventForm({
         );
         if (!/^\/api\/event-images\/[0-9a-f-]{36}$/i.test(uploaded?.url))
           throw new Error("Máy chủ chưa trả đường dẫn ảnh hợp lệ.");
-        body.bannerUrl = `${endpoints.ticketing}${uploaded.url}`;
+        body.bannerUrl = uploaded.url;
         setBanner(body.bannerUrl);
         setBannerAsset(null);
       }
       if (event) await patch(`/api/event/${event.eventId}`, body);
       else await post("/api/event", body);
-      onSaved();
-    } catch (error) {
-      setError(messageOf(error));
-    } finally {
-      lock.current = false;
-      setBusy(false);
-      onBusyChange?.(false);
-    }
+    });
   }
   return (
     <Card
@@ -155,14 +177,14 @@ export function EventForm({
         label="Tên sự kiện"
         value={name}
         onChangeText={setName}
-        maxLength={255}
+        maxLength={160}
         editable={!busy && !final}
       />
       <Field
         label="Địa điểm"
         value={venue}
         onChangeText={setVenue}
-        maxLength={255}
+        maxLength={200}
         editable={!busy && !final}
       />
       <FilterOptions
@@ -194,7 +216,7 @@ export function EventForm({
         editable={!busy && !final}
         onChangeText={setDescription}
         multiline
-        maxLength={5000}
+        maxLength={4000}
       />
       <Field
         label="Ngày giờ mở bán (tùy chọn, kèm múi giờ)"
@@ -210,9 +232,9 @@ export function EventForm({
         editable={!busy && !final}
         autoCapitalize="none"
       />
-      <Heading>
+      <Body muted>
         Để trống cả hai để bán từ khi xuất bản đến khi sự kiện kết thúc.
-      </Heading>
+      </Body>
       <Field
         label="URL ảnh bìa"
         value={banner}
@@ -247,6 +269,15 @@ export function EventForm({
           disabled={busy || final || reading}
         />
       ))}
+      {event && status === "CANCELLED" && (
+        <Field
+          label="Lý do hủy"
+          value={cancelReason}
+          onChangeText={setCancelReason}
+          editable={!busy}
+          multiline
+        />
+      )}
       {event && status !== event.status ? (
         <ConfirmButton
           key={status}
