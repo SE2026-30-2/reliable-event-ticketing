@@ -17,22 +17,50 @@ import {
   Icon,
 } from "@/components/ui-kit";
 import {
-  certificate,
+  clearOfflineSession,
+  getOfflineStatus,
+  heartbeatOffline,
   historyFor,
   migratePending,
-  refreshCertificate,
+  prepareOffline,
   submitScan,
   syncScans,
+  type OfflineStatus,
   type Scan,
 } from "@/lib/checkin";
 import { dateTime, messageOf } from "@/lib/types";
 import { FilterPanel } from "@/components/filter-panel";
 
+function phaseLabel(phase: OfflineStatus["phase"]) {
+  if (phase === "READY") return "SẴN SÀNG NGOẠI TUYẾN";
+  if (phase === "PREPARING") return "ĐANG CHUẨN BỊ";
+  if (phase === "DEGRADED") return "GIẢM CẤP · CẦN TRỰC TUYẾN";
+  if (phase === "TERMINATED") return "ĐÃ CHẤM DỨT QUYỀN NGOẠI TUYẾN";
+  return "CHƯA CHUẨN BỊ NGOẠI TUYẾN";
+}
+
+function resultHeadline(scan: Scan) {
+  if (scan.provisional) {
+    if (scan.outcome === "PROVISIONAL_ADMIT")
+      return "CHO VÀO TẠM THỜI (CHƯA XÁC NHẬN MÁY CHỦ)";
+    if (scan.outcome === "PROVISIONAL_DENY") return "TỪ CHỐI TẠM THỜI";
+    return "CHƯA QUYẾT ĐỊNH ĐƯỢC · CẦN KIỂM TRA TRỰC TUYẾN";
+  }
+  if (scan.outcome === "ACCEPTED") return "VÉ HỢP LỆ";
+  if (scan.outcome === "PENDING") return "CHƯA XÁC NHẬN ĐƯỢC · CHƯA CHO VÀO";
+  return "KHÔNG CHẤP NHẬN";
+}
+
 export default function Checkin() {
   const [permission, requestPermission] = useCameraPermissions();
   const network = useNetworkState();
   const [deviceKey, setDeviceKey] = useState("");
-  const [eventId, setEventId] = useState("");
+  const [pinnedKeysText, setPinnedKeysText] = useState("");
+  const [fingerprintsText, setFingerprintsText] = useState("");
+  const [offlineMode, setOfflineMode] = useState(false);
+  const [offlineStatus, setOfflineStatus] = useState<OfflineStatus | null>(
+    null,
+  );
   const [payload, setPayload] = useState("");
   const [camera, setCamera] = useState(false);
   const [focused, setFocused] = useState(true);
@@ -44,13 +72,13 @@ export default function Checkin() {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [certificateAt, setCertificateAt] = useState<string>();
   const [history, setHistory] = useState<Scan[]>([]);
   const [result, setResult] = useState<Scan>();
   const [filter, setFilter] = useState("all");
   const [limit, setLimit] = useState(30);
   const [autoSync, setAutoSync] = useState(true);
   const [scannerInput, setScannerInput] = useState(false);
+
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
@@ -60,42 +88,64 @@ export default function Checkin() {
       };
     }, []),
   );
+
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) =>
       setForeground(state === "active"),
     );
     return () => subscription.remove();
   }, []);
+
   useEffect(() => {
     let active = true;
     (async () => {
       await migratePending();
-      const cached = await certificate();
-      if (active) {
-        setCertificateAt(cached?.updatedAt);
-        setReady(true);
-      }
-    })().catch((error) => {
-      if (active) setError(messageOf(error));
+      if (active) setReady(true);
+    })().catch((err) => {
+      if (active) setError(messageOf(err));
     });
     return () => {
       active = false;
     };
   }, []);
+
+  const refreshLocalState = useCallback(async (key: string) => {
+    const trimmed = key.trim();
+    if (!trimmed) {
+      setHistory([]);
+      setOfflineStatus(null);
+      return;
+    }
+    const [scans, status] = await Promise.all([
+      historyFor(trimmed),
+      getOfflineStatus(trimmed),
+    ]);
+    setHistory(scans);
+    setOfflineStatus(status);
+  }, []);
+
   useEffect(() => {
     let active = true;
-    if (deviceKey.trim() && ready)
-      historyFor(deviceKey.trim())
-        .then((scans) => {
-          if (active) setHistory(scans);
+    if (deviceKey.trim() && ready) {
+      Promise.all([
+        historyFor(deviceKey.trim()),
+        getOfflineStatus(deviceKey.trim()),
+      ])
+        .then(([scans, status]) => {
+          if (active) {
+            setHistory(scans);
+            setOfflineStatus(status);
+          }
         })
-        .catch((error) => {
-          if (active) setError(messageOf(error));
+        .catch((err) => {
+          if (active) setError(messageOf(err));
         });
+    }
     return () => {
       active = false;
     };
   }, [deviceKey, ready]);
+
   async function act(task: () => Promise<void>) {
     if (lock.current || !ready) return;
     lock.current = true;
@@ -105,42 +155,50 @@ export default function Checkin() {
     setNotice("");
     try {
       await task();
-    } catch (error) {
-      setError(messageOf(error));
+    } catch (err) {
+      setError(messageOf(err));
     } finally {
       lock.current = false;
       setBusy(false);
     }
   }
+
   async function scan(value: string) {
     if (!deviceKey.trim() || !value.trim() || lock.current) return;
     setResult(undefined);
     await act(async () => {
-      const response = await submitScan(
-        deviceKey.trim(),
-        value.trim(),
-        eventId.trim(),
-      );
+      const response = await submitScan(deviceKey.trim(), value.trim(), {
+        offlineMode,
+      });
       setResult(response.scan);
       setPayload("");
-      setHistory(await historyFor(deviceKey.trim()));
+      await refreshLocalState(deviceKey.trim());
       if (response.networkError) setError(response.networkError);
     });
   }
-  const pending = history.filter((scan) => scan.pending).length;
+
+  const pending = history.filter((s) => s.pending).length;
+  const blocked = history.filter((s) => s.syncState === "BLOCKED").length;
+
   async function sync() {
     await act(async () => {
-      const count = await syncScans(deviceKey.trim());
-      const scans = await historyFor(deviceKey.trim());
-      setHistory(scans);
-      setResult(scans[0]);
-      setNotice(`Đã đồng bộ ${count} lượt quét.`);
+      const k = deviceKey.trim();
+      try {
+        const count = await syncScans(k);
+        const scans = await historyFor(k);
+        setResult(scans[0]);
+        setNotice(`Đã đồng bộ ${count} lượt quét.`);
+      } finally {
+        await refreshLocalState(k);
+      }
     });
   }
+
   const syncRef = useRef(sync);
   useEffect(() => {
     syncRef.current = sync;
   });
+
   useEffect(() => {
     if (
       !autoSync ||
@@ -165,24 +223,68 @@ export default function Checkin() {
     pending,
     network.isConnected,
   ]);
+
+  useEffect(() => {
+    if (
+      !focused ||
+      !foreground ||
+      !ready ||
+      network.isConnected === false ||
+      !deviceKey.trim() ||
+      offlineStatus?.phase !== "READY"
+    )
+      return;
+    const timer = setInterval(() => {
+      void heartbeatOffline(deviceKey.trim())
+        .then((status) => setOfflineStatus(status))
+        .catch(() => {});
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [
+    focused,
+    foreground,
+    ready,
+    deviceKey,
+    network.isConnected,
+    offlineStatus?.phase,
+  ]);
+
   const visible = history.filter(
-    (scan) =>
+    (s) =>
       filter === "all" ||
       (filter === "pending"
-        ? scan.pending
+        ? s.pending || s.syncState === "BLOCKED"
         : filter === "ACCEPTED"
-          ? scan.outcome === "ACCEPTED"
-          : scan.outcome !== "ACCEPTED"),
+          ? s.outcome === "ACCEPTED" || s.outcome === "PROVISIONAL_ADMIT"
+          : s.outcome !== "ACCEPTED" && s.outcome !== "PROVISIONAL_ADMIT"),
   );
+
+  const isPositive = result?.outcome === "ACCEPTED";
+  const isProvisionalAdmit =
+    result?.provisional && result.outcome === "PROVISIONAL_ADMIT";
+
   return (
     <Screen>
       <Title>Soát vé tại cổng</Title>
       <Body muted>Kiểm tra và xác thực vé tham dự sự kiện</Body>
       <Badge>
-        {network.isConnected === false ? "NGOẠI TUYẾN" : "CÓ KẾT NỐI MẠNG"}
+        {network.isConnected === false
+          ? offlineStatus?.phase === "READY"
+            ? "NGOẠI TUYẾN · CHẾ ĐỘ TẠM THỜI"
+            : "NGOẠI TUYẾN"
+          : "CÓ KẾT NỐI MẠNG"}
       </Badge>
+      {offlineStatus && offlineStatus.phase !== "OFF" && (
+        <Badge>{phaseLabel(offlineStatus.phase)}</Badge>
+      )}
+      {offlineStatus?.phase === "TERMINATED" && (
+        <Notice>
+          Quyền soát vé ngoại tuyến đã chấm dứt ({offlineStatus.reason}). Không
+          nhận thêm lượt quét tạm thời; hàng đợi vẫn được giữ nguyên để đối soát.
+        </Notice>
+      )}
       <Feedback message={error} />
-      {!!notice && <Body>{notice}</Body>}
+      {!!notice && <Notice success>{notice}</Notice>}
       <FilterPanel title="Cài đặt thiết bị">
         <Card>
           <Field
@@ -190,6 +292,9 @@ export default function Checkin() {
             value={deviceKey}
             onChangeText={(value) => {
               setDeviceKey(value);
+              clearOfflineSession();
+              setOfflineMode(false);
+              setOfflineStatus(null);
               setHistory([]);
               setResult(undefined);
             }}
@@ -197,31 +302,95 @@ export default function Checkin() {
             autoCapitalize="none"
             editable={!busy}
           />
+          <Heading>Chuẩn bị ngoại tuyến (Batch-08)</Heading>
+          <Body muted>
+            Dán khóa công khai JWK và dấu vân tay SHA-256 do quản trị viên cung
+            cấp khi kích hoạt ủy quyền. Thiết bị không bao giờ tự tin tưởng khóa
+            nằm trong bundle.
+          </Body>
           <Field
-            label="Mã sự kiện để kiểm tra offline"
-            value={eventId}
-            onChangeText={setEventId}
+            label="Khóa công khai ghim (JWK JSON)"
+            value={pinnedKeysText}
+            onChangeText={setPinnedKeysText}
+            multiline
             autoCapitalize="none"
             editable={!busy}
           />
-          <Body muted>
-            Nhập đúng mã sự kiện để tạm chấp nhận vé khi offline. Thiếu mã sự
-            kiện hoặc chứng thư sẽ cần chờ máy chủ.
-          </Body>
-          <Body muted>Chứng thư: {dateTime(certificateAt)}</Body>
+          <Field
+            label="Dấu vân tay SHA-256 của khóa ghim"
+            value={fingerprintsText}
+            onChangeText={setFingerprintsText}
+            autoCapitalize="none"
+            editable={!busy}
+          />
           <Button
             secondary
-            title="Cập nhật chứng thư offline"
-            disabled={!ready}
+            title="Chuẩn bị ngoại tuyến"
+            disabled={
+              !ready ||
+              !deviceKey.trim() ||
+              !pinnedKeysText.trim() ||
+              !fingerprintsText.trim()
+            }
             busy={busy}
             onPress={() =>
               act(async () => {
-                setCertificateAt((await refreshCertificate()).updatedAt);
-                setNotice("Đã lưu chứng thư xác minh chữ ký QR.");
+                const status = await prepareOffline(
+                  deviceKey.trim(),
+                  pinnedKeysText.trim(),
+                  fingerprintsText.trim(),
+                );
+                setOfflineStatus(status);
+                if (status.phase === "READY") {
+                  setNotice(
+                    "Đã xác minh trust bundle và hiệu chuẩn đồng hồ máy chủ. Sẵn sàng soát vé ngoại tuyến (quyết định tạm thời).",
+                  );
+                } else {
+                  setError(
+                    `Không thể chuẩn bị ngoại tuyến: ${status.reason}.`,
+                  );
+                }
               })
             }
           />
+          {offlineStatus?.phase === "READY" && (
+            <>
+              <Button
+                secondary
+                title={
+                  offlineMode
+                    ? "Chế độ quét ngoại tuyến: Bật"
+                    : "Chế độ quét ngoại tuyến: Tắt"
+                }
+                disabled={busy}
+                onPress={() => setOfflineMode(!offlineMode)}
+              />
+              <Button
+                secondary
+                title="Gia hạn lease & kiểm tra quyền"
+                disabled={busy}
+                onPress={() =>
+                  act(async () => {
+                    const status = await heartbeatOffline(deviceKey.trim());
+                    setOfflineStatus(status);
+                    if (status.phase === "READY") {
+                      setNotice("Đã gia hạn lease ngoại tuyến.");
+                    } else {
+                      setError(`Quyền ngoại tuyến đã dừng: ${status.reason}.`);
+                    }
+                  })
+                }
+              />
+              {!!offlineStatus.leaseNotAfter && (
+                <Body muted>
+                  Hạn lease: {dateTime(offlineStatus.leaseNotAfter)} · Đồng hồ:{" "}
+                  {offlineStatus.clockState}
+                </Body>
+              )}
+            </>
+          )}
           <Badge>CHỜ ĐỒNG BỘ: {pending}</Badge>
+          {blocked > 0 && <Badge>BỊ CHẶN CẦN ĐỐI SOÁT: {blocked}</Badge>}
           <Button
             title="Đồng bộ lượt quét"
             disabled={!ready || !deviceKey.trim() || pending === 0}
@@ -235,9 +404,9 @@ export default function Checkin() {
             onPress={() => setAutoSync(!autoSync)}
           />
           <Body muted>
-            Hàng đợi được lưu trên thiết bị, giữ nguyên mã idempotency khi thử
-            lại. Offline không kiểm tra được vé bị thu hồi hoặc lượt đã dùng
-            trên thiết bị khác.
+            Hàng đợi được lưu bền vững trên thiết bị, giữ nguyên mã idempotency
+            và thứ tự seq khi thử lại. Quyết định ngoại tuyến luôn là tạm thời
+            cho tới khi máy chủ xác nhận từng mục.
           </Body>
         </Card>
       </FilterPanel>
@@ -310,8 +479,8 @@ export default function Checkin() {
                 setError(
                   "Chưa có quyền camera. Cho phép camera trong cài đặt hoặc nhập nội dung QR.",
                 );
-            } catch (error) {
-              setError(messageOf(error));
+            } catch (err) {
+              setError(messageOf(err));
             }
           }}
         />
@@ -361,42 +530,53 @@ export default function Checkin() {
       {result && (
         <Card
           style={{
-            backgroundColor:
-              result.outcome === "ACCEPTED" ? "#e4f8ea" : "#fff1f3",
-            borderColor: result.outcome === "ACCEPTED" ? "#a9dfb9" : "#ffc4d0",
+            backgroundColor: isPositive
+              ? "#e4f8ea"
+              : isProvisionalAdmit
+                ? "#fff7e0"
+                : "#fff1f3",
+            borderColor: isPositive
+              ? "#a9dfb9"
+              : isProvisionalAdmit
+                ? "#f5d08a"
+                : "#ffc4d0",
           }}
         >
           <Icon
-            name={result.outcome === "ACCEPTED" ? "check" : "close"}
-            color={result.outcome === "ACCEPTED" ? "#138b35" : "#c32943"}
+            name={isPositive || isProvisionalAdmit ? "check" : "close"}
+            color={
+              isPositive
+                ? "#138b35"
+                : isProvisionalAdmit
+                  ? "#b26a00"
+                  : "#c32943"
+            }
             size={32}
           />
           <Badge>
-            {result.pending
-              ? "KẾT QUẢ OFFLINE · CHỜ ĐỒNG BỘ"
-              : "MÁY CHỦ ĐÃ XÁC NHẬN"}
+            {result.provisional
+              ? "QUYẾT ĐỊNH TẠM THỜI · CHỜ MÁY CHỦ XÁC NHẬN"
+              : result.pending
+                ? "CHỜ ĐỒNG BỘ MÁY CHỦ"
+                : "MÁY CHỦ ĐÃ XÁC NHẬN"}
           </Badge>
-          <Heading>
-            {result.outcome === "ACCEPTED"
-              ? result.pending
-                ? "Chữ ký hợp lệ · Tạm chấp nhận"
-                : "VÉ HỢP LỆ"
-              : result.outcome === "PENDING"
-                ? "Chưa có chứng thư · Chưa cho vào"
-                : "KHÔNG CHẤP NHẬN"}
-          </Heading>
+          <Heading>{resultHeadline(result)}</Heading>
           <Body>{result.outcome}</Body>
           {!!result.detail && <Body>{result.detail}</Body>}
           {!!result.ticketId && <Body muted>Mã vé: {result.ticketId}</Body>}
           {!!result.entryNo && <Body>Lượt vào: {result.entryNo}</Body>}
+          {typeof result.seq === "number" && (
+            <Body muted>Thứ tự ngoại tuyến (seq): #{result.seq}</Body>
+          )}
           <Body muted>
             {dateTime(result.serverReceivedAt || result.clientCheckinAt)}
           </Body>
         </Card>
       )}
       <Notice>
-        Sẵn sàng hoạt động ngoại tuyến. Lượt quét được lưu trên thiết bị và đồng
-        bộ khi có kết nối; kết quả offline là tạm thời.
+        Chế độ ngoại tuyến yêu cầu ủy quyền từ quản trị viên cùng khóa công khai
+        ghim và dấu vân tay SHA-256. Mọi quyết định ngoại tuyến đều là tạm thời
+        cho đến khi máy chủ xác nhận từng mục.
       </Notice>
       <Heading>Lịch sử thiết bị ({history.length})</Heading>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -417,20 +597,32 @@ export default function Checkin() {
           />
         ))}
       </View>
-      {visible.slice(0, limit).map((scan) => (
-        <Card key={scan.idempotencyKey}>
-          <Badge>{scan.pending ? "CHỜ ĐỒNG BỘ" : "ĐÃ ĐỒNG BỘ"}</Badge>
+      {visible.slice(0, limit).map((s) => (
+        <Card key={s.idempotencyKey}>
+          <Badge>
+            {s.syncState === "BLOCKED"
+              ? "BỊ CHẶN"
+              : s.pending
+                ? "CHỜ ĐỒNG BỘ"
+                : "ĐÃ ĐỒNG BỘ"}
+          </Badge>
           <Body>
-            {scan.outcome} · {scan.ticketId || "Không xác định vé"}
+            {s.outcome} · {s.ticketId || "Không xác định vé"}
           </Body>
-          <Body muted>{dateTime(scan.clientCheckinAt)}</Body>
-          {!!scan.localOutcome && scan.localOutcome !== scan.outcome && (
-            <Body>Kết quả cục bộ trước đó: {scan.localOutcome}</Body>
+          {!!s.localReason && s.pending && (
+            <Body muted>Lý do cục bộ: {s.localReason}</Body>
+          )}
+          {!!s.lastError && (
+            <Body muted>Trạng thái đồng bộ: {s.lastError}</Body>
+          )}
+          <Body muted>{dateTime(s.clientCheckinAt)}</Body>
+          {!!s.localOutcome && s.localOutcome !== s.outcome && (
+            <Body>Kết quả tạm thời trước đó: {s.localOutcome}</Body>
           )}
           <Button
             secondary
             title="Xem kết quả lượt quét"
-            onPress={() => setResult(scan)}
+            onPress={() => setResult(s)}
           />
         </Card>
       ))}

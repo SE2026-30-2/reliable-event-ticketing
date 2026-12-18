@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type PropsWithChildren,
 } from "react";
@@ -26,14 +27,49 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const [sessionError, setSessionError] = useState("");
+  const epochRef = useRef(0);
   const clear = useCallback(() => {
+    epochRef.current += 1;
     configureSession(null);
     setUser(null);
     void storage.remove("eventpass.tokens").catch(() => {});
   }, []);
+  const refreshSession = useCallback(async function doRefresh(): Promise<
+    string | null
+  > {
+    const epoch = epochRef.current;
+    const saved = await storage.get("eventpass.tokens");
+    if (!saved) return null;
+    const current: Tokens = JSON.parse(saved);
+    if (!current.refreshToken) return null;
+    const rotated = await identity<Tokens>("/refresh", {
+      method: "POST",
+      public: true,
+      body: { refreshToken: current.refreshToken },
+    });
+    if (!rotated?.accessToken) return null;
+    if (epoch !== epochRef.current) {
+      if (rotated.refreshToken) {
+        void identity("/logout", {
+          method: "POST",
+          token: rotated.accessToken,
+          body: { refreshToken: rotated.refreshToken },
+        }).catch(() => {});
+      }
+      return null;
+    }
+    const next: Tokens = {
+      accessToken: rotated.accessToken,
+      refreshToken: rotated.refreshToken || current.refreshToken,
+    };
+    await storage.set("eventpass.tokens", JSON.stringify(next));
+    configureSession(next.accessToken, clear, doRefresh);
+    return next.accessToken;
+  }, [clear]);
   const install = useCallback(
-    (tokens: Tokens) => configureSession(tokens.accessToken, clear),
-    [clear],
+    (tokens: Tokens) =>
+      configureSession(tokens.accessToken, clear, refreshSession),
+    [clear, refreshSession],
   );
   const reload = useCallback(async () => {
     setUser(await identity<User>("/me"));

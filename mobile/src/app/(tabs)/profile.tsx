@@ -75,7 +75,7 @@ function ProfileContent() {
           </Text>
         </View>
         <Title>{user?.fullName}</Title>
-        <Badge>
+        <Badge center>
           {user?.roles.includes("ADMIN")
             ? "Quản trị viên"
             : user?.roles.includes("ORGANIZER")
@@ -93,7 +93,9 @@ function ProfileContent() {
           {user?.emailVerified ? "ĐÃ XÁC MINH EMAIL" : "CHƯA XÁC MINH EMAIL"}
         </Badge>
         <Body muted>Trạng thái: {user?.status}</Body>
-        <Body muted>Tham gia: {dateTime(user?.createdAt)}</Body>
+        {!!user?.createdAt && (
+          <Body muted>Tham gia: {dateTime(user.createdAt)}</Body>
+        )}
         <Button
           secondary
           title="Cập nhật thông tin"

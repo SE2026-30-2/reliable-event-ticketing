@@ -1,6 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import { generateKeyPairSync, sign } from "node:crypto";
-import { verifyOffline, type Certificate } from "../src/lib/checkin-crypto";
+import {
+  ClockState,
+  Decision,
+  decideProvisional,
+  jwkFingerprint,
+  parsePins,
+  verifyQrWithBundle,
+  verifyTrustBundle,
+  type PublicRsaJwk,
+  type TrustBundle,
+} from "../src/lib/checkin-crypto";
 const nativeTextErrorsByPage = new WeakMap<Page, string[]>();
 
 const eventId = "11111111-1111-4111-8111-111111111111";
@@ -320,19 +330,56 @@ test("account recovery submits backend contracts and validates password confirma
   ]);
 });
 
-const keys = generateKeyPairSync("rsa", { modulusLength: 2048 });
-const cert: Certificate = {
-  jwks: {
-    keys: [
-      {
-        ...keys.publicKey.export({ format: "jwk" }),
-        kid: "test-key",
-        kty: "RSA",
-      } as Certificate["jwks"]["keys"][number],
-    ],
-  },
-  updatedAt: new Date().toISOString(),
+const bundleKeys = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const bundleJwk: PublicRsaJwk = {
+  ...(bundleKeys.publicKey.export({ format: "jwk" }) as PublicRsaJwk),
+  kid: "bundle-key-1",
+  kty: "RSA",
 };
+const bundleFingerprint = jwkFingerprint(bundleJwk);
+
+const qrKeys = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const qrJwk: PublicRsaJwk = {
+  ...(qrKeys.publicKey.export({ format: "jwk" }) as PublicRsaJwk),
+  kid: "test-key",
+  kty: "RSA",
+};
+
+const designationId = "66666666-6666-4666-8666-666666666666";
+const deviceId = "77777777-7777-4777-8777-777777777777";
+
+function buildTrustBundlePayload(overrides: Partial<TrustBundle> = {}): TrustBundle {
+  const nowMs = Date.now();
+  return {
+    designationId,
+    eventId,
+    deviceId,
+    authorityEpoch: 1,
+    snapshotVersion: 1,
+    notBefore: nowMs - 60_000,
+    notAfter: nowMs + 30 * 60_000,
+    qrKeys: [{ kid: "test-key", status: "ACTIVE", jwk: qrJwk }],
+    deniedTicketIds: [],
+    ...overrides,
+  };
+}
+
+function signBundleJws(
+  payload: TrustBundle = buildTrustBundlePayload(),
+  headerOverrides: Record<string, unknown> = {},
+) {
+  const header = Buffer.from(
+    JSON.stringify({ alg: "RS256", kid: "bundle-key-1", ...headerOverrides }),
+  ).toString("base64url");
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const sig = sign(
+    "RSA-SHA256",
+    Buffer.from(`${header}.${body}`),
+    bundleKeys.privateKey,
+  ).toString("base64url");
+  return `${header}.${body}.${sig}`;
+}
+
 const claims = {
   tid: ticketId,
   eid: eventId,
@@ -343,31 +390,99 @@ const claims = {
 };
 function signedPayload(value = claims) {
   const data = Buffer.from(JSON.stringify(value)).toString("base64url");
-  return `test-key.${data}.${sign("RSA-SHA256", Buffer.from(data), keys.privateKey).toString("base64url")}`;
+  return `test-key.${data}.${sign("RSA-SHA256", Buffer.from(data), qrKeys.privateKey).toString("base64url")}`;
 }
 
-test("offline RSA verifier rejects tampering, wrong events, invalid windows and unknown keys", () => {
+test("Batch-08 pinning, trust bundle and provisional decision reject tampering, wrong events, voided tickets and unknown keys", () => {
+  expect(parsePins(JSON.stringify(bundleJwk), "").ok).toBe(false);
+  expect(parsePins(JSON.stringify(bundleJwk), "0000").ok).toBe(false);
+  const parsed = parsePins(JSON.stringify(bundleJwk), bundleFingerprint);
+  expect(parsed.ok).toBe(true);
+  if (!parsed.ok) return;
+
+  const nowMs = Date.now();
+  const clock = {
+    state: ClockState.CALIBRATED,
+    estimateMs: nowMs,
+    uncertaintyMs: 250,
+  };
+  const jws = signBundleJws();
+  const verified = verifyTrustBundle(jws, parsed.pins, { clock, eventId });
+  expect(verified.ok).toBe(true);
+  if (!verified.ok) return;
+
+  expect(verifyTrustBundle(jws, parsed.pins, { clock, eventId: typeId }).ok).toBe(false);
+  expect(
+    verifyTrustBundle(signBundleJws(buildTrustBundlePayload(), { alg: "none" }), parsed.pins, { clock, eventId }).ok,
+  ).toBe(false);
+
+  const authority = {
+    designationId,
+    eventId,
+    deviceId,
+    epoch: 1,
+    state: "ACTIVE",
+  };
   const payload = signedPayload();
-  expect(verifyOffline(payload, cert, eventId).outcome).toBe("ACCEPTED");
-  expect(verifyOffline(payload, cert, typeId).outcome).toBe("WRONG_EVENT");
+  const qrValid = verifyQrWithBundle(payload, verified.bundle, {
+    nowSec: nowMs / 1000,
+  });
   expect(
-    verifyOffline(payload, cert, eventId, (claims.vu + 1) * 1000).outcome,
-  ).toBe("EXPIRED_WINDOW");
+    decideProvisional({ qr: qrValid, authority, clock, bundleOk: true }).decision,
+  ).toBe(Decision.PROVISIONAL_ADMIT);
   expect(
-    verifyOffline(signedPayload({ ...claims, tid: "invalid" }), cert, eventId)
-      .outcome,
-  ).toBe("INVALID_SIGNATURE");
+    decideProvisional({
+      qr: qrValid,
+      authority,
+      clock,
+      bundleOk: true,
+      denied: new Set([ticketId]),
+    }),
+  ).toEqual({ decision: Decision.PROVISIONAL_DENY, reason: "TICKET_VOIDED" });
   expect(
-    verifyOffline(payload.replace("test-key", "unknown-key"), cert, eventId)
-      .outcome,
-  ).toBe("PENDING");
+    decideProvisional({
+      qr: qrValid,
+      authority: { ...authority, eventId: typeId },
+      clock,
+      bundleOk: true,
+    }),
+  ).toEqual({ decision: Decision.PROVISIONAL_DENY, reason: "WRONG_EVENT" });
+  expect(
+    decideProvisional({
+      qr: qrValid,
+      authority,
+      clock: { state: ClockState.CALIBRATED, estimateMs: (claims.vu + 5) * 1000, uncertaintyMs: 250 },
+      bundleOk: true,
+    }),
+  ).toEqual({ decision: Decision.PROVISIONAL_DENY, reason: "EXPIRED_WINDOW" });
+  expect(
+    decideProvisional({
+      qr: verifyQrWithBundle(signedPayload({ ...claims, tid: "invalid" }), verified.bundle),
+      authority,
+      clock,
+      bundleOk: true,
+    }),
+  ).toEqual({ decision: Decision.PROVISIONAL_DENY, reason: "BAD_CLAIMS" });
+  expect(
+    decideProvisional({
+      qr: verifyQrWithBundle(payload.replace("test-key", "unknown-key"), verified.bundle),
+      authority,
+      clock,
+      bundleOk: true,
+    }),
+  ).toEqual({ decision: Decision.NO_DECISION, reason: "UNKNOWN_KID" });
   const parts = payload.split(".");
   parts[1] = Buffer.from(JSON.stringify({ ...claims, me: 1000 })).toString(
     "base64url",
   );
-  expect(verifyOffline(parts.join("."), cert, eventId).outcome).toBe(
-    "INVALID_SIGNATURE",
-  );
+  expect(
+    decideProvisional({
+      qr: verifyQrWithBundle(parts.join("."), verified.bundle),
+      authority,
+      clock,
+      bundleOk: true,
+    }),
+  ).toEqual({ decision: Decision.PROVISIONAL_DENY, reason: "INVALID_SIGNATURE" });
 });
 
 test("checkout blocks expired reservations and finds a waitlist offer beyond the first page", async ({
@@ -490,15 +605,80 @@ test("legacy pending scan migrates and an incomplete batch never removes it", as
   ).toBeNull();
 });
 
-test("offline signed scans persist, detect duplicates and keep device queues separate", async ({
+test("Batch-08 offline scans issue provisional decisions, detect local duplicates, isolate devices and sync via /api/checkin/offline/sync", async ({
   page,
 }) => {
-  await page.route("**/.well-known/jwks.json", (route) =>
-    route.fulfill({
-      json: cert.jwks,
-      headers: { "access-control-allow-origin": "*" },
-    }),
-  );
+  const syncBodies: Array<{
+    batchId: string;
+    designationId: string;
+    authorityEpoch: number;
+    items: Array<{
+      idempotencyKey: string;
+      seq: number;
+      kind: string;
+      localDecision: string;
+      localReason: string;
+    }>;
+  }> = [];
+  await page.route("**/api/checkin/offline/**", (route) => {
+    if (route.request().method() === "OPTIONS") return route.fallback();
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/authority")) {
+      return route.fulfill({
+        json: {
+          authority: {
+            designationId,
+            eventId,
+            epoch: 1,
+            state: "ACTIVE",
+          },
+        },
+        headers: { "access-control-allow-origin": "*" },
+      });
+    }
+    if (path.endsWith("/lease")) {
+      return route.fulfill({
+        json: {
+          state: "ACTIVE",
+          epoch: 1,
+          leaseGranted: true,
+          serverTime: new Date().toISOString(),
+          leaseNotAfter: new Date(Date.now() + 30 * 60_000).toISOString(),
+        },
+        headers: { "access-control-allow-origin": "*" },
+      });
+    }
+    if (path.endsWith("/bundle")) {
+      return route.fulfill({
+        json: {
+          bundle: signBundleJws(),
+          snapshotVersion: 1,
+          notAfter: new Date(Date.now() + 30 * 60_000).toISOString(),
+        },
+        headers: { "access-control-allow-origin": "*" },
+      });
+    }
+    if (path.endsWith("/sync")) {
+      const body = route.request().postDataJSON();
+      syncBodies.push(body);
+      return route.fulfill({
+        json: {
+          batchId: body.batchId,
+          serverReceivedAt: new Date().toISOString(),
+          items: body.items.map(
+            (item: { idempotencyKey: string; seq: number; kind: string }) => ({
+              idempotencyKey: item.idempotencyKey,
+              seq: item.seq,
+              status: "ACKED",
+              outcome: item.kind === "ADMISSION" ? "ACCEPTED" : "RECORDED",
+            }),
+          ),
+        },
+        headers: { "access-control-allow-origin": "*" },
+      });
+    }
+    return route.fallback();
+  });
   await page.route("**/api/checkin", (route) => {
     if (route.request().method() === "OPTIONS") return route.fallback();
     return route.fulfill({
@@ -507,6 +687,7 @@ test("offline signed scans persist, detect duplicates and keep device queues sep
       headers: { "access-control-allow-origin": "*" },
     });
   });
+
   await page.goto("/checkin");
   await page
     .getByRole("button", { name: "Cài đặt thiết bị", exact: true })
@@ -514,25 +695,34 @@ test("offline signed scans persist, detect duplicates and keep device queues sep
   await page
     .getByRole("button", { name: "Tự đồng bộ: Bật", exact: true })
     .click();
+  await page.getByLabel("Khóa thiết bị", { exact: true }).fill("device-a");
   await page
-    .getByRole("button", { name: "Cập nhật chứng thư offline", exact: true })
+    .getByLabel("Khóa công khai ghim (JWK JSON)", { exact: true })
+    .fill(JSON.stringify(bundleJwk));
+  await page
+    .getByLabel("Dấu vân tay SHA-256 của khóa ghim", { exact: true })
+    .fill(bundleFingerprint);
+  await page
+    .getByRole("button", { name: "Chuẩn bị ngoại tuyến", exact: true })
     .click();
   await expect(
-    page.getByText("Đã lưu chứng thư xác minh chữ ký QR."),
+    page.getByText("SẴN SÀNG NGOẠI TUYẾN", { exact: true }),
   ).toBeVisible();
-  await page.getByLabel("Khóa thiết bị", { exact: true }).fill("device-a");
-  await page.getByLabel("Mã sự kiện để kiểm tra offline").fill(eventId);
+
   await page.getByLabel("Nội dung mã QR").fill(signedPayload());
   await page.getByRole("button", { name: "Kiểm tra vé", exact: true }).click();
   await expect(
-    page.getByText("Chữ ký hợp lệ · Tạm chấp nhận", { exact: true }),
+    page.getByText("CHO VÀO TẠM THỜI (CHƯA XÁC NHẬN MÁY CHỦ)", { exact: true }),
   ).toBeVisible();
+  await expect(page.getByText("VÉ HỢP LỆ", { exact: true })).toHaveCount(0);
+
   await page.getByLabel("Nội dung mã QR").fill(signedPayload());
   await page.getByRole("button", { name: "Kiểm tra vé", exact: true }).click();
   await expect(
-    page.getByText("KHÔNG CHẤP NHẬN", { exact: true }),
+    page.getByText("TỪ CHỐI TẠM THỜI", { exact: true }),
   ).toBeVisible();
   await expect(page.getByText("CHỜ ĐỒNG BỘ: 2", { exact: true })).toBeVisible();
+
   await page.reload();
   await page
     .getByRole("button", { name: "Cài đặt thiết bị", exact: true })
@@ -544,6 +734,18 @@ test("offline signed scans persist, detect duplicates and keep device queues sep
   await expect(page.getByText("CHỜ ĐỒNG BỘ: 0", { exact: true })).toBeVisible();
   await page.getByLabel("Khóa thiết bị", { exact: true }).fill("device-a");
   await expect(page.getByText("CHỜ ĐỒNG BỘ: 2", { exact: true })).toBeVisible();
+
+  await page
+    .getByRole("button", { name: "Đồng bộ lượt quét", exact: true })
+    .click();
+  await expect(page.getByText("CHỜ ĐỒNG BỘ: 0", { exact: true })).toBeVisible();
+  expect(syncBodies).toHaveLength(1);
+  expect(syncBodies[0].designationId).toBe(designationId);
+  expect(syncBodies[0].authorityEpoch).toBe(1);
+  expect(syncBodies[0].items.map((i) => [i.seq, i.kind, i.localDecision, i.localReason])).toEqual([
+    [1, "ADMISSION", "PROVISIONAL_ADMIT", "INSIDE_WINDOW"],
+    [2, "OBSERVATION", "PROVISIONAL_DENY", "LOCAL_DUPLICATE"],
+  ]);
 });
 
 test.beforeEach(async ({ page }) => {
@@ -919,4 +1121,159 @@ test("anonymous and buyer accounts cannot access management routes", async ({
   await expect(page.getByText("EventPass Live", { exact: true })).toBeVisible();
   await page.goto("/admin");
   await expect(page.getByText("Không có quyền truy cập")).toBeVisible();
+});
+
+test("auto-refreshes expired access token on 401 without logging out", async ({
+  page,
+}) => {
+  await login(page);
+  let refreshed = false;
+  await page.route("**/api/user/refresh", (route) => {
+    if (route.request().method() === "OPTIONS") return route.fallback();
+    expect(route.request().postDataJSON()).toEqual({
+      refreshToken: "test-refresh-token",
+    });
+    refreshed = true;
+    return route.fulfill({
+      json: {
+        accessToken: "refreshed-access-token",
+        refreshToken: "rotated-refresh-token",
+      },
+      headers: { "access-control-allow-origin": "*" },
+    });
+  });
+  await page.route("**/api/my/tickets?**", (route) => {
+    const auth = route.request().headers().authorization;
+    if (auth !== "Bearer refreshed-access-token") {
+      return route.fulfill({
+        status: 401,
+        json: { message: "Expired" },
+        headers: { "access-control-allow-origin": "*" },
+      });
+    }
+    return route.fulfill({
+      json: { content: [ticket], totalPages: 1, totalElements: 1 },
+      headers: { "access-control-allow-origin": "*" },
+    });
+  });
+  await page.goto("/tickets");
+  await expect(page.getByText(profile.fullName, { exact: true })).toBeVisible();
+  expect(refreshed).toBe(true);
+});
+
+test("tickets list hides QR and detail respects server capability flags", async ({
+  page,
+}) => {
+  await login(page);
+  await page.route(`**/api/ticket/${ticketId}`, (route) =>
+    route.fulfill({
+      json: {
+        ...ticket,
+        canDisplayQr: false,
+        canTransfer: false,
+        canResend: false,
+        unavailableReasonCode: "ALREADY_USED",
+      },
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+  await page.goto("/tickets");
+  await expect(page.getByText(profile.fullName, { exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: "QR vé đã phát hành" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Xem vé & mã QR" }).click();
+  await expect(page.getByRole("img", { name: "Mã QR vé" })).toHaveCount(0);
+  await expect(
+    page.getByText("Vé đã được sử dụng để check-in nên không thể chuyển nhượng.").first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Gửi lại email vé", exact: true }),
+  ).toBeDisabled();
+});
+
+test("checkout shows capabilities, MOCK notice, cancel hold and hides raw failureReason", async ({
+  page,
+}) => {
+  await login(page);
+  await mockReserved(page);
+  let cancelled = false;
+  await page.route(`**/api/reservations/${reservationId}`, (route) =>
+    route.fulfill({
+      json: {
+        reservationId,
+        eventId,
+        ticketTypeId: typeId,
+        status: cancelled ? "CANCELLED" : "RESERVED",
+        physicalTicketCount: 1,
+        totalCents: 25000000,
+        expiresAt: new Date(Date.now() + 600000).toISOString(),
+        serverTime: new Date().toISOString(),
+        canCancel: !cancelled,
+        canPay: !cancelled,
+      },
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+  await page.route(`**/api/reservations/${reservationId}/cancel`, (route) => {
+    if (route.request().method() === "OPTIONS") return route.fallback();
+    cancelled = true;
+    return route.fulfill({
+      status: 204,
+      headers: { "access-control-allow-origin": "*" },
+    });
+  });
+  await page.route("**/api/payment/capabilities", (route) =>
+    route.fulfill({
+      json: {
+        methods: [
+          { code: "MOCK", environment: "MOCK" },
+          { code: "VNPAY", environment: "SANDBOX" },
+        ],
+      },
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+  await page.route(`**/api/payment/requests/by-reservation/${reservationId}`, (route) =>
+    route.fulfill({
+      status: 404,
+      json: { message: "Not found" },
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+
+  await page.goto(`/checkout/${reservationId}`);
+  await page
+    .getByRole("button", { name: "Thanh toán mô phỏng (MOCK)", exact: true })
+    .click();
+  await expect(
+    page.getByText("Thanh toán thử nghiệm — Không phát sinh giao dịch tiền thật."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Hủy giữ chỗ", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Xác nhận hủy giữ chỗ", exact: true })
+    .click();
+  await expect(
+    page.getByText("Không có vé đang giữ hoặc đã hết hạn giữ vé."),
+  ).toBeVisible();
+  expect(cancelled).toBe(true);
+
+  await page.route("**/api/payment/vnpay/sync/**", (route) =>
+    route.fulfill({
+      json: {
+        ...payment,
+        status: "FAILED",
+        statusDetail: "FAILED",
+        failureReason: "RAW_INTERNAL_GATEWAY_CODE_99",
+      },
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+  await page.goto("/payment-result?txnRef=test-transaction");
+  await expect(
+    page.getByText("Thanh toán không thành công", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("RAW_INTERNAL_GATEWAY_CODE_99", { exact: false }),
+  ).toHaveCount(0);
 });
