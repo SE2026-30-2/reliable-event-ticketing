@@ -81,11 +81,12 @@ function ResultContent() {
             {detailKey !== "PAID" && <Body>{detail.message}</Body>}
             {(payment.provider === "MOCK" ||
               payment.providerEnvironment === "MOCK") &&
-              payment.amountCents > 0 && <Notice>{MOCK_NOTICE}</Notice>}
+              payment.amountCents > 0 && <Notice warning>{MOCK_NOTICE}</Notice>}
             <Body>{money(payment.amountCents)}</Body>
             <InfoRow
               label="Mã giao dịch"
               value={payment.paymentRequestId}
+              mono
             />
             <InfoRow
               label="Phương thức thanh toán"

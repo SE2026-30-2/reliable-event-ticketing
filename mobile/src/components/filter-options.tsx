@@ -1,4 +1,5 @@
 import { ScrollView, View, Pressable, Text } from "react-native";
+import { Fonts } from "@/constants/theme";
 import { colors } from "./ui-kit";
 
 export function FilterOptions({
@@ -16,45 +17,58 @@ export function FilterOptions({
 }) {
   return (
     <View style={{ gap: 8 }}>
-      <Text style={{ color: colors.muted, fontSize: 12 }}>{label}</Text>
+      <Text
+        style={{
+          fontFamily: Fonts?.sans,
+          color: colors.muted,
+          fontSize: 12,
+          fontWeight: "600",
+        }}
+      >
+        {label}
+      </Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: 7, paddingVertical: 2 }}
       >
-        {options.map(([key, title]) => (
-          <Pressable
-            key={key}
-            accessibilityRole="button"
-            accessibilityLabel={title}
-            accessibilityState={{
-              selected: value === key,
-              disabled: !!disabled,
-            }}
-            disabled={disabled}
-            onPress={() => onChange(key)}
-            style={{
-              minHeight: 38,
-              justifyContent: "center",
-              paddingHorizontal: 13,
-              borderRadius: 11,
-              borderWidth: 1,
-              borderColor: value === key ? colors.primary : colors.line,
-              backgroundColor: value === key ? colors.primary : "#faf8ff",
-              opacity: disabled ? 0.45 : 1,
-            }}
-          >
-            <Text
+        {options.map(([key, title]) => {
+          const active = value === key;
+          return (
+            <Pressable
+              key={key}
+              accessibilityRole="button"
+              accessibilityLabel={title}
+              accessibilityState={{
+                selected: active,
+                disabled: !!disabled,
+              }}
+              disabled={disabled}
+              onPress={() => onChange(key)}
               style={{
-                fontSize: 12,
-                fontWeight: "600",
-                color: value === key ? "#fff" : colors.ink,
+                minHeight: 38,
+                justifyContent: "center",
+                paddingHorizontal: 14,
+                borderRadius: 999,
+                borderWidth: 1.5,
+                borderColor: active ? colors.primary : colors.lineStrong,
+                backgroundColor: active ? colors.primary : colors.surface,
+                opacity: disabled ? 0.5 : 1,
               }}
             >
-              {title}
-            </Text>
-          </Pressable>
-        ))}
+              <Text
+                style={{
+                  fontFamily: Fonts?.sans,
+                  fontSize: 12,
+                  fontWeight: "600",
+                  color: active ? "#ffffff" : colors.ink,
+                }}
+              >
+                {title}
+              </Text>
+            </Pressable>
+          );
+        })}
       </ScrollView>
     </View>
   );

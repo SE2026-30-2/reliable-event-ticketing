@@ -1,6 +1,7 @@
 import { useState, type PropsWithChildren } from "react";
 import { Pressable, Text, View } from "react-native";
 import { colors } from "./ui-kit";
+
 export function RecordActions({
   children,
   label,
@@ -29,8 +30,9 @@ export function RecordActions({
         <View
           style={{
             gap: 8,
-            borderTopColor: colors.line,
+            borderTopColor: colors.lineStrong,
             borderTopWidth: 1,
+            borderStyle: "dashed",
             paddingTop: 10,
           }}
         >

@@ -12,14 +12,17 @@ import {
   Heading,
   Loading,
   Screen,
+  StubCard,
   Title,
   styles,
 } from "@/components/ui-kit";
 import { ConfirmButton } from "@/components/confirm-button";
+import { useAuth } from "@/contexts/auth";
 import { useResource } from "@/hooks/use-resource";
-import { request } from "@/lib/api";
+import { identity, request } from "@/lib/api";
 import {
   dateTime,
+  isEmailVerification403,
   listOf,
   messageOf,
   money,
@@ -28,8 +31,11 @@ import {
   type WaitlistEntry,
 } from "@/lib/types";
 function TicketsContent() {
+  const { user, reload: reloadProfile } = useAuth();
   const [tab, setTab] = useState<"tickets" | "waitlist">("tickets");
   const [error, setError] = useState("");
+  const [verifyNotice, setVerifyNotice] = useState("");
+  const [resendingVerify, setResendingVerify] = useState(false);
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const load = useCallback(
@@ -62,6 +68,14 @@ function TicketsContent() {
       reload();
     }, [reload]),
   );
+  const needsEmailVerification =
+    tab === "tickets" &&
+    isEmailVerification403(
+      resource.errorStatus,
+      resource.error,
+      resource.errorCode,
+      user,
+    );
   return (
     <Screen>
       <Title>Vé của tôi & Hàng đợi</Title>
@@ -78,8 +92,57 @@ function TicketsContent() {
           setPage(0);
         }}
       />
-      <Feedback message={resource.error || error} retry={resource.reload} />
-      {resource.loading ? (
+      {!needsEmailVerification && (
+        <Feedback message={resource.error || error} retry={resource.reload} />
+      )}
+      {needsEmailVerification ? (
+        <Card>
+          <Heading>Cần xác minh email</Heading>
+          <Body muted>
+            Bạn cần xác minh email của tài khoản trước khi xem danh sách vé và
+            mã QR.
+          </Body>
+          {!!verifyNotice && <Body>{verifyNotice}</Body>}
+          {!!error && <Feedback message={error} />}
+          <Button
+            title="Gửi lại email xác minh"
+            busy={resendingVerify}
+            onPress={async () => {
+              setResendingVerify(true);
+              setError("");
+              setVerifyNotice("");
+              try {
+                await identity("/email/verify/resend", { method: "POST" });
+                setVerifyNotice(
+                  "Đã gửi lại email xác minh. Hãy kiểm tra hộp thư (kể cả thư rác).",
+                );
+              } catch (err) {
+                setError(messageOf(err));
+              } finally {
+                setResendingVerify(false);
+              }
+            }}
+          />
+          <Button
+            secondary
+            title="Tôi đã xác minh"
+            onPress={async () => {
+              setError("");
+              try {
+                await reloadProfile();
+              } catch {
+                // ignore profile reload failure; still recheck tickets
+              }
+              resource.reload();
+            }}
+          />
+          <Button
+            secondary
+            title="Mở hồ sơ tài khoản"
+            onPress={() => router.push("/(tabs)/profile")}
+          />
+        </Card>
+      ) : resource.loading ? (
         <Loading />
       ) : (
         !resource.error && (
@@ -187,48 +250,60 @@ function TicketsContent() {
   );
 }
 function TicketCard({ ticket }: { ticket: Ticket }) {
+  const inactive = ["CANCELLED", "VOID", "VOIDED", "REFUNDED", "TRANSFERRED"].includes(
+    ticket.status,
+  );
   return (
-    <Card>
-      <Badge>{ticket.status}</Badge>
-      <Heading>{ticket.holderName}</Heading>
-      <Body muted>{ticket.holderEmail}</Body>
-      <Body>Mã vé: {ticket.ticketId}</Body>
-      <Body>{money(ticket.priceCents)}</Body>
-      {ticket.status === "RESERVED" && (
+    <StubCard
+      muted={inactive}
+      stub={
         <>
-          <Body muted>Giữ đến: {dateTime(ticket.reservationExpiresAt)}</Body>
+          {ticket.status === "RESERVED" && (
+            <>
+              <Body muted>
+                Giữ đến: {dateTime(ticket.reservationExpiresAt)}
+              </Body>
+              <Button
+                title="Thanh toán / Kiểm tra giao dịch"
+                onPress={() =>
+                  router.push({
+                    pathname: "/checkout/[id]",
+                    params: { id: ticket.reservationId },
+                  })
+                }
+              />
+            </>
+          )}
           <Button
-            title="Thanh toán / Kiểm tra giao dịch"
+            secondary
+            icon="ticket"
+            title="Xem vé & mã QR"
             onPress={() =>
               router.push({
-                pathname: "/checkout/[id]",
-                params: { id: ticket.reservationId },
+                pathname: "/tickets/[id]",
+                params: { id: ticket.ticketId },
+              })
+            }
+          />
+          <Button
+            secondary
+            title="Xem sự kiện"
+            onPress={() =>
+              router.push({
+                pathname: "/events/[id]",
+                params: { id: ticket.eventId },
               })
             }
           />
         </>
-      )}
-      <Button
-        secondary
-        title="Xem vé & mã QR"
-        onPress={() =>
-          router.push({
-            pathname: "/tickets/[id]",
-            params: { id: ticket.ticketId },
-          })
-        }
-      />
-      <Button
-        secondary
-        title="Xem sự kiện"
-        onPress={() =>
-          router.push({
-            pathname: "/events/[id]",
-            params: { id: ticket.eventId },
-          })
-        }
-      />
-    </Card>
+      }
+    >
+      <Badge>{ticket.status}</Badge>
+      <Heading>{ticket.holderName}</Heading>
+      <Body muted>{ticket.holderEmail}</Body>
+      <Body style={styles.mono}>Mã vé: {ticket.ticketId}</Body>
+      <Heading>{money(ticket.priceCents)}</Heading>
+    </StubCard>
   );
 }
 export default function Tickets() {

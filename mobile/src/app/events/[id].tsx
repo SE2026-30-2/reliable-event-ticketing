@@ -7,10 +7,12 @@ import {
   Body,
   Button,
   Card,
+  DateTab,
   Feedback,
   Field,
   Heading,
   Loading,
+  Perforation,
   Screen,
   Title,
   styles,
@@ -179,14 +181,28 @@ export default function EventDetail() {
   const { event, types } = resource.data;
   return (
     <Screen>
-      <Banner uri={event.bannerUrl} />
-      <Badge>{event.status}</Badge>
-      <Badge>{categoryLabel(event.category)}</Badge>
+      <View style={{ position: "relative" }}>
+        <Banner uri={event.bannerUrl} height={200} />
+        <DateTab
+          value={event.startsAt}
+          style={{ position: "absolute", left: 12, top: 12 }}
+        />
+      </View>
+      <View style={styles.row}>
+        <Badge>{event.status}</Badge>
+        <Badge tone="neutral">{categoryLabel(event.category)}</Badge>
+      </View>
       <Title>{event.name}</Title>
-      <Body muted>{event.venue}</Body>
-      <Body muted>
-        {dateTime(event.startsAt)} → {dateTime(event.endsAt)}
-      </Body>
+      <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
+        <Icon name="pin" size={16} color={colors.caption} />
+        <Body muted>{event.venue}</Body>
+      </View>
+      <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
+        <Icon name="calendar" size={16} color={colors.caption} />
+        <Body muted>
+          {dateTime(event.startsAt)} → {dateTime(event.endsAt)}
+        </Body>
+      </View>
       {!!event.salesStartAt && (
         <Body muted>
           Mở bán: {dateTime(event.salesStartAt)} → {dateTime(event.salesEndAt)}
@@ -336,6 +352,7 @@ export default function EventDetail() {
                           label="Giảm giá"
                           value={money(quote.discountCents)}
                         />
+                        <Perforation />
                         <Heading>Tổng tiền: {money(quote.totalCents)}</Heading>
                       </>
                     )

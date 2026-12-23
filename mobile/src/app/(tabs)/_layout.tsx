@@ -1,6 +1,7 @@
 import { Tabs } from "expo-router";
 import { Icon } from "@/components/eventhub-icons";
 import { colors, Loading } from "@/components/ui-kit";
+import { Fonts } from "@/constants/theme";
 import { useAuth } from "@/contexts/auth";
 export default function TabLayout() {
   const { user, ready } = useAuth();
@@ -15,19 +16,27 @@ export default function TabLayout() {
         headerTitle: "EventHub",
         headerTitleStyle: {
           color: colors.primary,
-          fontWeight: "800",
+          fontFamily: Fonts?.display,
+          fontWeight: "700",
           fontSize: 23,
         },
         headerShadowVisible: false,
         tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.muted,
+        tabBarInactiveTintColor: colors.caption,
         tabBarStyle: {
           borderTopColor: colors.line,
-          backgroundColor: "#fff",
-          minHeight: 62,
-          paddingTop: 7,
+          borderTopWidth: 1,
+          backgroundColor: colors.surface,
+          height: 66,
+          paddingTop: 6,
+          paddingBottom: 9,
         },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
+        tabBarLabelStyle: {
+          fontFamily: Fonts?.sans,
+          fontSize: 11,
+          lineHeight: 15,
+          fontWeight: "600",
+        },
       }}
     >
       <Tabs.Screen

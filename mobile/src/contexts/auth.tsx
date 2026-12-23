@@ -138,10 +138,35 @@ export function AuthProvider({ children }: PropsWithChildren) {
     try {
       const saved = await storage.get("eventpass.tokens");
       const tokens: Tokens | null = saved ? JSON.parse(saved) : null;
-      await identity("/logout", {
-        method: "POST",
-        body: { refreshToken: tokens?.refreshToken || "" },
-      });
+      if (!tokens?.accessToken && !tokens?.refreshToken) return;
+      try {
+        await identity("/logout", {
+          method: "POST",
+          token: tokens.accessToken,
+          body: { refreshToken: tokens.refreshToken || "" },
+        });
+      } catch (error) {
+        if (
+          error instanceof ApiError &&
+          error.status === 401 &&
+          tokens.refreshToken
+        ) {
+          const rotated = await identity<Tokens>("/refresh", {
+            method: "POST",
+            public: true,
+            body: { refreshToken: tokens.refreshToken },
+          }).catch(() => null);
+          if (rotated?.accessToken) {
+            await identity("/logout", {
+              method: "POST",
+              token: rotated.accessToken,
+              body: {
+                refreshToken: rotated.refreshToken || tokens.refreshToken,
+              },
+            }).catch(() => {});
+          }
+        }
+      }
     } finally {
       clear();
     }

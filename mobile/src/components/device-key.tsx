@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Text } from "react-native";
+import { Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
-import { Body, Button, Feedback, Notice, styles } from "./ui-kit";
+import { Body, Button, Feedback, Notice, colors, styles } from "./ui-kit";
 import { BottomSheet } from "./bottom-sheet";
 import { messageOf } from "@/lib/types";
 
@@ -17,13 +17,24 @@ export function DeviceKey({
   return (
     <BottomSheet title="Khóa thiết bị mới" close={onClose}>
       <Body>Khóa chỉ hiển thị lần này. Sao chép và lưu trước khi đóng.</Body>
-      <Text
-        selectable
-        accessibilityLabel="Khóa thiết bị mới"
-        style={styles.text}
+      <View
+        style={{
+          backgroundColor: colors.sunken,
+          borderWidth: 1,
+          borderStyle: "dashed",
+          borderColor: colors.lineStrong,
+          borderRadius: 10,
+          padding: 12,
+        }}
       >
-        {value}
-      </Text>
+        <Text
+          selectable
+          accessibilityLabel="Khóa thiết bị mới"
+          style={styles.mono}
+        >
+          {value}
+        </Text>
+      </View>
       <Feedback message={error} />
       {!!notice && <Notice success>{notice}</Notice>}
       <Button

@@ -226,10 +226,15 @@ function verifyRsaSha256(
       forge.util.bytesToHex(decodeBase64Url(value)),
       16,
     );
+  const sigBytes = decodeBase64Url(signatureB64u);
   const key = forge.pki.setRsaPublicKey(bigInt(jwk.n), bigInt(jwk.e));
   const digest = forge.md.sha256.create();
   digest.update(signingInput, "utf8");
-  return key.verify(digest.digest().getBytes(), decodeBase64Url(signatureB64u));
+  try {
+    return key.verify(digest.digest().getBytes(), sigBytes);
+  } catch {
+    return false;
+  }
 }
 
 function stripPrivateFields(jwk: Record<string, unknown>): PublicRsaJwk {

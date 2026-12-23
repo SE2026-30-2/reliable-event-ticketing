@@ -32,6 +32,15 @@ export interface TicketType {
   maxEntries: number;
   bundleSize: number;
 }
+export interface EventSummary {
+  eventId: string;
+  name: string;
+  venue?: string;
+  startsAt?: string;
+  endsAt?: string;
+  status?: string;
+  bannerUrl?: string;
+}
 export interface Ticket {
   ticketId: string;
   ticketTypeId: string;
@@ -53,6 +62,7 @@ export interface Ticket {
   unavailableReasonCode?: string;
   transferDeadline?: string;
   remainingTransfers?: number;
+  event?: EventSummary | null;
 }
 export interface ReservationDetail {
   reservationId: string;
@@ -179,3 +189,15 @@ export const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : "Có lỗi xảy ra. Vui lòng thử lại.";
 export const isEmail = (value: string) =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+export function isEmailVerification403(
+  status?: number,
+  message?: string,
+  code?: string,
+  user?: { emailVerified?: boolean } | null,
+): boolean {
+  if (status !== 403) return false;
+  if (code === "EMAIL_NOT_VERIFIED" || /verif|xác minh/i.test(message || ""))
+    return true;
+  if (user?.emailVerified === true) return false;
+  return true;
+}

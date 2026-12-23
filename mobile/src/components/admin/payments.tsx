@@ -72,7 +72,6 @@ function AdminPaymentList({ onSelect }: { onSelect: (id: string) => void }) {
           ["FAILED", "Thất bại"],
           ["REFUND_REQUIRED", "Cần hoàn tiền"],
           ["REFUNDED", "Đã hoàn tiền"],
-          ["EXPIRED", "Hết hạn"],
         ]}
         onChange={(v) => {
           setStatus(v);
@@ -98,11 +97,12 @@ function AdminPaymentList({ onSelect }: { onSelect: (id: string) => void }) {
         value={refundState}
         options={[
           ["", "Tất cả"],
+          ["NONE", "Chưa hoàn"],
           ["CLAIMED", "Đã tiếp nhận"],
           ["SUBMITTING", "Đang gửi"],
           ["UNCONFIRMED", "Chờ xác nhận"],
           ["CONFIRMED", "Đã hoàn"],
-          ["FAILED", "Hoàn thất bại"],
+          ["REJECTED", "Từ chối hoàn"],
         ]}
         onChange={(v) => {
           setRefundState(v);
@@ -346,6 +346,7 @@ function FinancialCasesPanel() {
           ["", "Tất cả"],
           ["OPEN", "Mở"],
           ["ACKNOWLEDGED", "Đã tiếp nhận"],
+          ["ACTION_RECORDED", "Đã ghi nhận xử lý"],
           ["CLOSED", "Đã đóng"],
         ]}
         onChange={setState}
@@ -490,7 +491,7 @@ export function AdminPayments() {
     !stale &&
     !busy &&
     payment.provider === "VNPAY" &&
-    payment.status === "COMPLETED" &&
+    ["COMPLETED", "REFUND_REQUIRED"].includes(payment.status) &&
     payment.amountCents > 0 &&
     !["CLAIMED", "SUBMITTING", "UNCONFIRMED", "CONFIRMED"].includes(
       payment.refundState || "",
@@ -511,9 +512,11 @@ export function AdminPayments() {
         `/api/payment/requests/${encodeURIComponent(payment.paymentRequestId)}/refund`,
         { reason: trimmed },
       );
-      const inFlight = ["CLAIMED", "SUBMITTING", "UNCONFIRMED"].includes(
-        result?.refundState || "",
-      );
+      const inFlight =
+        result?.statusDetail === "REFUND_PROCESSING" ||
+        ["CLAIMED", "SUBMITTING", "UNCONFIRMED"].includes(
+          result?.refundState || "",
+        );
       if (
         !result ||
         result.paymentRequestId !== payment.paymentRequestId ||

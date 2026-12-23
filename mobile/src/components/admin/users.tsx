@@ -8,6 +8,7 @@ import { adminUsers, normalizeSearch } from "@/lib/management";
 import { dateTime, messageOf, type User } from "@/lib/types";
 import { useResource } from "@/hooks/use-resource";
 import {
+  Avatar,
   Badge,
   Body,
   Button,
@@ -17,6 +18,8 @@ import {
   Heading,
   Loading,
   MetricStrip,
+  colors,
+  styles,
 } from "../ui-kit";
 import { FilterOptions } from "../filter-options";
 import { ConfirmButton } from "../confirm-button";
@@ -227,43 +230,39 @@ export function AdminUsers() {
                       paddingRight: 26,
                     }}
                   >
-                    <View
-                      style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: 18,
-                        backgroundColor: "#eee6ff",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      <Text style={{ color: "#653cff", fontWeight: "800" }}>
-                        {user.fullName
-                          ?.trim()
-                          .split(/\s+/)
-                          .map((n) => n[0])
-                          .slice(-2)
-                          .join("")}
-                      </Text>
-                    </View>
+                    <Avatar name={user.fullName} email={user.email} size={38} />
                     <View style={{ flex: 1 }}>
                       <Text
-                        style={{
-                          fontSize: 14,
-                          color: "#11113d",
-                          fontWeight: "700",
-                        }}
+                        style={[
+                          styles.text,
+                          {
+                            fontSize: 14,
+                            color: colors.inkHeading,
+                            fontWeight: "700",
+                          },
+                        ]}
                       >
                         {user.fullName}
                       </Text>
                       <Text
-                        style={{ fontSize: 11, color: "#595b7b", marginTop: 3 }}
+                        style={[
+                          styles.muted,
+                          { fontSize: 12, marginTop: 2 },
+                        ]}
                       >
                         {user.email}
                       </Text>
                     </View>
                   </View>
-                  <Badge>
+                  <Badge
+                    tone={
+                      user.status === "LOCKED"
+                        ? "danger"
+                        : user.emailVerified
+                          ? "success"
+                          : "warning"
+                    }
+                  >
                     {user.status} ·{" "}
                     {user.emailVerified ? "Đã xác minh" : "Chưa xác minh"}
                   </Badge>

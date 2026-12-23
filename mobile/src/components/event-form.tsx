@@ -12,6 +12,7 @@ import {
   Feedback,
   Field,
   Heading,
+  colors,
 } from "@/components/ui-kit";
 import { patch, post } from "@/lib/api";
 import { messageOf, type Event } from "@/lib/types";
@@ -157,7 +158,12 @@ export function EventForm({
       )}
       <Feedback message={error} />
       {event && onManageTicketTypes && (
-        <Card style={{ backgroundColor: "#f5f3ff", borderColor: "#e0dcf4" }}>
+        <Card
+          style={{
+            backgroundColor: colors.soft,
+            borderColor: colors.primaryBorder,
+          }}
+        >
           <Heading>Vé & giá bán</Heading>
           <Body muted>Thêm loại vé, thiết lập giá và số lượng.</Body>
           <Button

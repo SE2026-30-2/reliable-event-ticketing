@@ -19,7 +19,7 @@ import {
 import { ConfirmButton } from "@/components/confirm-button";
 import { FilterOptions } from "@/components/filter-options";
 import { useResource } from "@/hooks/use-resource";
-import { post } from "@/lib/api";
+import { ApiError, post } from "@/lib/api";
 import {
   buyerDetail,
   buyerDetailKey,
@@ -33,19 +33,33 @@ import {
   syncPayment,
   terminalPayment,
 } from "@/lib/payment";
-import { dateTime, messageOf, money, type Payment } from "@/lib/types";
+import {
+  dateTime,
+  messageOf,
+  money,
+  type Payment,
+  type Ticket,
+} from "@/lib/types";
 
 function CheckoutContent() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const load = useCallback(
     async (signal: AbortSignal) => {
       const started = Date.now();
-      const [tickets, payment, detail, methods] = await Promise.all([
-        reservationTickets(id, signal),
+      const ticketsPromise = reservationTickets(id, signal)
+        .then((list) => ({ list, forbidden: false as boolean, error: null as unknown }))
+        .catch((error) => {
+          if (error instanceof ApiError && error.status === 403)
+            return { list: [] as Ticket[], forbidden: true, error };
+          throw error;
+        });
+      const [ticketsResult, payment, detail, methods] = await Promise.all([
+        ticketsPromise,
         findPayment(id, signal),
         getReservationDetail(id, signal),
         getPaymentCapabilities(signal),
       ]);
+      if (ticketsResult.forbidden && !detail) throw ticketsResult.error;
       const ended = Date.now();
       const parsedServer = detail?.serverTime
         ? Date.parse(detail.serverTime)
@@ -53,7 +67,14 @@ function CheckoutContent() {
       const clockOffsetMs = Number.isFinite(parsedServer)
         ? parsedServer - Math.round((started + ended) / 2)
         : 0;
-      return { tickets, payment, detail, methods, clockOffsetMs };
+      return {
+        tickets: ticketsResult.list,
+        ticketsForbidden: ticketsResult.forbidden,
+        payment,
+        detail,
+        methods,
+        clockOffsetMs,
+      };
     },
     [id],
   );
@@ -89,7 +110,14 @@ function CheckoutContent() {
         payment?.txnRef && !terminalPayment(payment.status)
           ? await syncPayment(payment.txnRef)
           : await findPayment(id);
-      setUpdated(latest);
+      setUpdated(
+        latest &&
+          latest.status === "PENDING" &&
+          !latest.paymentUrl &&
+          payment?.paymentUrl
+          ? { ...latest, paymentUrl: payment.paymentUrl }
+          : latest,
+      );
       setUncertain(false);
       resource.reload();
     } catch (error) {
@@ -118,9 +146,11 @@ function CheckoutContent() {
     return () => clearInterval(timer);
   }, [payment?.txnRef, payment?.status]);
   const tickets = resource.data?.tickets || [];
+  const ticketsForbidden = Boolean(resource.data?.ticketsForbidden);
   const detail = resource.data?.detail || null;
   const methods = resource.data?.methods ?? null;
   const clockOffsetMs = resource.data?.clockOffsetMs ?? 0;
+  const eventId = detail?.eventId || tickets[0]?.eventId;
   const totalCents =
     detail?.totalCents ??
     tickets.reduce((sum, ticket) => sum + ticket.priceCents, 0);
@@ -146,6 +176,17 @@ function CheckoutContent() {
     : tickets.length > 0 &&
       tickets.every((ticket) => ticket.status === "RESERVED") &&
       remaining > 0;
+  const canResumeVnpay =
+    payment?.status === "PENDING" &&
+    payment.provider === "VNPAY" &&
+    (detail
+      ? ["PAYMENT_PENDING", "HELD"].includes(detail.status) &&
+        (!expiresAt || remaining > 0)
+      : resource.loading
+        ? Boolean(payment.paymentUrl)
+        : tickets.length > 0 &&
+          tickets.every((ticket) => ticket.status === "RESERVED") &&
+          (!expiresAt || remaining > 0));
   const canCancel = Boolean(
     detail?.canCancel && payment?.status !== "PENDING" && remaining > 0,
   );
@@ -195,8 +236,20 @@ function CheckoutContent() {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
+    setError("");
     try {
-      const url = new URL(payment?.paymentUrl || "");
+      let targetUrl = payment?.paymentUrl || "";
+      if (!targetUrl && payment?.status === "PENDING") {
+        const replayed = await post<Payment>("/api/payment/requests", {
+          reservationId: id,
+          method: payment.provider,
+        });
+        if (replayed?.paymentRequestId) {
+          setUpdated(replayed);
+          targetUrl = replayed.paymentUrl || "";
+        }
+      }
+      const url = new URL(targetUrl);
       if (!["https:", "http:"].includes(url.protocol))
         throw new Error("Địa chỉ thanh toán không hợp lệ.");
       await WebBrowser.openBrowserAsync(url.href);
@@ -217,10 +270,43 @@ function CheckoutContent() {
       <Body muted>Mã đặt vé: {id}</Body>
       <Feedback message={resource.error || error} />
       {resource.loading && <Loading />}
+      {ticketsForbidden && (
+        <Card>
+          <Heading>Cần xác minh email</Heading>
+          <Body muted>
+            Bạn cần xác minh email của tài khoản để xem chi tiết vé/QR hoặc tạo
+            giao dịch thanh toán mới.
+          </Body>
+          <Button
+            secondary
+            title="Đi tới hồ sơ để xác minh email"
+            onPress={() => router.push("/(tabs)/profile")}
+          />
+        </Card>
+      )}
+      {!tickets.length && detail && (
+        <>
+          {(canPay || canResumeVnpay) && remaining > 0 && (
+            <Notice warning>
+              Thời gian giữ chỗ:{" "}
+              {String(Math.floor(remaining / 60)).padStart(2, "0")}:
+              {String(remaining % 60).padStart(2, "0")} · Vui lòng thanh toán
+              trước khi hết hạn.
+            </Notice>
+          )}
+          <Card>
+            <Heading>Thông tin đặt chỗ</Heading>
+            <InfoRow label="Trạng thái" value={detail.status} />
+            <InfoRow label="Số vé" value={detail.physicalTicketCount} />
+            <InfoRow label="Tạm tính" value={money(detail.totalCents)} />
+            <Body muted>Hạn giữ vé: {dateTime(expiresAt)}</Body>
+          </Card>
+        </>
+      )}
       {!!tickets.length && (
         <>
-          {canPay && (
-            <Notice>
+          {(canPay || canResumeVnpay) && remaining > 0 && (
+            <Notice warning>
               Thời gian giữ chỗ:{" "}
               {String(Math.floor(remaining / 60)).padStart(2, "0")}:
               {String(remaining % 60).padStart(2, "0")} · Vui lòng thanh toán
@@ -268,7 +354,7 @@ function CheckoutContent() {
           <Body>{paymentDetail.message}</Body>
           {(payment.provider === "MOCK" ||
             payment.providerEnvironment === "MOCK") &&
-            payment.amountCents > 0 && <Notice>{MOCK_NOTICE}</Notice>}
+            payment.amountCents > 0 && <Notice warning>{MOCK_NOTICE}</Notice>}
           <Body>Tổng thanh toán: {money(payment.amountCents)}</Body>
           <Body>Nhà cung cấp: {methodLabel(payment.provider)}</Body>
           <Body muted>
@@ -283,7 +369,7 @@ function CheckoutContent() {
                 Hoàn tất trong trình duyệt, sau đó quay lại ứng dụng để kiểm tra
                 kết quả.
               </Body>
-              {!!payment.paymentUrl && canPay && (
+              {canResumeVnpay && (
                 <Button
                   title="Mở cổng thanh toán VNPay"
                   disabled={busy}
@@ -294,14 +380,14 @@ function CheckoutContent() {
           )}
           {(paymentDetailKey === "FAILED" ||
             ["FAILED", "EXPIRED"].includes(payment.status)) &&
-            tickets[0]?.eventId && (
+            eventId && (
               <Button
                 secondary
                 title="Quay lại sự kiện để đặt vé"
                 onPress={() =>
                   router.replace({
                     pathname: "/events/[id]",
-                    params: { id: tickets[0].eventId },
+                    params: { id: eventId },
                   })
                 }
               />
@@ -325,7 +411,7 @@ function CheckoutContent() {
                 onChange={setSelectedMethod}
               />
             )}
-            {canPay && usingMock && <Notice>{MOCK_NOTICE}</Notice>}
+            {canPay && usingMock && <Notice warning>{MOCK_NOTICE}</Notice>}
             {canPay && noMethods && (
               <Feedback message="Hiện chưa có cổng thanh toán khả dụng. Vui lòng thử lại sau." />
             )}

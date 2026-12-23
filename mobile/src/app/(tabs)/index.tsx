@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { View } from "react-native";
+import { Text, View } from "react-native";
 import {
   Screen,
   Title,
@@ -11,13 +11,16 @@ import {
   EventCard,
   Feedback,
   Loading,
+  colors,
   styles,
 } from "@/components/ui-kit";
+import { Fonts } from "@/constants/theme";
 import { request } from "@/lib/api";
 import { type Event, type Page } from "@/lib/types";
 import { useResource } from "@/hooks/use-resource";
 import { FilterOptions } from "@/components/filter-options";
 import { categories } from "@/lib/events";
+
 export default function Discover() {
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
@@ -45,29 +48,60 @@ export default function Discover() {
   return (
     <Screen>
       <Card
-        style={{ borderWidth: 0, padding: 0, backgroundColor: "transparent" }}
+        style={{
+          backgroundColor: colors.primaryDeep,
+          borderColor: colors.primaryDeepest,
+          borderRadius: 20,
+          padding: 18,
+          gap: 12,
+        }}
       >
-        <Title>Khám phá sự kiện hấp dẫn</Title>
-        <Body muted>Concert, thể thao, hội thảo, điện ảnh và hơn thế nữa</Body>
-        <Field
-          label="Tìm kiếm sự kiện"
-          placeholder="Tên sự kiện hoặc địa điểm"
-          value={input}
-          onChangeText={setInput}
-          returnKeyType="search"
-          onSubmitEditing={() => {
-            setQuery(input.trim());
-            setPage(0);
+        <Text
+          style={{
+            fontFamily: Fonts?.sans,
+            color: colors.accent,
+            fontSize: 11,
+            fontWeight: "700",
+            letterSpacing: 1.2,
+            textTransform: "uppercase",
           }}
-        />
-        <Button
-          title="Tìm kiếm →"
-          compact
-          onPress={() => {
-            setQuery(input.trim());
-            setPage(0);
+        >
+          VÉ SỰ KIỆN · GIẤY & MỰC
+        </Text>
+        <Title style={{ color: "#ffffff" }}>Khám phá sự kiện hấp dẫn</Title>
+        <Body style={{ color: "#99d3de" }}>
+          Concert, thể thao, hội thảo, điện ảnh và hơn thế nữa
+        </Body>
+        <View
+          style={{
+            backgroundColor: colors.surface,
+            borderRadius: 14,
+            padding: 12,
+            gap: 10,
+            marginTop: 2,
           }}
-        />
+        >
+          <Field
+            label="Tìm kiếm sự kiện"
+            placeholder="Tên sự kiện hoặc địa điểm"
+            value={input}
+            onChangeText={setInput}
+            returnKeyType="search"
+            onSubmitEditing={() => {
+              setQuery(input.trim());
+              setPage(0);
+            }}
+          />
+          <Button
+            accent
+            title="Tìm kiếm →"
+            compact
+            onPress={() => {
+              setQuery(input.trim());
+              setPage(0);
+            }}
+          />
+        </View>
       </Card>
       <Badge>{query ? `Kết quả: ${query}` : "Tất cả sự kiện"}</Badge>
       <FilterOptions

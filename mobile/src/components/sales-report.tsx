@@ -73,7 +73,8 @@ export function SalesReport({ id }: { id: string }) {
             <Body>Vé mua trong kỳ: {total.tickets}</Body>
             <Heading>Tiền thu trong kỳ: {money(total.revenue)}</Heading>
             <Body muted>
-              Cột tím: vé mua · Cột xanh: tiền thu. Mỗi chuỗi dùng thang riêng.
+              Cột xanh hồ: vé mua · Cột vàng nghệ: tiền thu. Mỗi chuỗi dùng thang
+              riêng.
             </Body>
             <View
               style={{
@@ -81,6 +82,9 @@ export function SalesReport({ id }: { id: string }) {
                 height: 100,
                 gap: 2,
                 alignItems: "flex-end",
+                borderBottomWidth: 1,
+                borderBottomColor: colors.line,
+                paddingBottom: 2,
               }}
               accessibilityLabel="Biểu đồ vé mua và tiền thu theo ngày"
             >
@@ -101,13 +105,17 @@ export function SalesReport({ id }: { id: string }) {
                       flex: 1,
                       height: `${(p.ticketsSold / maxTickets) * 100}%`,
                       backgroundColor: colors.primary,
+                      borderTopLeftRadius: 3,
+                      borderTopRightRadius: 3,
                     }}
                   />
                   <View
                     style={{
                       flex: 1,
                       height: `${(p.revenueCents / maxRevenue) * 100}%`,
-                      backgroundColor: colors.success,
+                      backgroundColor: colors.accentDark,
+                      borderTopLeftRadius: 3,
+                      borderTopRightRadius: 3,
                     }}
                   />
                 </View>

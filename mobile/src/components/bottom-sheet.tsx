@@ -1,6 +1,7 @@
 import type { PropsWithChildren } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Fonts } from "@/constants/theme";
 import { Icon } from "./eventhub-icons";
 import { colors } from "./ui-kit";
 
@@ -23,7 +24,7 @@ export function BottomSheet({
         style={{
           flex: 1,
           justifyContent: "flex-end",
-          backgroundColor: "#17113966",
+          backgroundColor: colors.overlay,
         }}
       >
         <Pressable
@@ -41,35 +42,42 @@ export function BottomSheet({
             maxWidth: 600,
             alignSelf: "center",
             maxHeight: "90%",
-            borderTopLeftRadius: 28,
-            borderTopRightRadius: 28,
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+            borderTopWidth: 1,
+            borderColor: colors.line,
           }}
         >
           <View
             style={{
               width: 42,
-              height: 5,
-              backgroundColor: "#cbc5df",
+              height: 4,
+              backgroundColor: colors.lineStrong,
               alignSelf: "center",
-              borderRadius: 3,
+              borderRadius: 2,
               marginTop: 10,
             }}
           />
           <View
             style={{
               padding: 18,
+              paddingBottom: 14,
               flexDirection: "row",
               alignItems: "center",
               gap: 12,
+              borderBottomWidth: 1,
+              borderStyle: "dashed",
+              borderBottomColor: colors.lineStrong,
             }}
           >
             <Text
               accessibilityRole="header"
               style={{
                 flex: 1,
-                color: colors.ink,
-                fontSize: 18,
-                fontWeight: "800",
+                fontFamily: Fonts?.display,
+                color: colors.inkHeading,
+                fontSize: 19,
+                fontWeight: "700",
               }}
             >
               {title}
@@ -80,13 +88,18 @@ export function BottomSheet({
               accessibilityRole="button"
               hitSlop={10}
               onPress={close}
+              style={{
+                padding: 6,
+                borderRadius: 999,
+                backgroundColor: colors.sunken,
+              }}
             >
-              <Icon name="close" color={colors.ink} />
+              <Icon name="close" size={18} color={colors.ink} />
             </Pressable>
           </View>
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ padding: 18, paddingTop: 0, gap: 14 }}
+            contentContainerStyle={{ padding: 18, gap: 14 }}
           >
             {children}
           </ScrollView>

@@ -1,6 +1,5 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
+ * EventHub "Giấy & Mực" (Paper & Ink) theme tokens — synchronized with frontend/src/index.css (DEC-M15).
  */
 
 import '@/global.css';
@@ -9,18 +8,18 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: '#1b1814',
+    background: '#f8f5ef',
+    backgroundElement: '#ffffff',
+    backgroundSelected: '#e8f5f8',
+    textSecondary: '#554e41',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: '#f3f1ec',
+    background: '#0d1518',
+    backgroundElement: '#16222a',
+    backgroundSelected: '#2a3b46',
+    textSecondary: '#a9b8c0',
   },
 } as const;
 
@@ -28,26 +27,32 @@ export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
+    sans: 'System',
+    display: 'Georgia',
+    serif: 'Georgia',
+    rounded: 'System',
+    mono: 'Menlo',
   },
-  default: {
-    sans: 'normal',
+  android: {
+    sans: 'sans-serif',
+    display: 'serif',
     serif: 'serif',
-    rounded: 'normal',
+    rounded: 'sans-serif',
     mono: 'monospace',
   },
   web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
+    sans: "'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif",
+    display: "'Fraunces', Georgia, 'Times New Roman', serif",
+    serif: "'Fraunces', Georgia, 'Times New Roman', serif",
+    rounded: "'Be Vietnam Pro', system-ui, sans-serif",
+    mono: "ui-monospace, 'Cascadia Mono', Consolas, monospace",
+  },
+  default: {
+    sans: 'sans-serif',
+    display: 'serif',
+    serif: 'serif',
+    rounded: 'sans-serif',
+    mono: 'monospace',
   },
 });
 

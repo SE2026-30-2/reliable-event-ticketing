@@ -670,6 +670,31 @@ export function submitScan(
       });
       scan = confirmed(scan, response);
       await save(scan);
+      if (
+        (response.outcome === "DEVICE_REVOKED" ||
+          response.outcome === "DEVICE_NOT_FOUND") &&
+        activeSession &&
+        activeSession.device === device
+      ) {
+        activeSession.phase = "TERMINATED";
+        activeSession.reason = response.outcome;
+        activeSession.notice = `AUTHORITY_TERMINATED:${response.outcome}`;
+        activeSession.lastSyncError = response.outcome;
+        const queued = (await allScans()).filter(
+          (s) =>
+            s.device === device &&
+            s.mode === "OFFLINE" &&
+            (s.syncState === "PENDING" || s.syncState === "SENDING"),
+        );
+        for (const item of queued) {
+          await save({
+            ...item,
+            syncState: "BLOCKED",
+            pending: false,
+            lastError: response.outcome,
+          });
+        }
+      }
       return { scan, networkError: "" };
     } catch (error) {
       networkError =
@@ -709,6 +734,11 @@ const onlineBodyOf = (scan: Scan) => ({
 interface OfflineSyncResponse {
   batchId?: string;
   serverReceivedAt?: string;
+  authority?: {
+    state?: string;
+    epoch?: number;
+    leaseNotAfter?: string | null;
+  };
   items?: {
     idempotencyKey: string;
     seq?: number;
@@ -718,7 +748,7 @@ interface OfflineSyncResponse {
   }[];
 }
 
-export function syncScans(key: string) {
+export function syncScans(key: string, options: { force?: boolean } = {}) {
   return withScanLock(async () => {
     const trimmedKey = key.trim();
     const device = await fingerprint(trimmedKey);
@@ -734,7 +764,7 @@ export function syncScans(key: string) {
           s.designationId &&
           Number.isInteger(s.authorityEpoch) &&
           (s.syncState === "PENDING" || s.syncState === "SENDING") &&
-          (s.nextAttemptAt ?? 0) <= now,
+          (options.force || (s.nextAttemptAt ?? 0) <= now),
       )
       .sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
 
@@ -821,7 +851,19 @@ export function syncScans(key: string) {
             }
           }
           if (activeSession && activeSession.device === device) {
-            activeSession.lastSyncError = null;
+            const authState = res?.authority?.state;
+            if (authState === "REVOKED" || authState === "EXPIRED") {
+              const code =
+                authState === "REVOKED"
+                  ? "AUTHORITY_REVOKED"
+                  : "AUTHORITY_EXPIRED";
+              activeSession.phase = "TERMINATED";
+              activeSession.reason = code;
+              activeSession.notice = `AUTHORITY_TERMINATED:${code}`;
+              activeSession.lastSyncError = code;
+            } else {
+              activeSession.lastSyncError = null;
+            }
           }
         } catch (error) {
           if (

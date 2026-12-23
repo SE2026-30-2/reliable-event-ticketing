@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import {
@@ -13,17 +13,21 @@ import {
   Heading,
   Loading,
   Screen,
+  StubCard,
   Title,
   Banner,
   Notice,
   InfoRow,
+  colors,
 } from "@/components/ui-kit";
 import { ConfirmButton } from "@/components/confirm-button";
+import { useAuth } from "@/contexts/auth";
 import { useResource } from "@/hooks/use-resource";
-import { ApiError, post, request } from "@/lib/api";
+import { ApiError, identity, post, request } from "@/lib/api";
 import {
   dateTime,
   isEmail,
+  isEmailVerification403,
   messageOf,
   type Ticket,
   type Event,
@@ -51,6 +55,7 @@ function reasonMessage(code?: string, fallback?: string) {
 
 function TicketContent() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { user, reload: reloadProfile } = useAuth();
   const load = useCallback(
     (signal: AbortSignal) =>
       request<Ticket>(`/api/ticket/${encodeURIComponent(id)}`, { signal }),
@@ -62,8 +67,10 @@ function TicketContent() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [resendingVerify, setResendingVerify] = useState(false);
   const ticket = resource.data;
-  const eventId = ticket?.eventId;
+  const embeddedEvent = ticket?.event || null;
+  const eventId = embeddedEvent ? undefined : ticket?.eventId;
   const eventInfo = useResource(
     useCallback(
       (signal: AbortSignal) =>
@@ -75,6 +82,13 @@ function TicketContent() {
           : Promise.resolve(null),
       [eventId],
     ),
+  );
+  const displayEvent = embeddedEvent || eventInfo.data;
+  const needsEmailVerification = isEmailVerification403(
+    resource.errorStatus,
+    resource.error,
+    resource.errorCode,
+    user,
   );
   const canDisplayQr = ticket
     ? typeof ticket.canDisplayQr === "boolean"
@@ -115,6 +129,15 @@ function TicketContent() {
       setNotice("Đã chuyển nhượng vé. Mã QR cũ không còn hiệu lực.");
       resource.reload();
     } catch (error) {
+      if (
+        error instanceof ApiError &&
+        isEmailVerification403(error.status, error.message, error.code, user)
+      ) {
+        setError(
+          "Cần xác minh email của tài khoản trước. Vào Hồ sơ để gửi lại email xác minh.",
+        );
+        return;
+      }
       const code = error instanceof ApiError ? error.code : undefined;
       setError(reasonMessage(code, messageOf(error)));
     }
@@ -122,66 +145,126 @@ function TicketContent() {
   return (
     <Screen>
       <Title>Chi tiết vé</Title>
-      <Feedback
-        message={resource.error || error}
-        retry={resource.error ? resource.reload : undefined}
-      />
+      {!needsEmailVerification && (
+        <Feedback
+          message={resource.error || error}
+          retry={resource.error ? resource.reload : undefined}
+        />
+      )}
       {!!notice && <Body>{notice}</Body>}
-      {resource.loading ? (
+      {needsEmailVerification ? (
+        <Card>
+          <Heading>Cần xác minh email</Heading>
+          <Body muted>
+            Bạn cần xác minh email của tài khoản trước khi xem vé và mã QR.
+          </Body>
+          {!!error && <Feedback message={error} />}
+          <Button
+            title="Gửi lại email xác minh"
+            busy={resendingVerify}
+            onPress={async () => {
+              setResendingVerify(true);
+              setError("");
+              setNotice("");
+              try {
+                await identity("/email/verify/resend", { method: "POST" });
+                setNotice(
+                  "Đã gửi lại email xác minh. Hãy kiểm tra hộp thư (kể cả thư rác).",
+                );
+              } catch (err) {
+                setError(messageOf(err));
+              } finally {
+                setResendingVerify(false);
+              }
+            }}
+          />
+          <Button
+            secondary
+            title="Tôi đã xác minh"
+            onPress={async () => {
+              setError("");
+              try {
+                await reloadProfile();
+              } catch {
+                // ignore
+              }
+              resource.reload();
+            }}
+          />
+          <Button
+            secondary
+            title="Mở hồ sơ tài khoản"
+            onPress={() => router.push("/(tabs)/profile")}
+          />
+        </Card>
+      ) : resource.loading ? (
         <Loading />
       ) : (
         ticket &&
         !resource.error && (
           <>
-            {eventInfo.data && (
+            {displayEvent && (
               <>
-                <Banner uri={eventInfo.data.bannerUrl} compact />
-                <Heading>{eventInfo.data.name}</Heading>
-                <Body muted>{eventInfo.data.venue}</Body>
-                <Body muted>{dateTime(eventInfo.data.startsAt)}</Body>
+                <Banner uri={displayEvent.bannerUrl} compact />
+                <Heading>{displayEvent.name}</Heading>
+                {!!displayEvent.venue && <Body muted>{displayEvent.venue}</Body>}
+                {!!displayEvent.startsAt && (
+                  <Body muted>{dateTime(displayEvent.startsAt)}</Body>
+                )}
               </>
             )}
-            <Card
-              style={{
-                backgroundColor: "#f5f1ff",
-                alignItems: "center",
-                borderStyle: "dashed",
-                paddingVertical: 22,
-              }}
-            >
-              {canDisplayQr && ticket.qrPayload ? (
-                <View
-                  accessibilityLabel="Mã QR vé"
-                  accessibilityRole="image"
-                  style={{ alignItems: "center", paddingVertical: 4 }}
-                >
-                  <QRCode value={ticket.qrPayload} size={220} />
-                </View>
-              ) : (
-                <Body muted>
-                  {reasonMessage(
-                    ticket.unavailableReasonCode,
-                    "Mã QR chỉ được hiển thị khi vé đã phát hành và còn hiệu lực.",
+            <StubCard
+              muted={!canDisplayQr}
+              stub={
+                <View style={{ alignItems: "center", gap: 10 }}>
+                  {canDisplayQr && ticket.qrPayload ? (
+                    <>
+                      <View
+                        accessibilityLabel="Mã QR vé"
+                        accessibilityRole="image"
+                        style={{
+                          alignItems: "center",
+                          padding: 14,
+                          borderRadius: 14,
+                          backgroundColor: colors.surface,
+                          borderWidth: 1,
+                          borderColor: colors.line,
+                        }}
+                      >
+                        <QRCode value={ticket.qrPayload} size={220} />
+                      </View>
+                      <Body muted>Tăng độ sáng màn hình khi quét tại cổng</Body>
+                      <Notice>
+                        Không chia sẻ mã QR này cho người khác để tránh rủi ro bị
+                        từ chối check-in.
+                      </Notice>
+                    </>
+                  ) : (
+                    <Body muted style={{ textAlign: "center" }}>
+                      {reasonMessage(
+                        ticket.unavailableReasonCode,
+                        "Mã QR chỉ được hiển thị khi vé đã phát hành và còn hiệu lực.",
+                      )}
+                    </Body>
                   )}
-                </Body>
-              )}
+                </View>
+              }
+            >
               <Badge center>{ticket.status}</Badge>
               {!!ticket.statusReason && (
-                <Body muted>Lý do: {ticket.statusReason}</Body>
+                <Body muted style={{ textAlign: "center" }}>
+                  Lý do: {ticket.statusReason}
+                </Body>
               )}
-              <Body muted>Thời gian check-in hợp lệ:</Body>
-              <Body>
+              <Body muted style={{ textAlign: "center" }}>
+                Thời gian check-in hợp lệ:
+              </Body>
+              <Body style={{ textAlign: "center", fontWeight: "600" }}>
                 {dateTime(ticket.validFrom)} → {dateTime(ticket.validUntil)}
               </Body>
-              {canDisplayQr && (
-                <Notice>
-                  Không chia sẻ mã QR này cho người khác để tránh rủi ro bị từ
-                  chối check-in.
-                </Notice>
-              )}
-            </Card>
+            </StubCard>
             <Card>
-              <InfoRow label="Mã vé" value={ticket.ticketId} />
+              <InfoRow label="Mã vé" value={ticket.ticketId} mono />
               <InfoRow label="Người nhận" value={ticket.holderName} />
               <InfoRow label="Email" value={ticket.holderEmail} />
               <Button
@@ -196,6 +279,20 @@ function TicketContent() {
                     await post(`/api/ticket/${id}/resend`, {});
                     setNotice("Đã yêu cầu gửi lại email vé.");
                   } catch (error) {
+                    if (
+                      error instanceof ApiError &&
+                      isEmailVerification403(
+                        error.status,
+                        error.message,
+                        error.code,
+                        user,
+                      )
+                    ) {
+                      setError(
+                        "Cần xác minh email của tài khoản trước. Vào Hồ sơ để gửi lại email xác minh.",
+                      );
+                      return;
+                    }
                     const code =
                       error instanceof ApiError ? error.code : undefined;
                     setError(reasonMessage(code, messageOf(error)));

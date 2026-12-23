@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { View, Text } from "react-native";
+import { View } from "react-native";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import {
+  Avatar,
   Gate,
   Screen,
   Title,
@@ -20,6 +21,7 @@ import {
 import { useAuth } from "@/contexts/auth";
 import { identity } from "@/lib/api";
 import { dateTime, messageOf } from "@/lib/types";
+
 function ProfileContent() {
   const { user, reload, logout } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -45,37 +47,34 @@ function ProfileContent() {
       </View>
       <Feedback message={error} />
       {!!notice && <Notice success>{notice}</Notice>}
-      <Image
-        source={require("../../../assets/eventhub/concert.jpg")}
-        style={{ width: "100%", height: 125, borderRadius: 16 }}
-      />
-      <View style={{ alignItems: "center", gap: 9, marginTop: -56 }}>
+      <View
+        style={{
+          height: 128,
+          borderRadius: 18,
+          overflow: "hidden",
+          backgroundColor: colors.primaryDeep,
+          borderWidth: 1,
+          borderColor: colors.line,
+        }}
+      >
+        <Image
+          source={require("../../../assets/eventhub/concert.jpg")}
+          contentFit="cover"
+          style={{ width: "100%", height: "100%" }}
+        />
         <View
           style={{
-            width: 90,
-            height: 90,
-            borderRadius: 45,
-            backgroundColor: colors.soft,
-            borderColor: "#fff",
-            borderWidth: 4,
-            alignItems: "center",
-            justifyContent: "center",
+            position: "absolute",
+            inset: 0,
+            backgroundColor: colors.primaryDeepest,
+            opacity: 0.42,
           }}
-        >
-          <Text
-            style={{ color: colors.primary, fontSize: 32, fontWeight: "800" }}
-          >
-            {user?.fullName
-              ?.trim()
-              .split(/\s+/)
-              .map((n) => n[0])
-              .slice(-2)
-              .join("")
-              .toUpperCase()}
-          </Text>
-        </View>
+        />
+      </View>
+      <View style={{ alignItems: "center", gap: 8, marginTop: -54 }}>
+        <Avatar name={user?.fullName} email={user?.email} size={90} />
         <Title>{user?.fullName}</Title>
-        <Badge center>
+        <Badge center tone="brand">
           {user?.roles.includes("ADMIN")
             ? "Quản trị viên"
             : user?.roles.includes("ORGANIZER")
@@ -83,13 +82,13 @@ function ProfileContent() {
               : "Người mua"}
         </Badge>
         <View style={styles.row}>
-          <Icon name="mail" size={16} />
+          <Icon name="mail" size={16} color={colors.primary} />
           <Body>{user?.email}</Body>
         </View>
       </View>
       <Card>
         <Heading>Thông tin cá nhân</Heading>
-        <Badge>
+        <Badge tone={user?.emailVerified ? "success" : "warning"}>
           {user?.emailVerified ? "ĐÃ XÁC MINH EMAIL" : "CHƯA XÁC MINH EMAIL"}
         </Badge>
         <Body muted>Trạng thái: {user?.status}</Body>
@@ -138,12 +137,14 @@ function ProfileContent() {
       )}
       <Button
         secondary
+        icon="scan"
         title="Soát vé sự kiện"
         onPress={() => router.push("/checkin")}
       />
       {user?.roles.includes("ADMIN") && (
         <Button
           secondary
+          icon="shield"
           title="Quản trị hệ thống"
           onPress={() => router.push("/admin")}
         />

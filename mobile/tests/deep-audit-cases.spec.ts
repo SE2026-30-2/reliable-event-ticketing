@@ -1,7 +1,10 @@
 import { expect, test, type Route } from "@playwright/test";
 import { generateKeyPairSync, sign } from "node:crypto";
 import {
+  ClockState,
   jwkFingerprint,
+  verifyQrWithBundle,
+  verifyTrustBundle,
   type PublicRsaJwk,
   type TrustBundle,
 } from "../src/lib/checkin-crypto";
@@ -460,7 +463,10 @@ test("manage event tickets respects canVoid=false and payment-result supports re
         totalElements: 2,
       });
     }
-    if (path === `/api/payment/requests/by-reservation/${IDS.reservation}`) {
+    if (
+      path === `/api/admin/payments/by-reservation/${IDS.reservation}` ||
+      path === `/api/payment/requests/by-reservation/${IDS.reservation}`
+    ) {
       return json(route, { message: "Not found" }, 404);
     }
     if (path === "/api/my/tickets") {
@@ -480,4 +486,434 @@ test("manage event tickets respects canVoid=false and payment-result supports re
 
   await page.goto(`/payment-result?reservationId=${IDS.reservation}`);
   await expect(page.getByText("Thanh toán thành công", { exact: true })).toBeVisible();
+});
+
+test("MOB-C1: VNPay checkout keeps redirect button when backend marks detail.canPay=false and replays fresh URL on reopen", async ({
+  page,
+}) => {
+  let paymentCreated = false;
+  let createCalls = 0;
+  await page.route("**/api/**", (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    const path = new URL(req.url()).pathname;
+    if (path === "/api/user/me") return json(route, admin);
+    if (path === "/api/my/tickets") {
+      return json(route, {
+        content: [
+          {
+            ticketId: IDS.ticketA,
+            eventId: IDS.event,
+            ticketTypeId: IDS.type,
+            reservationId: IDS.reservation,
+            holderName: "Buyer VNPay",
+            holderEmail: admin.email,
+            status: "RESERVED",
+            priceCents: 25000000,
+            reservationExpiresAt: "2099-12-20T12:00:00Z",
+            validFrom: event.startsAt,
+            validUntil: event.endsAt,
+          },
+        ],
+        totalPages: 1,
+        totalElements: 1,
+      });
+    }
+    if (path === `/api/reservations/${IDS.reservation}`) {
+      return json(route, {
+        reservationId: IDS.reservation,
+        eventId: IDS.event,
+        ticketTypeId: IDS.type,
+        status: paymentCreated ? "PAYMENT_PENDING" : "HELD",
+        physicalTicketCount: 1,
+        quantity: 1,
+        totalCents: 25000000,
+        expiresAt: "2099-12-20T12:00:00Z",
+        serverTime: new Date().toISOString(),
+        paymentStatus: paymentCreated ? "PENDING" : null,
+        canCancel: !paymentCreated,
+        canPay: !paymentCreated,
+      });
+    }
+    if (path === "/api/payment/capabilities") {
+      return json(route, {
+        methods: [{ code: "VNPAY", environment: "VNPAY_SANDBOX" }],
+      });
+    }
+    if (
+      path === `/api/admin/payments/by-reservation/${IDS.reservation}` ||
+      path === `/api/payment/requests/by-reservation/${IDS.reservation}`
+    ) {
+      if (!paymentCreated) return json(route, { message: "Not found" }, 404);
+      // Real backend never persists paymentUrl in DB
+      return json(route, {
+        paymentRequestId: IDS.payment,
+        reservationId: IDS.reservation,
+        amountCents: 25000000,
+        status: "PENDING",
+        statusDetail: "AWAITING_PAYMENT",
+        provider: "VNPAY",
+        txnRef: "EH-VNPAY-1",
+        paymentUrl: null,
+        createdAt: "2026-12-18T00:00:00Z",
+      });
+    }
+    if (path === "/api/payment/requests" && req.method() === "POST") {
+      paymentCreated = true;
+      createCalls += 1;
+      return json(route, {
+        paymentRequestId: IDS.payment,
+        reservationId: IDS.reservation,
+        amountCents: 25000000,
+        status: "PENDING",
+        statusDetail: "AWAITING_PAYMENT",
+        provider: "VNPAY",
+        txnRef: "EH-VNPAY-1",
+        paymentUrl: `https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?call=${createCalls}`,
+        createdAt: "2026-12-18T00:00:00Z",
+      });
+    }
+    if (path === "/api/payment/vnpay/sync/EH-VNPAY-1") {
+      return json(route, {
+        paymentRequestId: IDS.payment,
+        reservationId: IDS.reservation,
+        amountCents: 25000000,
+        status: "PENDING",
+        statusDetail: "AWAITING_PAYMENT",
+        provider: "VNPAY",
+        txnRef: "EH-VNPAY-1",
+        paymentUrl: null,
+        createdAt: "2026-12-18T00:00:00Z",
+      });
+    }
+    return json(route, { message: `Unhandled ${path}` }, 404);
+  });
+
+  await page.goto(`/checkout/${IDS.reservation}`);
+  await page.getByRole("button", { name: "Xác nhận thanh toán", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Mở cổng thanh toán VNPay", exact: true }),
+  ).toBeVisible();
+
+  // Reopen checkout page where GET /by-reservation returns paymentUrl: null and detail.canPay: false
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Mở cổng thanh toán VNPay", exact: true }),
+  ).toBeVisible();
+});
+
+test("MOB-H2 & MOB-M7: handles unverified-email 403 on checkout/tickets and renders embedded ticket.event on 404", async ({
+  page,
+}) => {
+  let verified = false;
+  let resendCalls = 0;
+  await page.route("**/api/**", (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    const path = new URL(req.url()).pathname;
+    if (path === "/api/user/me") {
+      return json(route, { ...admin, roles: ["USER"], emailVerified: verified });
+    }
+    if (path === "/api/user/email/verify/resend" && req.method() === "POST") {
+      resendCalls += 1;
+      return route.fulfill({ status: 204, headers });
+    }
+    if (path === "/api/my/tickets") {
+      if (!verified) {
+        return json(route, { message: "Email address must be verified" }, 403);
+      }
+      return json(route, { content: [], totalPages: 1, totalElements: 0 });
+    }
+    if (path === `/api/reservations/${IDS.reservation}`) {
+      return json(route, {
+        reservationId: IDS.reservation,
+        eventId: IDS.event,
+        ticketTypeId: IDS.type,
+        status: "HELD",
+        physicalTicketCount: 2,
+        quantity: 2,
+        totalCents: 50000000,
+        expiresAt: "2099-12-20T12:00:00Z",
+        serverTime: new Date().toISOString(),
+        paymentStatus: null,
+        canCancel: true,
+        canPay: true,
+      });
+    }
+    if (
+      path === `/api/admin/payments/by-reservation/${IDS.reservation}` ||
+      path === `/api/payment/requests/by-reservation/${IDS.reservation}`
+    ) {
+      return json(route, { message: "Not found" }, 404);
+    }
+    if (path === "/api/payment/capabilities") {
+      return json(route, { methods: [{ code: "MOCK" }] });
+    }
+    if (path === `/api/ticket/${IDS.ticketA}`) {
+      if (!verified) {
+        return json(route, { message: "Email address must be verified" }, 403);
+      }
+      return json(route, {
+        ticketId: IDS.ticketA,
+        eventId: IDS.event,
+        ticketTypeId: IDS.type,
+        reservationId: IDS.reservation,
+        holderName: "Ended Event Holder",
+        holderEmail: admin.email,
+        status: "ISSUED",
+        canDisplayQr: false,
+        canResend: false,
+        canTransfer: false,
+        unavailableReasonCode: "EVENT_CANCELLED",
+        priceCents: 25000000,
+        validFrom: event.startsAt,
+        validUntil: event.endsAt,
+        event: {
+          eventId: IDS.event,
+          name: "Sự kiện đã hủy (embedded)",
+          venue: "Nhà hát Lớn",
+          startsAt: event.startsAt,
+          status: "CANCELLED",
+        },
+      });
+    }
+    if (path === `/api/event/${IDS.event}`) {
+      return json(route, { message: "Event not public" }, 404);
+    }
+    return json(route, { message: `Unhandled ${path}` }, 404);
+  });
+
+  // Checkout survives 403 from /api/my/tickets and displays reservation detail + verify prompt
+  await page.goto(`/checkout/${IDS.reservation}`);
+  await expect(page.getByText("Cần xác minh email", { exact: true })).toBeVisible();
+  await expect(page.getByText("Thông tin đặt chỗ", { exact: true })).toBeVisible();
+
+  // Tickets tab shows verify-email gate and resend button
+  await page.goto("/tickets");
+  await expect(page.getByText("Cần xác minh email", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Gửi lại email xác minh", exact: true }).click();
+  await expect.poll(() => resendCalls).toBe(1);
+
+  // Ticket detail shows verify-email gate while unverified, then embedded event once verified
+  await page.goto(`/tickets/${IDS.ticketA}`);
+  await expect(page.getByText("Cần xác minh email", { exact: true })).toBeVisible();
+  verified = true;
+  await page.getByRole("button", { name: "Tôi đã xác minh", exact: true }).click();
+  await expect(page.getByText("Sự kiện đã hủy (embedded)", { exact: true })).toBeVisible();
+  await expect(page.getByText("Nhà hát Lớn", { exact: true })).toBeVisible();
+});
+
+test("MOB-H3: admin payments allows refunding REFUND_REQUIRED and accepts statusDetail=REFUND_PROCESSING", async ({
+  page,
+}) => {
+  let refundCalls = 0;
+  await page.route("**/api/**", (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    const path = new URL(req.url()).pathname;
+    if (path === "/api/user/me") return json(route, admin);
+    if (path === "/api/admin/payments") {
+      return json(route, { items: [], total: 0, page: 0, size: 20 });
+    }
+    if (
+      path === `/api/admin/payments/by-reservation/${IDS.reservation}` ||
+      path === `/api/payment/requests/by-reservation/${IDS.reservation}`
+    ) {
+      return json(route, {
+        paymentRequestId: IDS.payment,
+        reservationId: IDS.reservation,
+        amountCents: 25000000,
+        status: "REFUND_REQUIRED",
+        statusDetail: "REFUND_PENDING",
+        provider: "VNPAY",
+        txnRef: "TXN-REFUND-REQ",
+        createdAt: "2026-12-18T00:00:00Z",
+      });
+    }
+    if (path === `/api/payment/requests/${IDS.payment}/refund` && req.method() === "POST") {
+      refundCalls += 1;
+      return json(route, {
+        paymentRequestId: IDS.payment,
+        reservationId: IDS.reservation,
+        amountCents: 25000000,
+        status: "REFUND_REQUIRED",
+        statusDetail: "REFUND_PROCESSING",
+        provider: "VNPAY",
+        txnRef: "TXN-REFUND-REQ",
+        createdAt: "2026-12-18T00:00:00Z",
+      });
+    }
+    return json(route, { message: `Unhandled ${path}` }, 404);
+  });
+
+  await page.goto("/admin");
+  await page.getByText("Thanh toán", { exact: true }).click();
+  await page.getByLabel("Mã đặt vé (reservation ID)").fill(IDS.reservation);
+  await page.getByRole("button", { name: "Tra cứu giao dịch", exact: true }).click();
+  await expect(page.getByText("REFUND_REQUIRED", { exact: true })).toBeVisible();
+  await page.getByLabel("Lý do hoàn tiền (bắt buộc)").fill("Khách thanh toán nhưng hết vé");
+  await page.getByRole("button", { name: "Hoàn tiền toàn bộ", exact: true }).click();
+  await page.getByRole("button", { name: "Xác nhận hoàn tiền toàn bộ", exact: true }).click();
+  await expect.poll(() => refundCalls).toBe(1);
+  await expect(
+    page.getByText(/Yêu cầu hoàn tiền đã được tiếp nhận và đang chờ VNPay xác nhận/),
+  ).toBeVisible();
+});
+
+test("MOB-H4 & MOB-M8: offline sync handles RETRY honesty, manual force retry, and HTTP 200 authority REVOKED", async ({
+  page,
+}) => {
+  let syncCalls = 0;
+  await page.route("**/api/**", (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    const path = new URL(req.url()).pathname;
+    if (path === "/api/user/me") return json(route, admin);
+    if (path === "/api/checkin/offline/authority") {
+      return json(route, {
+        authority: {
+          designationId: IDS.designation,
+          eventId: IDS.event,
+          deviceId: IDS.device,
+          epoch: 1,
+          state: "ACTIVE",
+        },
+      });
+    }
+    if (path === "/api/checkin/offline/lease") {
+      return json(route, {
+        state: "ACTIVE",
+        epoch: 1,
+        leaseNotAfter: new Date(Date.now() + 900_000).toISOString(),
+        serverTime: new Date().toISOString(),
+        leaseGranted: true,
+      });
+    }
+    if (path === "/api/checkin/offline/bundle") {
+      return json(route, { bundle: signBundleJws(), snapshotVersion: 1 });
+    }
+    if (path === "/api/checkin/offline/sync") {
+      syncCalls += 1;
+      const body = req.postDataJSON() as { items: { idempotencyKey: string; seq: number }[] };
+      if (syncCalls === 1) {
+        return json(route, {
+          batchId: "b-1",
+          serverReceivedAt: new Date().toISOString(),
+          authority: { state: "ACTIVE", epoch: 1 },
+          items: body.items.map((i) => ({
+            idempotencyKey: i.idempotencyKey,
+            seq: i.seq,
+            status: "RETRY",
+            error: "TEMPORARY_FAILURE",
+          })),
+        });
+      }
+      return json(route, {
+        batchId: "b-2",
+        serverReceivedAt: new Date().toISOString(),
+        authority: { state: "REVOKED", epoch: 1 },
+        items: body.items.map((i) => ({
+          idempotencyKey: i.idempotencyKey,
+          seq: i.seq,
+          status: "ACKED",
+          outcome: "ACCEPTED",
+        })),
+      });
+    }
+    return json(route, { message: `Unhandled ${path}` }, 404);
+  });
+
+  await page.goto("/checkin");
+  await page.getByRole("button", { name: "Cài đặt thiết bị", exact: true }).click();
+  await page.getByRole("button", { name: "Tự đồng bộ: Bật", exact: true }).click();
+  await page.getByLabel("Khóa thiết bị", { exact: true }).fill("device-key-retry-revoke");
+  await page.getByLabel("Khóa công khai ghim (JWK JSON)", { exact: true }).fill(JSON.stringify(bundleJwk));
+  await page.getByLabel("Dấu vân tay SHA-256 của khóa ghim", { exact: true }).fill(bundleFp);
+  await page.getByRole("button", { name: "Chuẩn bị ngoại tuyến", exact: true }).click();
+  await expect(page.getByText("SẴN SÀNG NGOẠI TUYẾN", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Chế độ quét ngoại tuyến: Tắt", exact: true }).click();
+  await page.getByLabel("Nội dung mã QR").fill(signQr());
+  await page.getByRole("button", { name: "Kiểm tra vé", exact: true }).click();
+  await expect(page.getByText("CHỜ ĐỒNG BỘ: 1", { exact: true })).toBeVisible();
+
+  // First sync gets RETRY: must NOT show "Đã đồng bộ 0 lượt quét."
+  await page.getByRole("button", { name: "Đồng bộ lượt quét", exact: true }).click();
+  await expect(page.getByText(/Chưa đồng bộ được 1 lượt quét.*TEMPORARY_FAILURE/)).toBeVisible();
+  await expect(page.getByText("Đã đồng bộ 0 lượt quét.", { exact: true })).toHaveCount(0);
+
+  // Manual second click immediately bypasses backoff and receives HTTP 200 + authority REVOKED
+  await page.getByRole("button", { name: "Đồng bộ lượt quét", exact: true }).click();
+  await expect.poll(() => syncCalls).toBe(2);
+  await expect(page.getByText("ĐÃ CHẤM DỨT QUYỀN NGOẠI TUYẾN", { exact: true })).toBeVisible();
+});
+
+test("MOB-M5: wrong RSA key reports BAD_SIGNATURE / INVALID_SIGNATURE instead of MALFORMED", () => {
+  const wrongKeys = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const clock = { state: ClockState.CALIBRATED, estimateMs: Date.now(), uncertaintyMs: 0 };
+  const header = Buffer.from(JSON.stringify({ alg: "RS256", kid: "b-key-1" })).toString("base64url");
+  const body = Buffer.from(JSON.stringify({ designationId: IDS.designation, eventId: IDS.event })).toString("base64url");
+  const wrongBundleSig = sign("RSA-SHA256", Buffer.from(`${header}.${body}`), wrongKeys.privateKey).toString("base64url");
+  const bundleResult = verifyTrustBundle(
+    `${header}.${body}.${wrongBundleSig}`,
+    [{ kid: "b-key-1", jwk: bundleJwk, fingerprint: bundleFp }],
+    { clock, eventId: IDS.event },
+  );
+  expect(bundleResult.ok).toBe(false);
+  if (!bundleResult.ok) expect(bundleResult.reason).toBe("BAD_SIGNATURE");
+
+  const validBundle = verifyTrustBundle(
+    signBundleJws(),
+    [{ kid: "b-key-1", jwk: bundleJwk, fingerprint: bundleFp }],
+    { clock, eventId: IDS.event },
+  );
+  expect(validBundle.ok).toBe(true);
+  if (!validBundle.ok) throw new Error("Expected valid bundle");
+  const qrPayloadData = Buffer.from(
+    JSON.stringify({ tid: IDS.ticketA, eid: IDS.event, tt: IDS.type, vf: 0, vu: 4_000_000_000, me: 1 }),
+  ).toString("base64url");
+  const wrongQrSig = sign("RSA-SHA256", Buffer.from(qrPayloadData), wrongKeys.privateKey).toString("base64url");
+  const qrResult = verifyQrWithBundle(`qr-key-1.${qrPayloadData}.${wrongQrSig}`, validBundle.bundle);
+  expect(qrResult.verdict).toBe("INVALID_SIGNATURE");
+});
+
+test("MOB-M6: logout with expired access token revokes rotated refresh token instead of stale token", async ({
+  page,
+}) => {
+  const logoutPayloads: { auth: string | undefined; refreshToken: string }[] = [];
+  await page.addInitScript(() =>
+    sessionStorage.setItem(
+      "eventpass.tokens",
+      JSON.stringify({ accessToken: "expired-access", refreshToken: "refresh-R1" }),
+    ),
+  );
+  let meCalls = 0;
+  await page.route("**/api/**", (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    const path = new URL(req.url()).pathname;
+    if (path === "/api/user/me") {
+      meCalls += 1;
+      return json(route, admin);
+    }
+    if (path === "/api/user/logout" && req.method() === "POST") {
+      const body = req.postDataJSON() as { refreshToken: string };
+      const auth = req.headers()["authorization"];
+      logoutPayloads.push({ auth, refreshToken: body.refreshToken });
+      if (auth === "Bearer expired-access") {
+        return json(route, { message: "Expired" }, 401);
+      }
+      return route.fulfill({ status: 204, headers });
+    }
+    if (path === "/api/user/refresh" && req.method() === "POST") {
+      return json(route, { accessToken: "fresh-access", refreshToken: "refresh-R2" });
+    }
+    return json(route, { message: `Unhandled ${path}` }, 404);
+  });
+
+  await page.goto("/profile");
+  await expect.poll(() => meCalls).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Đăng xuất", exact: true }).click();
+  await expect.poll(() => logoutPayloads.length).toBe(2);
+  expect(logoutPayloads[0]).toEqual({ auth: "Bearer expired-access", refreshToken: "refresh-R1" });
+  expect(logoutPayloads[1]).toEqual({ auth: "Bearer fresh-access", refreshToken: "refresh-R2" });
 });
