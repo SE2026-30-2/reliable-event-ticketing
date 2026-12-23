@@ -1,14 +1,19 @@
+import { useState } from 'react';
 import { Badge, Card, Money, DateTime, Skeleton } from '../../components/ui';
 import { KeyValueList } from '../../components/ui/extra';
+import { TICKETING_SERVICE_URL } from '../../services/axiosClient';
+import { imageUrl } from '../../utils/eventPresentation';
 
 /** Event banner + facts (never a fake photo: neutral placeholder when bannerUrl is absent). */
 export function EventMini({ event, loading }) {
+  const src = imageUrl(event?.bannerUrl, 'thumbnail', TICKETING_SERVICE_URL);
+  const [brokenSrc, setBrokenSrc] = useState(null);
   if (loading) return <div className="flex gap-3"><Skeleton className="size-16 rounded-lg" /><Skeleton lines={2} className="flex-1" /></div>;
   if (!event) return <p className="text-sm text-ink-600">Không tải được thông tin sự kiện.</p>;
   return (
     <div className="flex items-center gap-3">
-      {event.bannerUrl
-        ? <img src={event.bannerUrl} alt="" className="size-16 shrink-0 rounded-lg object-cover" />
+      {src && brokenSrc !== src
+        ? <img src={src} alt="" onError={() => setBrokenSrc(src)} className="size-16 shrink-0 rounded-lg object-cover" />
         : <span aria-hidden="true" className="grid size-16 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700 font-bold text-xl">{(event.name || 'E').slice(0, 1).toUpperCase()}</span>}
       <div className="min-w-0">
         <p className="font-semibold text-ink-900 break-words">{event.name}</p>

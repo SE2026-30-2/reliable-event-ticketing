@@ -47,6 +47,7 @@ test('eventCardStatus: only server-derived states, no invented ones', () => {
   assert.equal(eventCardStatus(base).label, 'Còn 5 ngày');
   assert.equal(eventCardStatus({ ...base, salesStartAt: '2030-01-12T00:00:00Z' }).label, 'Sắp mở bán');
   assert.equal(eventCardStatus({ ...base, startsAt: '2030-01-01T00:00:00Z', endsAt: '2030-01-01T02:00:00Z' }).label, 'Đã kết thúc');
+  assert.equal(eventCardStatus({ ...base, status: 'COMPLETED' }).label, 'Đã kết thúc');
   assert.equal(eventCardStatus({ ...base, status: 'CANCELLED' }).tone, 'danger');
   assert.equal(eventCardStatus({ ...base, soldOut: true }).label, 'Hết vé');
   assert.equal(eventCardStatus({ ...base, startsAt: '2030-01-10T01:00:00Z', endsAt: '2030-01-10T09:00:00Z' }).label, 'Đang diễn ra');
@@ -70,7 +71,8 @@ test('combobox: Vietnamese diacritic-insensitive filter and keyboard index', () 
 test('image validation messages (type, size, empty)', () => {
   const f = (type, size) => ({ type, size, name: 'a' });
   assert.equal(validateImageFile(f('image/png', 1000)).ok, true);
-  assert.match(validateImageFile(f('application/pdf', 1000)).message, /Định dạng không được hỗ trợ.*PNG, JPG, WEBP/);
+  assert.equal(validateImageFile(f('image/webp', 1000)).code, 'TYPE');
+  assert.match(validateImageFile(f('application/pdf', 1000)).message, /Định dạng không được hỗ trợ.*PNG, JPG/);
   const big = validateImageFile(f('image/jpeg', 6 * 1024 * 1024)); assert.equal(big.code, 'SIZE'); assert.match(big.message, /6,0 MB.*5,0 MB/);
   assert.equal(validateImageFile(f('image/png', 0)).code, 'EMPTY'); assert.equal(validateImageFile(null).code, 'EMPTY');
 });

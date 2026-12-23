@@ -5,7 +5,7 @@ import { IMAGE_TYPES, formatBytes, validateImageFile } from './extraLogic';
 
 /**
  * Image picker with drag & drop, preview and validation. Does NOT upload: hands the File to onChange(file|null).
- * Props: label, onChange, accept (default PNG/JPG/WebP), maxBytes (5 MB), previewUrl (existing image), hint ("Gợi ý 1600×900, tỉ lệ 16:9"),
+ * Props: label, onChange, accept (default PNG/JPG), maxBytes (5 MB), previewUrl (existing image), hint ("Gợi ý 1600×900, tỉ lệ 16:9"),
  *  error (external, e.g. server), disabled, onReject(message), className.
  * a11y: native <input type=file> inside a <label> (keyboard + SR for free); messages in role="alert"; preview has alt text from the file name.
  */

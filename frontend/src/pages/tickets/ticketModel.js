@@ -92,10 +92,20 @@ export const TRANSFER_ERRORS = {
   REFUND_IN_PROGRESS: 'Vé đang hoàn tiền nên không thể thao tác.',
 };
 
-/** Server message first (it is authoritative); known `code` gives a clearer sentence. */
-export function apiErrorText(err, fallback = 'Có lỗi xảy ra. Vui lòng thử lại.') {
+export function isEmailNotVerifiedError(err, user = null) {
+  if (err?.response?.status !== 403) return false;
   const code = err?.response?.data?.code;
-  if (err?.response?.status === 403) return 'Cần xác minh email của tài khoản trước. Vào Hồ sơ để gửi lại email xác minh.';
+  const msg = String(err?.response?.data?.message || '');
+  if (code === 'EMAIL_NOT_VERIFIED' || /verif|xác minh/i.test(msg)) return true;
+  if (user?.emailVerified === true) return false;
+  return true;
+}
+
+/** Server message first (it is authoritative); known `code` gives a clearer sentence. */
+export function apiErrorText(err, fallback = 'Có lỗi xảy ra. Vui lòng thử lại.', user = null) {
+  const code = err?.response?.data?.code;
+  if (isEmailNotVerifiedError(err, user)) return 'Cần xác minh email của tài khoản trước. Vào Hồ sơ để gửi lại email xác minh.';
+  if (err?.response?.status === 403) return err?.response?.data?.message || 'Bạn không có quyền thực hiện thao tác này.';
   if (err?.response?.status === 429) return 'Bạn thao tác quá nhanh. Hãy chờ một lúc rồi thử lại.';
   if (!err?.response && (err?.code === 'ERR_NETWORK' || err?.message === 'Network Error')) return 'Không có kết nối mạng. Hãy thử lại khi đã có mạng.';
   return (code && TRANSFER_ERRORS[code]) || err?.response?.data?.message || err?.message || fallback;

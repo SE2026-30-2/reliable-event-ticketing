@@ -4,6 +4,8 @@ import { Badge, Button, Drawer, EmptyState, PageHeader, Pagination, Select, Skel
 import { FilterBar } from '../../components/ui/extra';
 import { formatDateRange, formatDateTime } from '../../components/ui/format';
 import { KeyValueList } from '../../components/ui';
+import { TICKETING_SERVICE_URL } from '../../services/axiosClient';
+import { imageUrl } from '../../utils/eventPresentation';
 import { eventsApi } from './api';
 import { CATEGORY, EVENT_STATUS, EVENT_TONE } from './labels';
 import { ListSkeleton, LoadError, ToneChip } from './common';
@@ -13,9 +15,10 @@ import { money } from './helpers';
 const SIZE = 10;
 
 function Banner({ url }) {
-  const [broken, setBroken] = useState(false);
-  return url && !broken
-    ? <img src={url} alt="" loading="lazy" onError={() => setBroken(true)} className="size-12 shrink-0 rounded-md border border-ink-200 object-cover" />
+  const src = imageUrl(url, 'thumbnail', TICKETING_SERVICE_URL);
+  const [brokenSrc, setBrokenSrc] = useState(null);
+  return src && brokenSrc !== src
+    ? <img src={src} alt="" loading="lazy" onError={() => setBrokenSrc(src)} className="size-12 shrink-0 rounded-md border border-ink-200 object-cover" />
     : <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-md border border-ink-200 bg-brand-50 text-brand-700"><span className="text-lg font-bold">E</span></span>;
 }
 

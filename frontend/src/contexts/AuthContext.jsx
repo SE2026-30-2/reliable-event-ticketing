@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { AuthContext } from './auth-context';
+import { clearTicketCache } from '../pages/tickets/useResource';
 
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(() => {
@@ -17,6 +18,7 @@ export function AuthProvider({ children }) {
     });
 
     const login = (userData, accessToken, refreshToken) => {
+        clearTicketCache();
         setUser(userData);
         localStorage.setItem('user', JSON.stringify(userData));
         if (accessToken) localStorage.setItem('access_token', accessToken);
@@ -24,6 +26,7 @@ export function AuthProvider({ children }) {
     };
 
     const logout = () => {
+        clearTicketCache();
         setUser(null);
         localStorage.removeItem('user');
         localStorage.removeItem('access_token');

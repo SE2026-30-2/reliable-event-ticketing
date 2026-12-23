@@ -8,6 +8,13 @@ const id = encodeURIComponent;
 const clean = (p = {}) => Object.fromEntries(Object.entries(p).filter(([, v]) => v !== '' && v !== null && v !== undefined && v !== false));
 const get = (path, params, signal) => axiosClient.get(`${BASE}${path}`, { params: clean(params), signal, timeout: T });
 
+export function buildAuditExportUrl(baseUrl, params = {}, origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost') {
+  const apiBase = String(baseUrl || '').replace(/\/+$/, '');
+  const url = new URL(`${apiBase}${BASE}/export`, origin);
+  Object.entries(clean(params)).forEach(([k, v]) => url.searchParams.set(k, v));
+  return url;
+}
+
 export const PAGE_LIMIT = 100;
 
 export const auditService = {
@@ -39,8 +46,7 @@ export const auditService = {
    * interceptor drops, so this one uses fetch with the same bearer token. Returns { blob, fileName, count, sha256, exportId }; throws { status, data } on failure.
    */
   async exportFile(params, retried = false) {
-    const url = new URL(`${TICKETING_SERVICE_URL || ''}${BASE}/export`, window.location.origin);
-    Object.entries(clean(params)).forEach(([k, v]) => url.searchParams.set(k, v));
+    const url = buildAuditExportUrl(TICKETING_SERVICE_URL, params, window.location.origin);
     const res = await fetch(url, { headers: { Authorization: `Bearer ${localStorage.getItem('access_token') || ''}` }, cache: 'no-store' });
     if (res.status === 401 && !retried) {
       await get('/reconciliation/status').catch(() => {}); // a cheap authenticated call lets the shared client refresh the token

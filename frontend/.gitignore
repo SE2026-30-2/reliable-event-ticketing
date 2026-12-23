@@ -125,3 +125,7 @@ pnpm-lock.yaml
 !/playwright.batch08.config.mjs
 !/playwright.b08-live.config.mjs
 !/playwright.poc-batch08.config.mjs
+
+# Keep regression unit and browser tests for post-rebuild audit fixes reviewable.
+!/tests/auditFixes.test.mjs
+!/tests/audit-fixes.spec.mjs

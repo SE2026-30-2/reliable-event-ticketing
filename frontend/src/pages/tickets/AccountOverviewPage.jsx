@@ -9,8 +9,9 @@ import { StaleNotice, TicketCardSkeletons, TicketListCard } from './shared';
 import useNow from './useNow';
 import { WaitlistCard } from './WaitlistParts';
 import { TICKET_STATES } from '../../components/ui/extraLogic';
-import { isUpcoming, sortTickets, ticketVisualState, waitlistGroups } from './ticketModel';
+import { isEmailNotVerifiedError, isUpcoming, sortTickets, ticketVisualState, waitlistGroups } from './ticketModel';
 import useResource from './useResource';
+import VerifyEmailGate from '../auth/VerifyEmailGate';
 
 const asList = (r) => (Array.isArray(r) ? r : r?.content ?? []);
 
@@ -31,7 +32,9 @@ export default function AccountOverviewPage() {
   }, [tickets.data, now]);
 
   const name = profile.data?.fullName || authUser?.fullName || authUser?.email;
+  const currentUser = profile.data || authUser;
   const verified = profile.data?.emailVerified;
+  const ticketsNeedVerify = Boolean(tickets.error && tickets.data == null && isEmailNotVerifiedError(tickets.error, currentUser));
   const nothing = tickets.data && waitlist.data && tickets.data.length === 0 && wl.offers.length + wl.waiting.length === 0;
   const anyStale = tickets.stale || waitlist.stale;
 
@@ -39,7 +42,7 @@ export default function AccountOverviewPage() {
     <div className="grid gap-8">
       <PageHeader title={name ? `Xin chào, ${name}` : 'Tài khoản của tôi'} description="Việc cần làm ngay: vé sắp tới, lời mời từ danh sách chờ và trạng thái tài khoản." />
       <StaleNotice updatedAt={tickets.updatedAt} error={anyStale ? (tickets.error || waitlist.error) : null} onRetry={() => { tickets.reload(); waitlist.reload(); }} />
-      {profile.data && verified === false && (
+      {profile.data && verified === false && !ticketsNeedVerify && (
         <Alert tone="warning" title="Email của bạn chưa được xác minh" action={<Button size="sm" variant="secondary" onClick={() => navigate('/me/profile')}>Xác minh email</Button>}>
           Bạn cần xác minh email để mua vé và vào danh sách chờ.
         </Alert>
@@ -48,7 +51,7 @@ export default function AccountOverviewPage() {
       <section aria-labelledby="ov-stats" className="-mt-3">
         <h2 id="ov-stats" className="sr-only">Tóm tắt</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard label="Vé sắp tới" icon="ticket" value={tickets.loading ? '…' : upcoming.length} loading={tickets.loading} hint={tickets.data ? `${tickets.data.length} vé tổng cộng` : undefined} />
+          <StatCard label="Vé sắp tới" icon="ticket" value={tickets.loading ? '…' : ticketsNeedVerify ? '–' : upcoming.length} loading={tickets.loading} hint={tickets.data ? `${tickets.data.length} vé tổng cộng` : undefined} />
           <StatCard label="Lời mời đang chờ" icon="star" value={waitlist.loading ? '…' : wl.offers.length} loading={waitlist.loading} />
           <StatCard label="Đang trong hàng chờ" icon="clock" value={waitlist.loading ? '…' : wl.waiting.length} loading={waitlist.loading} />
           <StatCard label="Sự kiện sắp tới gần nhất" icon="calendar" loading={tickets.loading}
@@ -71,6 +74,7 @@ export default function AccountOverviewPage() {
       <section aria-labelledby="ov-upcoming">
         <SectionHeader id="ov-upcoming" title="Vé sắp tới" actions={<Button variant="ghost" size="sm" iconRight="arrowRight" onClick={() => navigate('/me/tickets')}>Xem tất cả</Button>} />
         {tickets.loading ? <TicketCardSkeletons count={3} />
+          : ticketsNeedVerify ? <VerifyEmailGate force action="xem vé và mã QR" onVerified={() => { profile.reload(); tickets.reload(); }} />
           : tickets.error && tickets.data == null ? <ErrorState title="Không tải được vé" description={tickets.error.message} onRetry={tickets.reload} />
             : upcoming.length === 0 ? (!nothing && <EmptyState icon="ticket" title="Bạn chưa có vé sắp tới" action={<Button icon="search" onClick={() => navigate('/events')}>Khám phá sự kiện</Button>} />)
               : <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{upcoming.slice(0, 3).map((t) => <li key={t.ticketId} className="min-w-0"><TicketListCard ticket={t} now={now} /></li>)}</ul>}

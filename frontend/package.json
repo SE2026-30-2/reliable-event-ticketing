@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "test:unit": "node --test tests/authService.test.mjs tests/buyerServices.test.mjs tests/screen13.test.mjs tests/screen15.test.mjs tests/accountDate.test.mjs tests/eventPresentation.test.mjs tests/eventManagement.test.mjs tests/paymentPresentation.test.mjs tests/checkinScanner.test.mjs tests/offline.test.mjs tests/checkinPwa.test.mjs tests/offlineSession.test.mjs tests/design.test.mjs",
+    "test:unit": "node --test tests/authService.test.mjs tests/buyerServices.test.mjs tests/screen13.test.mjs tests/screen15.test.mjs tests/accountDate.test.mjs tests/eventPresentation.test.mjs tests/eventManagement.test.mjs tests/paymentPresentation.test.mjs tests/checkinScanner.test.mjs tests/offline.test.mjs tests/checkinPwa.test.mjs tests/offlineSession.test.mjs tests/design.test.mjs tests/admin-counts.test.mjs tests/extra.test.mjs tests/orgA.test.mjs tests/pub.test.mjs tests/ticketModel.test.mjs tests/auditFixes.test.mjs",
     "test:screen13": "node --test tests/screen13.test.mjs",
     "dev": "vite",
     "build": "vite build",

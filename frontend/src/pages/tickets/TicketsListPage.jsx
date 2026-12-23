@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, EmptyState, ErrorState, PageHeader, Pagination, Tabs } from '../../components/ui';
+import { useAuth } from '../../contexts/useAuth';
 import { ticketService } from '../../services/ticketService';
-import { isUpcoming, sortTickets } from './ticketModel';
+import { isEmailNotVerifiedError, isUpcoming, sortTickets } from './ticketModel';
 import useResource from './useResource';
 import VerifyEmailGate from '../auth/VerifyEmailGate';
 import { StaleNotice, TicketCardSkeletons, TicketListCard } from './shared';
@@ -11,6 +12,7 @@ import useNow from './useNow';
 const PAGE_SIZE = 9;
 
 export default function TicketsListPage() {
+  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') === 'past' ? 'past' : 'upcoming';
   const page = Math.max(1, Number(params.get('page')) || 1);
@@ -52,7 +54,7 @@ export default function TicketsListPage() {
         breadcrumb={[{ label: 'Tài khoản', to: '/me' }, { label: 'Vé của tôi' }]} />
       <StaleNotice updatedAt={updatedAt} error={stale ? error : null} onRetry={reload} />
       {loading ? <TicketCardSkeletons />
-        : error && data == null && error?.response?.status === 403
+        : error && data == null && isEmailNotVerifiedError(error, user)
           ? <VerifyEmailGate force action="xem vé và mã QR" onVerified={reload} />
           : error && data == null ? <ErrorState title="Không tải được danh sách vé" description={error?.response?.status === 401 ? 'Phiên đăng nhập đã hết hạn.' : error.message} onRetry={reload} />
           : (

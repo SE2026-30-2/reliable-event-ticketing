@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Badge, Button, Drawer, EmptyState, Input, Modal, Select, Skeleton, Textarea } from '../../components/ui';
-import { ConfirmDialog, KeyValueList } from '../../components/ui/extra';
+import { ConfirmDialog, CopyField, KeyValueList } from '../../components/ui/extra';
 import { formatDateTime } from '../../components/ui/format';
 import { offlineApi } from './api';
 import { offlineError } from './helpers';
@@ -103,6 +103,7 @@ export function DesignationDrawer({ designation, eventName, deviceName, onClose,
   const [dialog, setDialog] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(null);
+  const [activatedKeys, setActivatedKeys] = useState([]);
   const [version, setVersion] = useState(0);
   const next = NEXT[d.state] || [];
   const ask = (name) => { setError(''); setDialog(name); };
@@ -116,8 +117,10 @@ export function DesignationDrawer({ designation, eventName, deviceName, onClose,
     try {
       const r = await offlineApi.activate(d.designationId);
       setD({ ...d, state: 'ACTIVE', activatedAt: new Date().toISOString() });
-      const keys = Array.isArray(r.pinnedBundleKeys) ? r.pinnedBundleKeys.length : 0;
-      after(['success', `Đã kích hoạt. Danh sách từ chối phiên bản ${r.snapshot?.version}: ${r.snapshot?.deniedCount} vé bị từ chối. ${keys ? `${keys} khóa cần ghim vào thiết bị (xem mục Khóa xác minh).` : 'Chưa cấu hình khóa ghim gói offline.'}`]);
+      const pinnedKeys = Array.isArray(r.pinnedBundleKeys) ? r.pinnedBundleKeys : [];
+      setActivatedKeys(pinnedKeys);
+      const keys = pinnedKeys.length;
+      after(['success', `Đã kích hoạt. Danh sách từ chối phiên bản ${r.snapshot?.version}: ${r.snapshot?.deniedCount} vé bị từ chối. ${keys ? `${keys} khóa cần ghim vào thiết bị (hiển thị bên dưới hoặc tại mục Khóa xác minh).` : 'Chưa cấu hình khóa ghim gói offline.'}`]);
     } catch (e) { setError(offlineError(e)); }
   };
   const who = `${deviceName} · ${eventName}`;
@@ -125,6 +128,17 @@ export function DesignationDrawer({ designation, eventName, deviceName, onClose,
     <Drawer open onClose={onClose} title="Designation offline" description={eventName} footer={<Button variant="secondary" onClick={onClose}>Đóng</Button>}>
       <div className="grid gap-5">
         {notice && <Alert tone={notice[0]}>{notice[1]}</Alert>}
+        {activatedKeys.length > 0 && (
+          <div className="grid gap-2 rounded-lg border border-ink-200 bg-surface-muted p-3">
+            <p className="text-sm font-bold text-ink-900">Khóa cần ghim vào thiết bị</p>
+            {activatedKeys.map((k) => (
+              <div key={k.kid} className="grid gap-2">
+                {k.jwk && <CopyField label={`Khóa công khai JWK (${k.kid})`} value={JSON.stringify(k.jwk)} />}
+                <CopyField label={`Vân tay SHA-256 (${k.kid})`} value={k.fingerprint} />
+              </div>
+            ))}
+          </div>
+        )}
         <p className="flex flex-wrap items-center gap-2"><StateChip value={d.state} /><Badge tone="neutral" icon="info">Epoch {d.epoch}</Badge>{d.resolution && <Badge tone="info" icon="check">{label(RESOLUTION, d.resolution)}</Badge>}</p>
         <KeyValueList columns={2} items={[
           { label: 'Thiết bị', value: deviceName }, { label: 'Sự kiện', value: eventName },

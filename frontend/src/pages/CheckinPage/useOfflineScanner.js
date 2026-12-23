@@ -17,16 +17,18 @@ export function useOfflineScanner(deviceKey, online) {
   // Start/stop with the device credential. The queue (IndexedDB) deliberately survives a disconnect; the credential does not.
   useEffect(() => {
     let cancelled = false;
+    let openedQueue = null;
     if (!deviceKey || UNSUPPORTED) { sessionRef.current = null; return undefined; }
     (async () => {
       try {
         const queue = await openQueue();
         if (cancelled) { queue.close(); return; }
+        openedQueue = queue;
         const session = new OfflineSession({ api: createOfflineApi(deviceKey), queue });
         session.setRole('DEGRADED');
         sessionRef.current = session;
         const role = await acquireScannerRole();
-        if (cancelled) { role.release(); queue.close(); return; }
+        if (cancelled) { role.release(); queue.close(); openedQueue = null; return; }
         roleRef.current = role; session.setRole(role.mode);
         if (role.mode === 'PRIMARY') await session.recoverQueue();
         if (role.mode === 'SECONDARY') {
@@ -40,7 +42,7 @@ export function useOfflineScanner(deviceKey, online) {
         if (!cancelled) await refresh();
       } catch { setStatus({ phase: 'OFF', reason: 'STORAGE_UNAVAILABLE', queue: { pending: 0, sending: 0, acked: 0, blocked: 0, total: 0 }, provisional: true }); }
     })();
-    return () => { cancelled = true; roleRef.current?.release(); roleRef.current = null; sessionRef.current = null; };
+    return () => { cancelled = true; roleRef.current?.release(); roleRef.current = null; sessionRef.current = null; openedQueue?.close(); openedQueue = null; };
   }, [deviceKey, refresh]);
 
   // Heartbeat + synchronisation only while online and prepared.
@@ -68,5 +70,5 @@ export function useOfflineScanner(deviceKey, online) {
   }, []);
   const scan = useCallback(async (payload, original) => { const s = sessionRef.current; if (!s) return null; const r = await s.scan(payload, original); await refresh(); return r; }, [refresh]);
   const syncNow = useCallback(async () => { const s = sessionRef.current; if (!s) return; setBusy(true); try { await s.sync(); await refresh(); } finally { setBusy(false); } }, [refresh]);
-  return { status: deviceKey ? status : null, busy, prepare, scan, syncNow, ready: status?.phase === 'READY' };
+  return { status: deviceKey ? status : null, busy, prepare, scan, syncNow, ready: Boolean(deviceKey) && status?.phase === 'READY' };
 }

@@ -5,16 +5,19 @@ import { StubCard } from '../../components/ui/extra';
 import { cx } from '../../components/ui/cx';
 import { TICKET_STATES } from '../../components/ui/extraLogic';
 import { useOnlineStatus } from '../../hooks';
+import { TICKETING_SERVICE_URL } from '../../services/axiosClient';
+import { imageUrl } from '../../utils/eventPresentation';
 import { eventTitle, shortId, ticketVisualState, qrReasonText } from './ticketModel';
 import './tickets.css';
 
 /** Banner thumbnail from `bannerUrl`; branded placeholder (no stock art) when absent or broken. */
 export function Thumb({ url, className }) {
-  const [broken, setBroken] = useState(false);
-  const ph = !url || broken;
+  const src = imageUrl(url, 'thumbnail', TICKETING_SERVICE_URL);
+  const [brokenSrc, setBrokenSrc] = useState(null);
+  const ph = !src || brokenSrc === src;
   return (
     <div className={cx('tk-thumb xd-banner', ph && 'xd-banner-ph', className)} aria-hidden="true">
-      {ph ? <Icon name="ticket" size={26} className="opacity-70" /> : <img src={url} alt="" loading="lazy" onError={() => setBroken(true)} />}
+      {ph ? <Icon name="ticket" size={26} className="opacity-70" /> : <img src={src} alt="" loading="lazy" onError={() => setBrokenSrc(src)} />}
     </div>
   );
 }

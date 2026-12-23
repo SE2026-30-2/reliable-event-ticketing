@@ -15,8 +15,8 @@ const MAX_POLLS = 20;
 /** The page never trusts the URL: success is only what GET /api/reservations/{id} (+ payment record) says. */
 export default function PaymentResultPage() {
   const [params] = useSearchParams(), location = useLocation();
-  const txnRef = params.get('vnp_TxnRef') || '';
-  const reservationId = params.get('reservationId') || location.state?.reservationId || '';
+  const txnRef = params.get('vnp_TxnRef') || params.get('txnRef') || '';
+  const initialReservationId = params.get('reservationId') || location.state?.reservationId || '';
   const [snap, setSnap] = useState(null);
   const [error, setError] = useState('');
   const [n, setN] = useState(0);
@@ -26,24 +26,37 @@ export default function PaymentResultPage() {
   const recheck = useCallback(() => { polls.current = 0; setExhausted(false); setError(''); setN((v) => v + 1); }, []);
 
   useEffect(() => {
-    if (!reservationId) return undefined;
+    if (!initialReservationId && !txnRef) return undefined;
     const c = new AbortController(); let timer;
     (async () => {
       try {
-        if (txnRef) { try { await paymentService.syncPaymentStatus(txnRef, { signal: c.signal }); } catch { /* sync is best effort (404 when VNPay is off) */ } }
-        const detail = await ticketService.getReservationDetail(reservationId, { signal: c.signal });
+        let synced = null;
+        if (txnRef) {
+          try { synced = await paymentService.syncPaymentStatus(txnRef, { signal: c.signal }); }
+          catch (f) { if (!initialReservationId) throw f; /* sync is best effort when reservationId is already known */ }
+        }
+        const resolvedReservationId = initialReservationId || synced?.reservationId || '';
+        if (!resolvedReservationId) {
+          if (!c.signal.aborted) setError('notfound');
+          return;
+        }
+        const detail = await ticketService.getReservationDetail(resolvedReservationId, { signal: c.signal });
         let payment = null;
-        try { payment = validatePayment(await paymentService.getPaymentByReservation(reservationId, { signal: c.signal }), reservationId); }
-        catch (f) { const s = apiError(f).status; if (s !== 404 && s !== 403) throw f; }
+        try { payment = validatePayment(await paymentService.getPaymentByReservation(resolvedReservationId, { signal: c.signal }), resolvedReservationId); }
+        catch (f) {
+          const s = apiError(f).status;
+          if (s !== 404 && s !== 403) throw f;
+          if (synced) { try { payment = validatePayment(synced, resolvedReservationId); } catch { /* ignore invalid fallback */ } }
+        }
         if (c.signal.aborted) return;
-        setSnap({ detail, payment }); setError('');
+        setSnap({ reservationId: resolvedReservationId, detail, payment }); setError('');
         if (['PAYMENT_PENDING', 'AWAITING_ISSUANCE'].includes(detail.status) || payment?.status === 'PENDING') {
           if (++polls.current < MAX_POLLS) timer = setTimeout(() => setN((v) => v + 1), 2000); else setExhausted(true);
         }
       } catch (f) { if (!c.signal.aborted) { const e = apiError(f); setError(e.status === 404 ? 'notfound' : e.message || 'Chưa xác nhận được kết quả giao dịch.'); } }
     })();
     return () => { c.abort(); clearTimeout(timer); };
-  }, [reservationId, txnRef, n]);
+  }, [initialReservationId, txnRef, n]);
 
   const eventId = snap?.detail?.eventId;
   useEffect(() => {
@@ -56,11 +69,11 @@ export default function PaymentResultPage() {
   const head = <><PageHeader title="Kết quả thanh toán" breadcrumb={[{ label: 'Sự kiện', to: '/events' }, { label: 'Kết quả' }]} /><StepIndicator className="my-5" steps={STEPS} current="result" /></>;
   const wrap = (c) => <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:py-8">{head}{c}</div>;
 
-  if (!reservationId) return wrap(<EmptyState icon="search" title="Chưa có giao dịch để tra cứu" description="Mở lại đơn từ “Vé của tôi” hoặc bắt đầu một đơn mới." action={<Link to="/me/tickets" className="font-semibold text-brand-700 underline">Vé của tôi</Link>} />);
+  if (!initialReservationId && !txnRef) return wrap(<EmptyState icon="search" title="Chưa có giao dịch để tra cứu" description="Mở lại đơn từ “Vé của tôi” hoặc bắt đầu một đơn mới." action={<Link to="/me/tickets" className="font-semibold text-brand-700 underline">Vé của tôi</Link>} />);
   if (error === 'notfound') return wrap(<ErrorState title="Không tìm thấy đơn" description="Đơn không tồn tại hoặc không thuộc tài khoản của bạn." />);
   if (!snap) return error ? wrap(<ErrorState title="Chưa xác nhận được giao dịch" description={`${error} Chưa thể xác nhận trạng thái mới nhất; đừng thanh toán lại.`} onRetry={recheck} />) : wrap(<Skeleton lines={6} label="Đang đối soát với máy chủ" />);
 
-  const { detail, payment } = snap;
+  const { reservationId, detail, payment } = snap;
   let kind = detail.status; // server enum
   if (kind === 'HELD' && payment?.status === 'FAILED') kind = 'FAILED';
   if (kind === 'HELD' && !payment) kind = 'NOT_PAID';

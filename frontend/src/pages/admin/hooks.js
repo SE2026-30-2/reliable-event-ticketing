@@ -38,7 +38,15 @@ export function useUrlFilters(defaults) {
       return next;
     }, { replace: true });
   }, [setParams]);
-  const reset = useCallback(() => setParams(new URLSearchParams(), { replace: true }), [setParams]);
+  const keySig = Object.keys(defaults).join('\0');
+  const reset = useCallback(() => {
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      keySig.split('\0').forEach((k) => { if (k) next.delete(k); });
+      next.delete('page');
+      return next;
+    }, { replace: true });
+  }, [setParams, keySig]);
   const active = Object.keys(defaults).filter((k) => values[k] !== defaults[k]).length;
   return { values, page, set, reset, active };
 }

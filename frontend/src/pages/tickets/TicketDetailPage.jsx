@@ -5,12 +5,13 @@ import { Alert, Badge, Button, EmptyState, ErrorState, Icon, PageHeader, Skeleto
 import { CopyField, StubCard } from '../../components/ui/extra';
 import { TICKET_STATES } from '../../components/ui/extraLogic';
 import { useOnlineStatus } from '../../hooks';
+import { useAuth } from '../../contexts/useAuth';
 import { ticketService } from '../../services/ticketService';
 import QrImage from './QrImage';
 import TransferFlow from './TransferFlow';
 import { StaleNotice, Thumb } from './shared';
 import useNow from './useNow';
-import { apiErrorText, eventTitle, qrReasonText, shortId, ticketVisualState, transferReasonText } from './ticketModel';
+import { apiErrorText, eventTitle, isEmailNotVerifiedError, qrReasonText, shortId, ticketVisualState, transferReasonText } from './ticketModel';
 import useResource from './useResource';
 import { clearTicketCache } from './useResource';
 
@@ -21,6 +22,7 @@ function Fact({ label, children }) {
 export default function TicketDetailPage() {
   const { ticketId } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const online = useOnlineStatus();
   const now = useNow(60000);
   const { data: ticket, loading, error, reload, updatedAt, stale } = useResource(`ticket:${ticketId}`, (signal) => ticketService.getTicketById(ticketId, { signal }));
@@ -34,9 +36,9 @@ export default function TicketDetailPage() {
     const st = error?.response?.status;
     return (
       <div><PageHeader title="Chi tiết vé" breadcrumb={breadcrumb} />
-        {st === 403 ? <VerifyEmailGate force action="xem vé và mã QR" onVerified={reload} />
+        {isEmailNotVerifiedError(error, user) ? <VerifyEmailGate force action="xem vé và mã QR" onVerified={reload} />
           : st === 404 ? <EmptyState icon="ticket" title="Không tìm thấy vé" description="Vé không tồn tại hoặc không thuộc tài khoản của bạn." action={<Button onClick={() => navigate('/me/tickets')}>Về vé của tôi</Button>} />
-          : <ErrorState title="Không tải được vé" description={error.message} onRetry={reload} />}
+          : <ErrorState title="Không tải được vé" description={apiErrorText(error, error.message, user)} onRetry={reload} />}
       </div>
     );
   }

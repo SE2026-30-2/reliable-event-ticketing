@@ -20,7 +20,7 @@ export default function TicketSelectPage() {
       .catch((f) => { if (!c.signal.aborted) setState({ error: f?.response?.status === 404 ? 'Không tìm thấy sự kiện.' : 'Không tải được sự kiện.' }); });
     return () => c.abort();
   }, [eventId, n]);
-  const open = state.event ? !['CANCELLED', 'ENDED', 'CLOSED'].includes(state.event.status) : true;
+  const open = state.event ? state.event.status === 'PUBLISHED' : true;
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:py-8">
       <PageHeader title="Chọn vé" breadcrumb={[{ label: 'Sự kiện', to: '/events' }, { label: state.event?.name || 'Chọn vé' }]} />

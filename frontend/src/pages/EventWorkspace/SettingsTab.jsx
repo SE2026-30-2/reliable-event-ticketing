@@ -11,7 +11,7 @@ export default function SettingsTab() {
       {saved && <Alert tone="success">Đã lưu thông tin sự kiện.</Alert>}
       <Card>
         <CardHeader title="Cài đặt sự kiện" description="Chỉ các trường bạn thay đổi mới được gửi lên máy chủ." />
-        <EventForm key={event.eventId + event.name} event={event} onSaved={async () => { setSaved(true); reload(); }} />
+        <EventForm key={event.eventId} event={event} onSaved={async () => { setSaved(true); reload(); }} />
       </Card>
     </div>
   );

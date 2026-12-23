@@ -12,7 +12,7 @@ export function eventCardStatus({ status, startsAt, endsAt, salesStartAt, soldOu
   const start = t(startsAt); const end = t(endsAt) ?? start; const salesStart = t(salesStartAt);
   if (status === 'CANCELLED') return { key: 'cancelled', label: 'Đã hủy', tone: 'danger' };
   if (status === 'DRAFT') return { key: 'draft', label: 'Nháp', tone: 'neutral' };
-  if (status === 'ENDED' || (end !== null && end < now)) return { key: 'ended', label: 'Đã kết thúc', tone: 'neutral' };
+  if (status === 'COMPLETED' || status === 'ENDED' || (end !== null && end < now)) return { key: 'ended', label: 'Đã kết thúc', tone: 'neutral' };
   if (salesStart !== null && salesStart > now) return { key: 'soon', label: 'Sắp mở bán', tone: 'info' };
   if (soldOut) return { key: 'soldout', label: 'Hết vé', tone: 'danger' };
   if (start !== null && start <= now) return { key: 'live', label: 'Đang diễn ra', tone: 'success' };
@@ -73,7 +73,7 @@ export function roveIndex(key, index, count) {
 }
 
 // ---- File validation -----------------------------------------------------------------------------------------------
-export const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+export const IMAGE_TYPES = ['image/png', 'image/jpeg'];
 export function formatBytes(bytes) {
   if (!Number.isFinite(bytes)) return '';
   if (bytes < 1024) return `${bytes} B`;

@@ -79,24 +79,33 @@ export function ConnectCard({ draft, setDraft, connecting, online, onSubmit, off
   </form>;
 }
 
+async function exportOfflineQueue() {
+  let q;
+  try {
+    q = await openQueue();
+    const items = await q.all();
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), kind: 'RECOVERY_FOR_REVIEW', items }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `eventhub-hang-doi-${Date.now()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  } finally { q?.close(); }
+}
+
 /** GATE-06 - own screen, own shape (solid frame, no ticket glyphs), h1 takes focus. */
 export function RevokedScreen({ onChangeDevice, reason }) {
   const h1 = useRef(null);
   const [pending, setPending] = useState(null);
   useEffect(() => { h1.current?.focus(); }, []);
   useEffect(() => { let q; let off = false; (async () => { try { q = await openQueue(); const all = await q.all(); if (!off) setPending(all.filter((i) => i.state !== 'ACKED').length); } catch { if (!off) setPending(null); } finally { q?.close(); } })(); return () => { off = true; }; }, []);
-  async function exportQueue() {
-    let q;
-    try { q = await openQueue(); const items = await q.all(); const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), kind: 'RECOVERY_FOR_REVIEW', items }, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `eventhub-hang-doi-${Date.now()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); } finally { q?.close(); }
-  }
   return <section data-testid="device-revoked" className="grid gap-4 rounded-3xl border-4 border-gate-deny bg-gate-raised p-6 text-gate-text">
     <Icon name="ban" size={48} className="text-[#ffd9d5]" />
     <h1 ref={h1} tabIndex={-1} className="text-3xl font-extrabold outline-none">Thiết bị đã bị thu hồi</h1>
     <p className="text-lg">Dừng quét vé trên thiết bị này. Liên hệ ban tổ chức để được cấp thiết bị mới. Đây là lỗi thiết bị, không phải lỗi của vé.</p>
     <p className={SUB}>{reason}</p>
     <p className="text-sm">Lượt quét ngoại tuyến chưa gửi{pending !== null ? ` (${pending})` : ''} vẫn được giữ trên thiết bị để xuất và rà soát. Chúng không được tính là vào cửa.</p>
-    <div className="grid gap-2 sm:grid-cols-2"><Button size="xl" variant="secondary" icon="copy" onClick={exportQueue}>Xuất hàng đợi chưa gửi</Button><Button size="xl" variant="accent" onClick={onChangeDevice}>Đổi thiết bị</Button></div>
+    <div className="grid gap-2 sm:grid-cols-2"><Button size="xl" variant="secondary" icon="copy" onClick={exportOfflineQueue}>Xuất hàng đợi chưa gửi</Button><Button size="xl" variant="accent" onClick={onChangeDevice}>Đổi thiết bị</Button></div>
   </section>;
 }
 
@@ -130,6 +139,7 @@ export function OfflinePanel({ off, online, unsupported, pinned, setPinned, fing
       {!online && <p className="text-sm text-ink-700">Cần có mạng để chuẩn bị ngoại tuyến.</p>}</div>}
     {st && st.phase !== 'OFF' && <div className="grid gap-2 sm:grid-cols-2">
       {st.phase !== 'READY' && st.phase !== 'TERMINATED' && <Button size="lg" variant="secondary" disabled={!online || off.busy} onClick={() => off.prepare(pinned, fingerprint)}>Chuẩn bị lại</Button>}
+      {(st.phase === 'TERMINATED' || (q?.blocked || 0) > 0) && <Button size="lg" variant="secondary" icon="copy" onClick={exportOfflineQueue}>Xuất hàng đợi chưa gửi</Button>}
       <Button size="lg" variant="accent" icon="refresh" disabled={!online || off.busy || !q?.pending} onClick={off.syncNow}>Đồng bộ ngay</Button></div>}
   </section>;
 }

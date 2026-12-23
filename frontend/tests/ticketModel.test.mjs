@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ticketVisualState, isUpcoming, qrReasonText, transferReasonText, waitlistGroups, apiErrorText, isEmail, shortId } from '../src/pages/tickets/ticketModel.js';
+import { ticketVisualState, isUpcoming, qrReasonText, transferReasonText, waitlistGroups, apiErrorText, isEmailNotVerifiedError, isEmail, shortId } from '../src/pages/tickets/ticketModel.js';
 
 const NOW = Date.parse('2026-12-17T10:00:00Z');
 const base = { status: 'ISSUED', event: { startsAt: '2026-12-20T10:00:00Z', endsAt: '2026-12-20T14:00:00Z', status: 'PUBLISHED' } };
@@ -37,6 +37,9 @@ test('error text and helpers', () => {
   assert.match(apiErrorText({ response: { status: 409, data: { code: 'SELF_TRANSFER' } } }), /chính bạn/);
   assert.match(apiErrorText({ response: { status: 429 } }), /quá nhanh/);
   assert.match(apiErrorText({ response: { status: 403, data: { message: 'x' } } }), /xác minh email/);
+  assert.equal(isEmailNotVerifiedError({ response: { status: 403, data: { message: 'Forbidden' } } }, { emailVerified: true }), false);
+  assert.equal(isEmailNotVerifiedError({ response: { status: 403, data: { message: 'Email address must be verified' } } }, { emailVerified: true }), true);
+  assert.equal(apiErrorText({ response: { status: 403, data: { message: 'Forbidden' } } }, 'fallback', { emailVerified: true }), 'Forbidden');
   assert.equal(apiErrorText({ response: { data: { message: 'x' } } }), 'x');
   assert.ok(isEmail('a@b.vn')); assert.ok(!isEmail('a@b'));
   assert.equal(shortId('9308cf9b-8c6c'), '9308CF9B');

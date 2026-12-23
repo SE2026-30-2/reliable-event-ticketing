@@ -42,23 +42,27 @@ function SidebarFooter({ user, variant }) {
 export default function AppShell({ variant = 'customer', legacy = false, user: userProp, children }) {
   const { user: authUser } = useAuth();
   const user = userProp !== undefined ? userProp : authUser;
+  const effectiveVariant = variant === 'admin' && Array.isArray(user?.roles)
+    && !user.roles.includes('ADMIN') && user.roles.includes('ORGANIZER')
+    ? 'organizer'
+    : variant;
   const [drawer, setDrawer] = useState(false);
-  if (legacy) return <LegacyFrame shell={variant}>{children}</LegacyFrame>;
-  const items = navigationFor(variant, user);
-  const sidebar = variant !== 'customer';
+  if (legacy) return <LegacyFrame shell={effectiveVariant}>{children}</LegacyFrame>;
+  const items = navigationFor(effectiveVariant, user);
+  const sidebar = effectiveVariant !== 'customer';
   const close = () => setDrawer(false);
-  const navLabel = `Điều hướng ${TITLES[variant].toLowerCase()}`;
+  const navLabel = `Điều hướng ${TITLES[effectiveVariant].toLowerCase()}`;
   const header = (
     <header className="sticky top-0 z-30 border-b border-ink-200 bg-surface/92 backdrop-blur">
       <div className={cx('flex min-h-15 items-center justify-between gap-3 px-3 sm:px-6 md:min-h-17', !sidebar && 'mx-auto max-w-7xl lg:px-8')}>
         <div className="flex min-w-0 items-center gap-2 sm:gap-4">
           {sidebar && <IconButton icon="menu" label="Mở menu điều hướng" className="lg:hidden" onClick={() => setDrawer(true)} aria-expanded={drawer} aria-haspopup="dialog" />}
-          <div className={cx(sidebar && 'lg:hidden')}><Brand to={HOME[variant]} compact /></div>
-          <span className="hidden rounded-full border border-ink-200 bg-ink-100 px-2.5 py-0.5 text-xs font-bold text-ink-700 sm:inline">{TITLES[variant]}</span>
+          <div className={cx(sidebar && 'lg:hidden')}><Brand to={HOME[effectiveVariant]} compact /></div>
+          <span className="hidden rounded-full border border-ink-200 bg-ink-100 px-2.5 py-0.5 text-xs font-bold text-ink-700 sm:inline">{TITLES[effectiveVariant]}</span>
           {!sidebar && <nav aria-label="Điều hướng chính" className="ml-2 hidden md:block"><NavList items={items} orientation="horizontal" variant="top" /></nav>}
         </div>
         <div className="flex items-center gap-3">
-          <div className={cx('hidden', 'xl:block')}><SpaceSwitcher user={user} current={variant} /></div>
+          <div className={cx('hidden', 'xl:block')}><SpaceSwitcher user={user} current={effectiveVariant} /></div>
           <AccountArea user={user} compact />
         </div>
       </div>
@@ -90,10 +94,10 @@ export default function AppShell({ variant = 'customer', legacy = false, user: u
     <div className="min-h-dvh bg-surface-muted lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
       <SkipLink />
       <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto bg-brand-950 px-4 py-5 text-brand-100 lg:flex">
-        <div className="px-1"><Brand to={HOME[variant]} dark /></div>
+        <div className="px-1"><Brand to={HOME[effectiveVariant]} dark /></div>
         <nav aria-label={navLabel} className="flex flex-col gap-1.5"><NavList items={items} variant="dark" /></nav>
-        <div className="border-t border-white/10 pt-4 xl:hidden"><p className="mb-2 px-3 text-[0.6875rem] font-bold uppercase tracking-[0.1em] text-brand-300">Không gian</p><SpaceSwitcher user={user} current={variant} dark /></div>
-        <SidebarFooter user={user} variant={variant} />
+        <div className="border-t border-white/10 pt-4 xl:hidden"><p className="mb-2 px-3 text-[0.6875rem] font-bold uppercase tracking-[0.1em] text-brand-300">Không gian</p><SpaceSwitcher user={user} current={effectiveVariant} dark /></div>
+        <SidebarFooter user={user} variant={effectiveVariant} />
       </aside>
       <div className="flex min-w-0 flex-col">
         {header}
@@ -101,7 +105,7 @@ export default function AppShell({ variant = 'customer', legacy = false, user: u
       </div>
       <Drawer open={drawer} onClose={close} side="left" title="Menu điều hướng">
         <nav aria-label={navLabel}><NavList items={items} onNavigate={close} /></nav>
-        <div className="mt-6 border-t border-ink-200 pt-4"><p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-500">Không gian</p><SpaceSwitcher user={user} current={variant} onNavigate={close} /></div>
+        <div className="mt-6 border-t border-ink-200 pt-4"><p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-500">Không gian</p><SpaceSwitcher user={user} current={effectiveVariant} onNavigate={close} /></div>
       </Drawer>
     </div>
   );

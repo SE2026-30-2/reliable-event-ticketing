@@ -116,32 +116,33 @@ export function factValue(detail, path) {
 /* ------------------------------------------------------------------ sentences. Returned as segments so React renders text (never HTML). */
 function fill(tpl, e, detail) {
   let missing = false;
-  const optional = tpl.replace(/\[\[(.*?)\]\]/g, (_, inner) => {
-    const r = fill(inner, e, detail);
-    return r === null ? '' : r;
-  });
   const out = [];
   let last = 0;
-  const re = /\{([a-z_.]+)\}/g;
+  const re = /\[\[(.*?)\]\]|\{([a-z_.]+)\}/g;
   let m;
-  while ((m = re.exec(optional))) {
-    if (m.index > last) out.push({ t: optional.slice(last, m.index) });
-    const key = m[1];
-    let v;
-    if (key === 'actor') v = actorName(e);
-    else if (key === 'target') v = targetName(e);
-    else if (key === 'reason') v = reasonLabel(e.reasonCode) || 'không rõ lý do';
-    else if (key === 'outcome') v = outcomeMeta(e.outcome).label;
-    else if (!detail) missing = true;
-    else {
-      const raw = factValue(detail, key);
-      if (raw === undefined || raw === null || (raw === 0 && /suppressed_count$/.test(key))) missing = true;
-      else v = formatFact(key, raw);
+  while ((m = re.exec(tpl))) {
+    if (m.index > last) out.push({ t: tpl.slice(last, m.index) });
+    if (m[1] !== undefined) {
+      const sub = fill(m[1], e, detail);
+      if (sub) out.push(...sub);
+    } else {
+      const key = m[2];
+      let v;
+      if (key === 'actor') v = actorName(e);
+      else if (key === 'target') v = targetName(e);
+      else if (key === 'reason') v = reasonLabel(e.reasonCode) || 'không rõ lý do';
+      else if (key === 'outcome') v = outcomeMeta(e.outcome).label;
+      else if (!detail) missing = true;
+      else {
+        const raw = factValue(detail, key);
+        if (raw === undefined || raw === null || (raw === 0 && /suppressed_count$/.test(key))) missing = true;
+        else v = formatFact(key, raw);
+      }
+      if (v !== undefined) out.push({ t: v, b: true });
     }
-    if (v !== undefined) out.push({ t: v, b: true });
     last = m.index + m[0].length;
   }
-  if (last < optional.length) out.push({ t: optional.slice(last) });
+  if (last < tpl.length) out.push({ t: tpl.slice(last) });
   return missing ? null : out;
 }
 

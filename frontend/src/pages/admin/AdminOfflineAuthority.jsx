@@ -52,11 +52,17 @@ function BundleKeys() {
         error.code === 'OFFLINE_BUNDLE_NOT_CONFIGURED' || error.code === 'OFFLINE_GATE_DISABLED'
           ? <Alert tone="warning" title="Chưa có khóa">{CODE_TEXT[error.code]}</Alert> : <LoadError error={error} onRetry={reload} title="Không tải được khóa" />
       ) : !data?.length ? <EmptyState icon="lock" title="Chưa có khóa" /> : (
-        <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">{data.map((k) => (
-          <li key={k.kid} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 rounded-lg border border-ink-200 p-3">
-            <p className="flex flex-wrap items-center gap-2"><Mono>{k.kid}</Mono>{k.current ? <Badge tone="success" icon="check">Hiện hành</Badge> : <Badge tone="neutral" icon="clock">Đang rút</Badge>}</p>
-            <CopyField label="Vân tay SHA-256" value={k.fingerprint} />
-          </li>))}</ul>
+        <div className="grid gap-3">
+          {data.length > 1 && data.every((k) => k.jwk) && (
+            <CopyField label="Tất cả khóa công khai (JSON mảng JWK)" value={JSON.stringify(data.map((k) => k.jwk))} />
+          )}
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">{data.map((k) => (
+            <li key={k.kid} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 rounded-lg border border-ink-200 p-3">
+              <p className="flex flex-wrap items-center gap-2"><Mono>{k.kid}</Mono>{k.current ? <Badge tone="success" icon="check">Hiện hành</Badge> : <Badge tone="neutral" icon="clock">Đang rút</Badge>}</p>
+              {k.jwk && <CopyField label="Khóa công khai (JWK)" value={JSON.stringify(k.jwk)} />}
+              <CopyField label="Vân tay SHA-256" value={k.fingerprint} />
+            </li>))}</ul>
+        </div>
       )}
     </Card>
   );

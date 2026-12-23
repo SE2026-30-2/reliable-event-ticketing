@@ -17,6 +17,7 @@ const toForm = (event) => ({
 export default function EventForm({ event = null, onSaved, onCancel, submitLabel }) {
   const [form, setForm] = useState(() => toForm(event));
   const [file, setFile] = useState(null);
+  const [dropzoneKey, setDropzoneKey] = useState(0);
   const [fileError, setFileError] = useState('');
   const [progress, setProgress] = useState(null);
   const [errors, setErrors] = useState({});
@@ -41,6 +42,10 @@ export default function EventForm({ event = null, onSaved, onCancel, submitLabel
       if (event) {
         const patch = buildEventPatch(event, { ...payload, bannerUrl });
         saved = Object.keys(patch).length ? await api.updateEvent(event.eventId, patch) : event;
+        setForm(toForm(saved || { ...event, ...payload, bannerUrl }));
+        setFile(null);
+        setFileError('');
+        setDropzoneKey((k) => k + 1);
       } else {
         const body = { name: payload.name.trim(), venue: payload.venue.trim() || undefined, description: payload.description.trim() || undefined, startsAt: payload.startsAt, endsAt: payload.endsAt, category: payload.category, status: 'DRAFT' };
         if (bannerUrl) body.bannerUrl = bannerUrl;
@@ -51,7 +56,7 @@ export default function EventForm({ event = null, onSaved, onCancel, submitLabel
     } catch (err) { setServerError(err.response ? apiError(err).message : err.message); } finally { setBusy(false); setProgress(null); }
   }
 
-  const existing = event?.bannerUrl ? imageUrl(event.bannerUrl, 'banner', TICKETING_SERVICE_URL) : '';
+  const existing = (form.bannerUrl || event?.bannerUrl) ? imageUrl(form.bannerUrl || event?.bannerUrl, 'banner', TICKETING_SERVICE_URL) : '';
   return (
     <form onSubmit={submit} noValidate className="space-y-8" aria-describedby={serverError ? 'event-form-error' : undefined}>
       {locked && <Alert tone="warning">Sự kiện này đã {event.status === 'CANCELLED' ? 'bị hủy' : 'kết thúc'} nên không thể chỉnh sửa.</Alert>}
@@ -79,7 +84,7 @@ export default function EventForm({ event = null, onSaved, onCancel, submitLabel
         </section>
         <section aria-labelledby="f-banner" className="space-y-4">
           <h2 id="f-banner" className="text-lg font-semibold text-ink-950">Ảnh bìa</h2>
-          <FileDropzone label="Ảnh bìa sự kiện" previewUrl={existing || undefined} onChange={(f) => { setFile(f); setFileError(''); }} onReject={setFileError} error={fileError} />
+          <FileDropzone key={dropzoneKey} label="Ảnh bìa sự kiện" previewUrl={existing || undefined} onChange={(f) => { setFile(f); setFileError(''); }} onReject={setFileError} error={fileError} />
           {progress !== null && <p role="status" className="text-sm text-ink-700">Đang tải ảnh lên… {progress}%</p>}
           {!file && <Input label="Hoặc dùng liên kết ảnh HTTPS" optional value={form.bannerUrl.startsWith('/api/') ? '' : form.bannerUrl} onChange={set('bannerUrl')} error={errors.bannerUrl} placeholder="https://" help="Ảnh đã tải lên được lưu trong hệ thống; chỉ nhập liên kết nếu muốn thay bằng ảnh ngoài." />}
         </section>

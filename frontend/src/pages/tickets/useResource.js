@@ -22,6 +22,12 @@ export default function useResource(key, fetcher) {
       setState({ data, updatedAt: at, error: null, loading: false });
     }).catch((error) => {
       if (signal?.aborted || error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError') return;
+      const status = error?.response?.status;
+      if (status === 401 || status === 403) {
+        cache.delete(key);
+        setState({ data: null, updatedAt: null, error, loading: false });
+        return;
+      }
       setState((s) => ({ ...s, error, loading: false }));
     });
   }, [key]);
