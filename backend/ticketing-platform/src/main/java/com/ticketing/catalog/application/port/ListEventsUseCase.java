@@ -28,5 +28,5 @@ public interface ListEventsUseCase {
 
     /** Paged management list; owner scope, status/category/search apply before pagination. */
     EventRepositoryPort.EventPage listManageableEventsPage(Actor actor, String query, EventStatus status, EventCategory category,
-                                                           int page, int size);
+                                                           EventRepositoryPort.ManageSort sort, int page, int size);
 }

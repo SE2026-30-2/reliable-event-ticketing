@@ -56,9 +56,9 @@ function EventDrawer({ event, onClose }) {
 }
 
 export default function AdminEvents() {
-  const { values, page, set, reset, active } = useUrlFilters({ q: '', status: '', category: '' });
+  const { values, page, set, reset, active } = useUrlFilters({ q: '', status: '', category: '', sort: '' });
   const [selected, setSelected] = useState(null);
-  const { data, loading, error, reload } = useRemote((signal) => eventsApi.list({ q: values.q.trim(), status: values.status, category: values.category, page: page - 1, size: SIZE }, signal), [values.q, values.status, values.category, page]);
+  const { data, loading, error, reload } = useRemote((signal) => eventsApi.list({ q: values.q.trim(), status: values.status, category: values.category, sort: values.sort, page: page - 1, size: SIZE }, signal), [values.q, values.status, values.category, values.sort, page]);
   const items = data?.content || [];
   const total = data?.totalElements ?? 0;
   const columns = [
@@ -79,6 +79,7 @@ export default function AdminEvents() {
       <div className="grid gap-4">
         <FilterBar search={values.q} onSearch={(q) => set({ q })} placeholder="Tìm theo tên hoặc địa điểm" searchLabel="Tìm sự kiện" onReset={active ? reset : undefined} summary={loading ? 'Đang tải…' : `${total} sự kiện${active ? ' phù hợp bộ lọc' : ''}`}>
           <Select label="Trạng thái" wrapperClassName="min-w-36 flex-1" value={values.status} onChange={(e) => set({ status: e.target.value })} placeholder="Mọi trạng thái" options={['DRAFT', 'PUBLISHED', 'CANCELLED', 'COMPLETED'].map((v) => ({ value: v, label: EVENT_STATUS[v] }))} />
+          <Select label="Sắp xếp" wrapperClassName="min-w-36 flex-1" value={values.sort} onChange={(e) => set({ sort: e.target.value })} placeholder="Mới tạo trước" options={[{ value: 'start', label: 'Ngày diễn ra: xa nhất trước' }, { value: 'start_asc', label: 'Ngày diễn ra: gần nhất trước' }]} />
           <Select label="Danh mục" wrapperClassName="min-w-36 flex-1" value={values.category} onChange={(e) => set({ category: e.target.value })} placeholder="Mọi danh mục" options={Object.entries(CATEGORY).map(([value, label]) => ({ value, label }))} />
         </FilterBar>
         {loading && !data ? <ListSkeleton /> : error ? <LoadError error={error} onRetry={reload} /> : (

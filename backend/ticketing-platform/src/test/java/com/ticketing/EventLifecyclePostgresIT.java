@@ -262,11 +262,18 @@ class EventLifecyclePostgresIT {
         assertThat(music.content()).allMatch(e -> e.getCategory() == EventCategory.MUSIC);
         assertThat(listEvents.listPublicEventsPage(tag + "%", null, 0, 20).totalElements()).isZero(); // wildcard is literal
 
-        var manage = listEvents.listManageableEventsPage(new Actor(ORG, false, true), tag, null, null, 0, 20);
+        var manage = listEvents.listManageableEventsPage(new Actor(ORG, false, true), tag, null, null, EventRepositoryPort.ManageSort.START_DESC, 0, 20);
         assertThat(manage.totalElements()).isEqualTo(7);
         assertThat(manage.content()).extracting(Event::getStartsAt).isSortedAccordingTo(java.util.Comparator.reverseOrder());
-        assertThat(listEvents.listManageableEventsPage(new Actor("other@example.com", false, true), tag, null, null, 0, 20).totalElements()).isZero();
-        assertThat(listEvents.listManageableEventsPage(new Actor(ORG.toUpperCase(), false, true), tag, EventStatus.DRAFT, null, 0, 20).totalElements()).isEqualTo(1);
+        // the other whitelisted orders, against the real database: newest created first (the default) and earliest start first
+        var newest = listEvents.listManageableEventsPage(new Actor(ORG, false, true), tag, null, null, EventRepositoryPort.ManageSort.NEWEST, 0, 20);
+        assertThat(newest.content()).extracting(Event::getCreatedAt).isSortedAccordingTo(java.util.Comparator.reverseOrder());
+        var startAsc = listEvents.listManageableEventsPage(new Actor(ORG, false, true), tag, null, null, EventRepositoryPort.ManageSort.START_ASC, 0, 20);
+        assertThat(startAsc.content()).extracting(Event::getStartsAt).isSorted();
+        assertThat(newest.content()).extracting(Event::getEventId).containsExactlyInAnyOrderElementsOf(
+                manage.content().stream().map(Event::getEventId).toList());
+        assertThat(listEvents.listManageableEventsPage(new Actor("other@example.com", false, true), tag, null, null, EventRepositoryPort.ManageSort.NEWEST, 0, 20).totalElements()).isZero();
+        assertThat(listEvents.listManageableEventsPage(new Actor(ORG.toUpperCase(), false, true), tag, EventStatus.DRAFT, null, EventRepositoryPort.ManageSort.NEWEST, 0, 20).totalElements()).isEqualTo(1);
     }
 
     @Test

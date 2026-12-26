@@ -41,8 +41,31 @@ public interface EventRepositoryPort {
     /** Same predicate as {@link #searchPublic}; ordered {@code startsAt ASC, id ASC}. */
     EventPage searchPublicPage(String query, EventCategory category, Instant now, int page, int size);
 
-    /** Events managed by {@code ownerEmail} (case-insensitive), or every event when it is null; ordered {@code startsAt DESC, id DESC}. */
-    EventPage searchManagePage(String ownerEmail, String query, EventStatus status, EventCategory category, int page, int size);
+    /** Whitelisted orderings of the management list; {@code id} always breaks ties so pages never overlap. */
+    enum ManageSort {
+        /** Most recently created first (the default): a new event is on page one. */
+        NEWEST,
+        /** Latest start date first (the former fixed order). */
+        START_DESC,
+        /** Earliest start date first. */
+        START_ASC;
+
+        /** Parses the {@code sort} query value; null/blank is {@link #NEWEST}; anything else unknown is rejected by the caller. */
+        public static ManageSort parse(String value) {
+            if (value == null || value.isBlank()) {
+                return NEWEST;
+            }
+            return switch (value.trim().toLowerCase(java.util.Locale.ROOT)) {
+                case "newest" -> NEWEST;
+                case "start" -> START_DESC;
+                case "start_asc" -> START_ASC;
+                default -> null;
+            };
+        }
+    }
+
+    /** Events managed by {@code ownerEmail} (case-insensitive), or every event when it is null; ordered by {@code sort}, then {@code id}. */
+    EventPage searchManagePage(String ownerEmail, String query, EventStatus status, EventCategory category, ManageSort sort, int page, int size);
 
     List<Event> findByOrganizer(String organizerId);
 

@@ -47,12 +47,13 @@ public class AdminUserController {
     public Page<AdminUserResponse> list(Pageable pageable,
                                         @RequestParam(required = false) String q,
                                         @RequestParam(required = false) String role,
-                                        @RequestParam(required = false) String status) {
+                                        @RequestParam(required = false) String status,
+                                        @RequestParam(required = false) String sort) {
         if (pageable.getPageNumber() < 0 || pageable.getPageSize() < 1) {
             throw new InvalidRequestException("page and size must be positive");
         }
         int size = Math.min(pageable.getPageSize(), 100);
-        Pageable stablePage = PageRequest.of(pageable.getPageNumber(), size, Sort.by("email").ascending());
+        Pageable stablePage = PageRequest.of(pageable.getPageNumber(), size, sortFor(sort));
         String roleFilter = role == null || role.isBlank() ? null : role.trim().toUpperCase(java.util.Locale.ROOT);
         if (roleFilter != null && !java.util.Set.of("USER", "ORGANIZER", "ADMIN").contains(roleFilter)) {
             throw new InvalidRequestException("role must be USER, ORGANIZER or ADMIN");
@@ -73,6 +74,20 @@ public class AdminUserController {
             return listUsersUseCase.list(stablePage).map(AdminUserResponse::from);
         }
         return listUsersUseCase.search(qFilter, roleFilter, statusFilter, stablePage).map(AdminUserResponse::from);
+    }
+
+    /**
+     * Whitelisted ordering (the client never names a column). Default {@code newest}: newest registrations first, so a person who just signed
+     * up is on page one. {@code id} is the tie-breaker that keeps pagination stable when two accounts share a timestamp.
+     */
+    static Sort sortFor(String sort) {
+        String key = sort == null || sort.isBlank() ? "newest" : sort.trim().toLowerCase(java.util.Locale.ROOT);
+        return switch (key) {
+            case "newest" -> Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+            case "oldest" -> Sort.by(Sort.Order.asc("createdAt"), Sort.Order.asc("id"));
+            case "email" -> Sort.by(Sort.Order.asc("email"), Sort.Order.asc("id"));
+            default -> throw new InvalidRequestException("sort must be newest, oldest or email");
+        };
     }
 
     @GetMapping("/{id}")

@@ -260,12 +260,31 @@ class EventApiContractTest {
 
     @Test
     void managementListSendsFiltersToTheServiceAndReturnsAPage() throws Exception {
-        when(listEvents.listManageableEventsPage(any(), any(), any(), any(), anyInt(), anyInt()))
+        when(listEvents.listManageableEventsPage(any(), any(), any(), any(), any(), anyInt(), anyInt()))
                 .thenReturn(new EventRepositoryPort.EventPage(List.of(), 41));
         mvc.perform(get("/api/manage/events").with(organizer()).param("status", "DRAFT").param("category", "ARTS")
                         .param("q", "x").param("page", "1").param("size", "20"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(41))
                 .andExpect(jsonPath("$.totalPages").value(3)).andExpect(jsonPath("$.first").value(false)).andExpect(jsonPath("$.last").value(false));
-        verify(listEvents).listManageableEventsPage(any(), eq("x"), eq(EventStatus.DRAFT), eq(EventCategory.ARTS), eq(1), eq(20));
+        verify(listEvents).listManageableEventsPage(any(), eq("x"), eq(EventStatus.DRAFT), eq(EventCategory.ARTS),
+                eq(EventRepositoryPort.ManageSort.NEWEST), eq(1), eq(20));
+    }
+
+    @Test
+    void managementListDefaultsToNewestAndAcceptsAWhitelistedSort() throws Exception {
+        when(listEvents.listManageableEventsPage(any(), any(), any(), any(), any(), anyInt(), anyInt()))
+                .thenReturn(new EventRepositoryPort.EventPage(List.of(), 0));
+        mvc.perform(get("/api/manage/events").with(organizer()).param("page", "0")).andExpect(status().isOk());
+        verify(listEvents).listManageableEventsPage(any(), any(), any(), any(), eq(EventRepositoryPort.ManageSort.NEWEST), eq(0), anyInt());
+        mvc.perform(get("/api/manage/events").with(organizer()).param("sort", "start")).andExpect(status().isOk());
+        verify(listEvents).listManageableEventsPage(any(), any(), any(), any(), eq(EventRepositoryPort.ManageSort.START_DESC), eq(0), anyInt());
+        mvc.perform(get("/api/manage/events").with(organizer()).param("sort", "START_ASC")).andExpect(status().isOk());
+        verify(listEvents).listManageableEventsPage(any(), any(), any(), any(), eq(EventRepositoryPort.ManageSort.START_ASC), eq(0), anyInt());
+    }
+
+    @Test
+    void anUnknownManagementSortIs400() throws Exception {
+        mvc.perform(get("/api/manage/events").with(organizer()).param("sort", "price")).andExpect(status().isBadRequest());
+        verifyNoInteractions(listEvents);
     }
 }

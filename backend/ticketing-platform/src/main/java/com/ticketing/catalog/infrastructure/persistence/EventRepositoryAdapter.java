@@ -123,7 +123,7 @@ public class EventRepositoryAdapter implements EventRepositoryPort {
     }
 
     @Override
-    public EventPage searchManagePage(String ownerEmail, String query, EventStatus status, EventCategory category, int page, int size) {
+    public EventPage searchManagePage(String ownerEmail, String query, EventStatus status, EventCategory category, ManageSort sort, int page, int size) {
         Specification<EventEntity> spec = Specification.where(textSpec(query));
         if (ownerEmail != null) {
             String owner = ownerEmail.trim().toLowerCase(Locale.ROOT);
@@ -135,7 +135,12 @@ public class EventRepositoryAdapter implements EventRepositoryPort {
         if (category != null) {
             spec = spec.and((root, q, cb) -> cb.equal(root.get("category"), category.name()));
         }
-        var result = jpaRepository.findAll(spec, PageRequest.of(page, size, Sort.by(Sort.Order.desc("startsAt"), Sort.Order.desc("id"))));
+        Sort order = switch (sort == null ? ManageSort.NEWEST : sort) {
+            case NEWEST -> Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+            case START_DESC -> Sort.by(Sort.Order.desc("startsAt"), Sort.Order.desc("id"));
+            case START_ASC -> Sort.by(Sort.Order.asc("startsAt"), Sort.Order.asc("id"));
+        };
+        var result = jpaRepository.findAll(spec, PageRequest.of(page, size, order));
         return new EventPage(result.stream().map(EventRepositoryAdapter::toDomain).toList(), result.getTotalElements());
     }
 

@@ -84,17 +84,22 @@ public class EventController {
     @GetMapping("/api/manage/events")
     public Object listManageableEvents(@RequestParam(required = false) String q, @RequestParam(required = false) String category,
                                        @RequestParam(required = false) String status,
+                                       @RequestParam(required = false) String sort,
                                        @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size,
                                        @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
         var actor = access.actor(jwt, authentication);
         EventCategory cat = parseCategory(category);
         EventStatus st = parseStatus(status);
-        if (page == null && size == null && q == null && cat == null && st == null) {
+        var order = EventRepositoryPort.ManageSort.parse(sort);
+        if (order == null) {
+            throw new InvalidEventInputException("sort must be newest, start or start_asc");
+        }
+        if (page == null && size == null && q == null && cat == null && st == null && sort == null) {
             return listEventsUseCase.listManageableEvents(actor).stream().map(EventResponse::from).toList();
         }
         int p = validPage(page);
         int s = validSize(size);
-        return toPage(listEventsUseCase.listManageableEventsPage(actor, q, st, cat, p, s), p, s);
+        return toPage(listEventsUseCase.listManageableEventsPage(actor, q, st, cat, order, p, s), p, s);
     }
 
     /** One grouped query for the whole list (no per-event lookups). */

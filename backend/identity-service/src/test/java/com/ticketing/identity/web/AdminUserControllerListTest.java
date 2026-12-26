@@ -53,7 +53,7 @@ class AdminUserControllerListTest {
     void filtersAreNormalisedAndPassedToSearch() throws Exception {
         mvc.perform(get("/api/user/admin/users").param("q", "ann").param("role", "organizer").param("status", "locked")
                 .param("size", "500")).andExpect(status().isOk());
-        verify(list).search(eq("ann"), eq("ORGANIZER"), eq(UserStatus.LOCKED), eq(PageRequest.of(0, 100, org.springframework.data.domain.Sort.by("email").ascending())));
+        verify(list).search(eq("ann"), eq("ORGANIZER"), eq(UserStatus.LOCKED), eq(PageRequest.of(0, 100, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Order.desc("createdAt"), org.springframework.data.domain.Sort.Order.desc("id")))));
         verify(list, never()).list(any());
     }
 
@@ -63,5 +63,29 @@ class AdminUserControllerListTest {
         mvc.perform(get("/api/user/admin/users").param("status", "DELETED")).andExpect(status().isBadRequest());
         verify(list, never()).search(any(), any(), any(), any());
         verify(list, never()).list(any());
+    }
+
+    @Test
+    void theDefaultOrderIsNewestFirstWithIdAsTieBreaker() throws Exception {
+        mvc.perform(get("/api/user/admin/users")).andExpect(status().isOk());
+        verify(list).list(eq(PageRequest.of(0, 20, org.springframework.data.domain.Sort.by(
+                org.springframework.data.domain.Sort.Order.desc("createdAt"), org.springframework.data.domain.Sort.Order.desc("id")))));
+    }
+
+    @Test
+    void sortOldestAndEmailAreAccepted() throws Exception {
+        mvc.perform(get("/api/user/admin/users").param("sort", "oldest")).andExpect(status().isOk());
+        verify(list).list(eq(PageRequest.of(0, 20, org.springframework.data.domain.Sort.by(
+                org.springframework.data.domain.Sort.Order.asc("createdAt"), org.springframework.data.domain.Sort.Order.asc("id")))));
+        mvc.perform(get("/api/user/admin/users").param("sort", "EMAIL")).andExpect(status().isOk());
+        verify(list).list(eq(PageRequest.of(0, 20, org.springframework.data.domain.Sort.by(
+                org.springframework.data.domain.Sort.Order.asc("email"), org.springframework.data.domain.Sort.Order.asc("id")))));
+    }
+
+    @Test
+    void anUnknownSortIs400AndNothingIsQueried() throws Exception {
+        mvc.perform(get("/api/user/admin/users").param("sort", "password")).andExpect(status().isBadRequest());
+        verify(list, never()).list(any());
+        verify(list, never()).search(any(), any(), any(), any());
     }
 }

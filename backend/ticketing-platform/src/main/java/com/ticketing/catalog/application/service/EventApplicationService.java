@@ -389,7 +389,7 @@ public class EventApplicationService implements CreateEventUseCase, GetEventUseC
     @Override
     @Transactional(readOnly = true)
     public EventRepositoryPort.EventPage listManageableEventsPage(Actor actor, String query, EventStatus status,
-                                                                  EventCategory category, int page, int size) {
-        return eventRepositoryPort.searchManagePage(actor.admin() ? null : Objects.requireNonNullElse(actor.email(), ""), query, status, category, page, size);
+                                                                  EventCategory category, EventRepositoryPort.ManageSort sort, int page, int size) {
+        return eventRepositoryPort.searchManagePage(actor.admin() ? null : Objects.requireNonNullElse(actor.email(), ""), query, status, category, sort, page, size);
     }
 }

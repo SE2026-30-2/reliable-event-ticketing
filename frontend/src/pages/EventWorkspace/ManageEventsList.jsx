@@ -14,11 +14,11 @@ const STATUSES = ['PUBLISHED', 'DRAFT', 'COMPLETED', 'CANCELLED'];
 
 export default function ManageEventsList() {
   const [params, setParams] = useSearchParams();
-  const q = params.get('q') || '', status = params.get('status') || '', category = params.get('category') || '';
+  const q = params.get('q') || '', status = params.get('status') || '', category = params.get('category') || '', sort = params.get('sort') || '';
   const page = Math.max(1, Number(params.get('page')) || 1);
   const patch = (changes) => setParams((p) => { const n = new URLSearchParams(p); Object.entries(changes).forEach(([k, v]) => (v ? n.set(k, v) : n.delete(k))); if (!('page' in changes)) n.delete('page'); return n; }, { replace: true });
 
-  const list = useAsync((signal) => api.eventPage({ q, status, category, page: page - 1, size: SIZE }, signal), [q, status, category, page]);
+  const list = useAsync((signal) => api.eventPage({ q, status, category, sort, page: page - 1, size: SIZE }, signal), [q, status, category, sort, page]);
   // Summary: one size-1 query per status, so the numbers are server totals (not the current page).
   const counts = useAsync(async (signal) => {
     const pages = await Promise.all(STATUSES.map((s) => api.eventPage({ status: s, size: 1 }, signal)));
@@ -27,7 +27,7 @@ export default function ManageEventsList() {
 
   const total = list.data?.totalElements ?? 0;
   const rows = list.data?.content ?? [];
-  const filtered = Boolean(q || status || category);
+  const filtered = Boolean(q || status || category || sort);
   const columns = useMemo(() => [
     { key: 'name', header: 'Sự kiện', primary: true, render: (e) => (
       <Link to={`/manage/events/${encodeURIComponent(e.eventId)}`} className="flex min-w-0 items-center gap-3 font-semibold text-ink-900 hover:text-brand-800">
@@ -54,6 +54,7 @@ export default function ManageEventsList() {
       <FilterBar search={q} onSearch={(v) => patch({ q: v })} placeholder="Tìm theo tên hoặc địa điểm" searchLabel="Tìm sự kiện"
         chips={STATUSES.map((s) => ({ id: s, label: eventStatus(s).label, active: status === s }))} onToggleChip={(id) => patch({ status: status === id ? '' : id })}
         onReset={filtered ? () => setParams({}, { replace: true }) : undefined} summary={list.data ? `${total} sự kiện` : undefined}>
+        <Select label="Sắp xếp" value={sort} onChange={(e) => patch({ sort: e.target.value })} placeholder="Mới tạo trước" options={[{ value: 'start', label: 'Ngày diễn ra: xa nhất trước' }, { value: 'start_asc', label: 'Ngày diễn ra: gần nhất trước' }]} wrapperClassName="min-w-48" />
         <Select label="Danh mục" value={category} onChange={(e) => patch({ category: e.target.value })} placeholder="Tất cả danh mục" options={categories.map(([value, label]) => ({ value, label }))} wrapperClassName="min-w-48" />
       </FilterBar>
 
