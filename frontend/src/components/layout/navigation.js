@@ -15,6 +15,7 @@ const ITEMS = {
     { to: '/me/profile', label: 'Tài khoản', icon: 'user', needsAuth: true },
   ],
   organizer: [
+    { to: '/organizer', label: 'Bảng điều khiển', icon: 'home', roles: ['ORGANIZER', 'ADMIN'], group: 'Tổng quan', end: true },
     { to: '/manage', label: 'Sự kiện của tôi', icon: 'calendar', roles: ['ORGANIZER', 'ADMIN'], group: 'Sự kiện' },
     { to: '/manage/events/new', label: 'Tạo sự kiện', icon: 'plus', roles: ['ORGANIZER', 'ADMIN'], group: 'Sự kiện' },
     { to: '/admin/devices', label: 'Thiết bị cổng', icon: 'device', roles: ['ORGANIZER', 'ADMIN'], group: 'Ngày diễn ra' },
@@ -38,7 +39,7 @@ export function navigationFor(variant, user) {
 
 const SPACES = [
   { key: 'customer', label: 'Khách hàng', to: '/me/tickets', roles: ['CUSTOMER', 'ORGANIZER', 'ADMIN'] },
-  { key: 'organizer', label: 'Nhà tổ chức', to: '/manage', roles: ['ORGANIZER', 'ADMIN'] },
+  { key: 'organizer', label: 'Nhà tổ chức', to: '/organizer', roles: ['ORGANIZER', 'ADMIN'] },
   { key: 'admin', label: 'Quản trị', to: '/admin/users', roles: ['ADMIN'] },
 ];
 

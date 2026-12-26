@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../../contexts/useAuth';
 import { Drawer, Icon, IconButton } from '../ui';
@@ -7,7 +7,7 @@ import { AccountArea, Avatar, Brand, LegacyFrame, NavList, SiteFooter, SkipLink 
 import { cx } from '../ui/cx';
 
 const TITLES = { customer: 'Khách hàng', organizer: 'Nhà tổ chức', admin: 'Quản trị' };
-const HOME = { customer: '/home', admin: '/admin/users', organizer: '/manage' };
+const HOME = { customer: '/home', admin: '/admin/users', organizer: '/organizer' };
 
 function SpaceSwitcher({ user, current, onNavigate, dark = false }) {
   const spaces = spacesFor(user);
@@ -21,6 +21,45 @@ function SpaceSwitcher({ user, current, onNavigate, dark = false }) {
               : (dark ? 'border-white/25 text-brand-100 hover:bg-white/10 hover:text-white' : 'border-ink-300 bg-surface text-ink-700 hover:bg-ink-50'))}>{s.label}</NavLink>
       ))}
     </nav>
+  );
+}
+
+/**
+ * Compact workspace switcher for the top bar: ONE pill showing the current space that opens a small menu. The three-pill
+ * SpaceSwitcher needed ~300px next to the main navigation and, wrapped by flex, overlapped the links on a 1280px content
+ * column; this stays about 140px wide at every width.
+ */
+function SpaceMenu({ user, current }) {
+  const spaces = spacesFor(user);
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  if (spaces.length < 2) return null;
+  const now = spaces.find((s) => s.key === current) || spaces[0];
+  return (
+    <div ref={box} className="relative shrink-0">
+      <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}
+        className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-brand-600 bg-brand-600 px-3 text-xs font-bold text-white transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
+        {now.label}
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={cx('transition-transform', open && 'rotate-180')}><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+      {open && (
+        <div role="menu" aria-label="Chuyển không gian làm việc" className="absolute right-0 top-full z-40 mt-2 min-w-44 rounded-xl border border-ink-200 bg-surface p-1.5 shadow-lg">
+          {spaces.map((s) => (
+            <NavLink key={s.key} to={s.to} role="menuitem" onClick={() => setOpen(false)} aria-current={s.key === current ? 'true' : undefined}
+              className={cx('flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition-colors',
+                s.key === current ? 'bg-brand-50 text-brand-700' : 'text-ink-800 hover:bg-ink-50')}>{s.label}</NavLink>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -52,17 +91,20 @@ export default function AppShell({ variant = 'customer', legacy = false, user: u
   const sidebar = effectiveVariant !== 'customer';
   const close = () => setDrawer(false);
   const navLabel = `Điều hướng ${TITLES[effectiveVariant].toLowerCase()}`;
+  const multiSpace = !sidebar && spacesFor(user).length > 1;
   const header = (
     <header className="sticky top-0 z-30 border-b border-ink-200 bg-surface/92 backdrop-blur">
       <div className={cx('flex min-h-15 items-center justify-between gap-3 px-3 sm:px-6 md:min-h-17', !sidebar && 'mx-auto max-w-7xl lg:px-8')}>
         <div className="flex min-w-0 items-center gap-2 sm:gap-4">
           {sidebar && <IconButton icon="menu" label="Mở menu điều hướng" className="lg:hidden" onClick={() => setDrawer(true)} aria-expanded={drawer} aria-haspopup="dialog" />}
           <div className={cx(sidebar && 'lg:hidden')}><Brand to={HOME[effectiveVariant]} compact /></div>
-          <span className="hidden rounded-full border border-ink-200 bg-ink-100 px-2.5 py-0.5 text-xs font-bold text-ink-700 sm:inline">{TITLES[effectiveVariant]}</span>
+          <span className={cx('hidden rounded-full border border-ink-200 bg-ink-100 px-2.5 py-0.5 text-xs font-bold text-ink-700 sm:inline', multiSpace && 'md:hidden')}>{TITLES[effectiveVariant]}</span>
           {!sidebar && <nav aria-label="Điều hướng chính" className="ml-2 hidden md:block"><NavList items={items} orientation="horizontal" variant="top" /></nav>}
         </div>
         <div className="flex items-center gap-3">
-          <div className={cx('hidden', 'xl:block')}><SpaceSwitcher user={user} current={effectiveVariant} /></div>
+          {sidebar
+            ? <div className="hidden xl:block"><SpaceSwitcher user={user} current={effectiveVariant} /></div>
+            : <div className="hidden md:block"><SpaceMenu user={user} current={effectiveVariant} /></div>}
           <AccountArea user={user} compact />
         </div>
       </div>

@@ -5,6 +5,7 @@ import { Navigate, Route, useLocation, useParams } from "react-router-dom";
 import PrivateRoute from "../PrivateRoute";
 import EventWorkspaceLayout from "../../pages/EventWorkspace/EventWorkspaceLayout";
 
+const OrganizerDashboard = lazy(() => import("../../pages/EventWorkspace/OrganizerDashboard"));
 const ManageEventsList = lazy(() => import("../../pages/EventWorkspace/ManageEventsList"));
 const EventCreatePage = lazy(() => import("../../pages/EventWorkspace/EventCreatePage"));
 const SettingsTab = lazy(() => import("../../pages/EventWorkspace/SettingsTab"));
@@ -21,6 +22,7 @@ function ToOverview() { const { eventId } = useParams(); const { search, hash } 
 export const groups = [{
   shell: 'organizer',
   routes: [
+    <Route key="organizer-dashboard" path="/organizer" element={wrap(<OrganizerDashboard />, "Đang mở bảng điều khiển…")} />,
     <Route key="manage" path="/manage" element={wrap(<ManageEventsList />, "Đang mở danh sách sự kiện…")} />,
     <Route key="manage-new" path="/manage/events/new" element={wrap(<EventCreatePage />, "Đang mở biểu mẫu…")} />,
     <Route key="workspace" path="/manage/events/:eventId" element={<PrivateRoute roles={ROLES}><EventWorkspaceLayout /></PrivateRoute>}>

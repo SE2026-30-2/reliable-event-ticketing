@@ -21,7 +21,7 @@ export function apiError(error) {
 }
 
 export const api = {
-  eventPage: ({ q, status, category, page = 0, size = 10 }, signal) => axiosClient.get('/api/manage/events', { params: { q: q || undefined, status: status || undefined, category: category || undefined, page, size }, signal, timeout: T }),
+  eventPage: ({ q, status, category, sort, page = 0, size = 10 }, signal) => axiosClient.get('/api/manage/events', { params: { q: q || undefined, status: status || undefined, category: category || undefined, sort: sort || undefined, page, size }, signal, timeout: T }),
   detail: (id, signal) => axiosClient.get(`/api/event/${e(id)}`, { signal, timeout: T }),
   report: (id, signal) => axiosClient.get(`/api/manage/events/${e(id)}/report`, { signal, timeout: T }),
   createEvent: (body) => axiosClient.post('/api/event', body, { timeout: T }),
@@ -35,6 +35,7 @@ export const api = {
     if (!/^\/api\/event-images\/[0-9a-f-]{36}$/i.test(data?.url || '')) throw new Error('Máy chủ chưa trả đường dẫn ảnh hợp lệ.');
     return data.url;
   },
+  dashboard: (days, signal) => axiosClient.get('/api/manage/dashboard', { params: { days, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }, signal, timeout: T }),
   analytics: (id, days, signal) => axiosClient.get(`/api/manage/events/${e(id)}/analytics`, { params: { days, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }, signal, timeout: T }),
   ticketTypes: (id, signal) => axiosClient.get(`/api/event/${e(id)}/ticket-types`, { signal, timeout: T }),
   createTicketType: (id, body) => axiosClient.post(`/api/event/${e(id)}/ticket-types`, body, { timeout: T }),
