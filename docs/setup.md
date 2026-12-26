@@ -181,7 +181,10 @@ Chỉ `ticketing-platform` gửi email, qua hàng đợi bền vững có thử 
 
 - Mặc định `docker compose` chạy sẵn **Mailpit** (`MAIL_HOST=mailpit`, `MAIL_PORT=1025`): mọi email nằm ở <http://localhost:8025>, không ra ngoài.
 - Hộp thư giả khi chạy app ngoài Docker: `node backend/ticketing-platform/scripts/dev-mail-capture.mjs`.
-- Gửi thật cần `MAIL_MODE=SMTP`, danh sách `MAIL_RECIPIENT_ALLOWLIST` và được chủ dự án cho phép. Các biến và hạn mức ghi trong `.env.example`.
+- Gửi thật cần `MAIL_MODE=SMTP`, `MAIL_STARTTLS_REQUIRED=true` và hoặc `MAIL_RECIPIENT_ALLOWLIST` hoặc `MAIL_ALLOW_ANY_RECIPIENT=true`, và được chủ dự án cho phép. Hai cách có công thức sẵn trong `.env.example`:
+  - **Gmail** (không cần tên miền, gửi được cho mọi người, khoảng 500 thư/ngày): bật xác minh 2 bước rồi tạo *mật khẩu ứng dụng* tại <https://myaccount.google.com/apppasswords>; `MAIL_HOST=smtp.gmail.com`, `MAIL_PORT=587`, `MAIL_USERNAME` và `MAIL_FROM` là địa chỉ Gmail đó.
+  - **Resend**: cần tên miền của bạn đã xác minh trên Resend. Người gửi thử `onboarding@resend.dev` chỉ gửi được tới đúng email đã đăng ký tài khoản Resend.
+  - Mật khẩu hoặc khóa API chỉ để trong `.env` (git bỏ qua) hoặc file ngoài repo, không bao giờ vào `.env.example`, tài liệu hay commit. Sửa `.env` xong chạy `docker compose up -d ticketing-platform`. Các biến và hạn mức ghi trong `.env.example`.
 - Link trong email dùng `FRONTEND_BASE_URL`.
 
 Chưa đọc được email xác minh thì đặt `TICKETING_REQUIRE_VERIFIED_EMAIL=false` trong `.env` máy mình (mẫu để `true`).
